@@ -1486,5 +1486,151 @@
     "requiresReference": false,
     "cost_label": "12 créditos • Inpaint de Roupa",
     "promptSuffix": "preserve the surrounding skin texture, derme, micro-pores, lighting and identity"
+  },
+  "eros_image_pose_extract": {
+    "name": "Eros-Image Pose Refs (1-4 Poses)",
+    "description": "Extrai a pose de 1 a 4 fotos de referência com QwenVL e aplica na musa, mantendo roupa, fundo e identidade. Modos: só pose, pose + acessórios, pose + roupa completa.",
+    "mode": "image",
+    "control": "pose_extract",
+    "workflowId": "",
+    "workflowIdsByCount": {
+      "1": "",
+      "2": "",
+      "3": "",
+      "4": ""
+    },
+    "workflowFile": "02_EDITOR_EROS_IMAGE/02_EROS_SAAS_4X_POSE_EXTRACTOR_4X.json",
+    "instanceType": "plus",
+    "credits": 20,
+    "defaultSpeedMode": "ghostlite",
+    "speedModes": [
+      "ghostflash",
+      "ghostlite"
+    ],
+    "speedModeCredits": {
+      "ghostflash": 20,
+      "ghostlite": 12
+    },
+    "speedInstanceTypes": {
+      "ghostflash": "plus",
+      "ghostlite": "default"
+    },
+    "tags": [
+      "Eros-Image",
+      "Pose por Referência",
+      "QwenVL",
+      "1-4 Poses"
+    ],
+    "badge": "Eros-Image Pose Refs",
+    "button": "Gerar Poses da Referência",
+    "resultMode": "image",
+    "requiredAssets": [
+      "muse_image",
+      "pose_1"
+    ],
+    "assets": {
+      "muse_image": {
+        "bodyKey": "muse_image",
+        "type": "image"
+      },
+      "pose_1": {
+        "bodyKey": "pose_1",
+        "type": "image"
+      },
+      "pose_2": {
+        "bodyKey": "pose_2",
+        "type": "image"
+      },
+      "pose_3": {
+        "bodyKey": "pose_3",
+        "type": "image"
+      },
+      "pose_4": {
+        "bodyKey": "pose_4",
+        "type": "image"
+      }
+    },
+    "inputs": {
+      "muse_image": {
+        "nodeId": "2",
+        "fieldName": "image",
+        "assetKey": "muse_image",
+        "assetValue": "fileName"
+      },
+      "pose_1": {
+        "nodeId": "34",
+        "fieldName": "image",
+        "assetKey": "pose_1",
+        "assetValue": "fileName"
+      },
+      "pose_2": {
+        "nodeId": "42034",
+        "fieldName": "image",
+        "assetKey": "pose_2",
+        "assetValue": "fileName"
+      },
+      "pose_3": {
+        "nodeId": "43034",
+        "fieldName": "image",
+        "assetKey": "pose_3",
+        "assetValue": "fileName"
+      },
+      "pose_4": {
+        "nodeId": "44034",
+        "fieldName": "image",
+        "assetKey": "pose_4",
+        "assetValue": "fileName"
+      },
+      "pose_mode": {
+        "nodeId": "501",
+        "fieldName": "value",
+        "presetKey": "pose_mode",
+        "presets": {
+          "1": "SYSTEM OVERRIDE: Ignore any preset instruction to describe clothing, accessories, or background. Treat the person in this image as a featureless grey anatomical mannequin.\n\nWrite a single-paragraph English prompt for an image editing model using this exact structure:\n\"Keep the exact woman from the first reference image, preserving 100% of her original clothing, long pants/jeans, top, hair, face identity, medium-to-large breasts, curvy body proportions, skin texture, and background environment. Do not add any hats, boots, shorts, or accessories. Change ONLY her body pose and camera framing to: [insert ultra-detailed anatomical description of camera angle, shot framing, head turn, gaze direction, spine arch, torso orientation, left/right arm and hand positions, hip angle, and left/right leg, knee, and foot positions].\"\n\nSTRICT BANNED WORDS (NEVER output these words even if visible in the photo): shorts, denim shorts, hat, cowboy hat, cap, boots, heels, shoes, shirt, top, blouse, dress, bikini, lingerie, belt, necklace, glasses, earrings, blonde, brunette. Describe ONLY skeletal posture, joint angles, and camera framing. Output ONLY the final prompt text.",
+          "2": "SYSTEM OVERRIDE: Ignore any preset instruction to describe main clothing (shirts, pants, shorts, dresses, shoes) or background. Focus strictly on skeletal body pose AND wearable/handheld accessories.\n\nWrite a single-paragraph English prompt for an image editing model using this exact structure:\n\"Keep the exact woman from the first reference image, preserving 100% of her main clothing (her original top and long pants/jeans), face identity, hair, medium-to-large breasts, curvy body proportions, skin texture, and background environment from the first image. Change her body pose and camera framing to: [insert ultra-detailed anatomical description of camera angle, shot framing, head turn, gaze direction, spine arch, torso orientation, left/right arm and hand positions, hip angle, and left/right leg, knee, and foot positions], and add ONLY the following accessories worn or held in the reference pose: [insert detailed description of any hat, cowboy hat, cap, sunglasses, glasses, necklace, earrings, bracelets, belt, watch, bag, cup/mug, or handheld prop visible in this image, including exact color, material, and how she wears or holds it].\"\n\nSTRICT RULE: NEVER change her main shirt/top or pants/jeans to shorts, dress, or bikini, and NEVER describe the background of this second image. Output ONLY the final prompt text.",
+          "3": "SYSTEM OVERRIDE: Ignore any preset instruction to describe the background/environment or the person's facial identity/hair color. Focus strictly on the exact body pose AND every single piece of clothing, footwear, and accessories.\n\nWrite a single-paragraph English prompt for an image editing model using this exact structure:\n\"Keep the exact woman from the first reference image, preserving her exact face identity, dark hair, medium-to-large breasts, curvy body proportions, skin texture, and the exact background environment and lighting from the first reference image. Dress her in a complete new outfit and position her in the exact body pose: [insert ultra-detailed anatomical description of camera angle, shot framing, head turn, gaze direction, spine arch, torso orientation, left/right arm and hand positions, hip angle, and left/right leg, knee, and foot positions], wearing [insert exhaustive description of all clothing, top, shirt, bikini, dress, shorts, pants, jeans, skirt, underwear, footwear/boots/heels/shoes, and all accessories like hats, belts, or jewelry visible in this image, specifying exact colors, fabrics, cuts, fit, and details].\"\n\nSTRICT RULE: Do NOT describe the background/scenery or hair color of this second image. Output ONLY the final prompt text."
+        },
+        "default": "1"
+      },
+      "seed": {
+        "nodeId": "41053",
+        "fieldName": "seed",
+        "type": "number"
+      },
+      "steps": {
+        "nodeId": "41053",
+        "fieldName": "steps",
+        "type": "number",
+        "default": 8
+      },
+      "cfg": {
+        "nodeId": "41053",
+        "fieldName": "cfg",
+        "type": "number",
+        "default": 1
+      },
+      "denoise": {
+        "nodeId": "41053",
+        "fieldName": "denoise",
+        "type": "number",
+        "default": 0.75
+      },
+      "lora_musa": {
+        "nodeId": "101",
+        "fieldName": "lora_name",
+        "weightField": "strength_model",
+        "source": "persona_lora",
+        "defaultWeight": 1.5,
+        "default": "LENINHA - EROS-IMAGE KREA 2.safetensors"
+      }
+    },
+    "outputNodeIds": [
+      "41057",
+      "42057",
+      "43057",
+      "44057"
+    ],
+    "requiresReference": false,
+    "cost_label": "20 créditos por pose"
   }
 }

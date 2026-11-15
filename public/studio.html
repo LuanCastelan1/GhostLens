@@ -8180,6 +8180,10 @@
       let currentCreatorRefs = [];
       let currentCreatorHistory = [];
       let currentCreatorBatchCount = 1;
+      let currentPoseMuse = null;
+      let currentPoseRefs = [null, null, null, null];
+      let currentPoseMode = 1;
+      let currentPoseCount = 4;
       let currentCreatorDna = {};
       const MOTION_ENGINES = {
         motion_shinjutsu_h3: {
@@ -8742,6 +8746,76 @@
                   <textarea id="txtMultiPrompt4" rows="2" placeholder="4. Selfie por cima do ombro mostrando o bumbum, mesmo look..." style="width: 100%; background: #12141c; border: 1px solid rgba(255,255,255,0.1); color: #fff; padding: 6px 8px; border-radius: 6px; font-size: 0.66rem; font-family: inherit; resize: vertical; outline: none;"></textarea>
                 </div>
                 <div style="font-size: 0.58rem; color: #64748b; line-height: 1.35;">A musa ativa é usada automaticamente; você pode trocar a foto. Descreva a ação no campo Prompt.</div>
+              </div>
+
+              <!-- CONTROLES DO EROS-IMAGE POSE REFS (QwenVL) -->
+              <div id="boxPoseExtractControls" style="display: none; flex-direction: column; gap: 10px; background: #0a0c12; border: 1px solid rgba(190,242,100,0.25); border-radius: 12px; padding: 12px;">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                  <span style="font-size: 0.72rem; font-weight: 800; color: #fff;">Eros-Image Pose Refs</span>
+                  <span style="font-size: 0.58rem; background: rgba(190,242,100,0.15); color: var(--accent-lime); padding: 2px 6px; border-radius: 4px; font-weight: 800;">QwenVL • 1-4 POSES</span>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                  <div>
+                    <div style="font-size: 0.62rem; color: #94a3b8; margin-bottom: 4px;">Modo de extração</div>
+                    <select id="selPoseMode" onchange="currentPoseMode = Number(this.value)" style="width: 100%; background: #12141c; border: 1px solid rgba(255,255,255,0.1); color: #fff; padding: 6px 8px; border-radius: 6px; font-size: 0.64rem; outline: none;">
+                      <option value="1">Só pose (mantém roupa e cenário)</option>
+                      <option value="2">Pose + acessórios</option>
+                      <option value="3">Pose + roupa completa da referência</option>
+                    </select>
+                  </div>
+                  <div>
+                    <div style="font-size: 0.62rem; color: #94a3b8; margin-bottom: 4px;">Quantas poses gerar</div>
+                    <select id="selPoseCount" onchange="setPoseCount(this.value)" style="width: 100%; background: #12141c; border: 1px solid rgba(255,255,255,0.1); color: #fff; padding: 6px 8px; border-radius: 6px; font-size: 0.64rem; outline: none;">
+                      <option value="1">1 pose</option>
+                      <option value="2">2 poses</option>
+                      <option value="3">3 poses</option>
+                      <option value="4" selected>4 poses</option>
+                    </select>
+                  </div>
+                </div>
+                <div>
+                  <div style="font-size: 0.62rem; color: #94a3b8; margin-bottom: 4px;">Foto da musa (identidade + roupa + cenário)</div>
+                  <input type="file" id="filePoseMuse" accept="image/*" style="display: none;" onchange="handlePoseMuseUpload(this.files)">
+                  <label for="filePoseMuse" id="poseMuseDrop" style="height: 82px; border: 1.5px dashed rgba(190,242,100,0.3); border-radius: 9px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; cursor: pointer; color: #bef264; background: rgba(190,242,100,0.03); overflow: hidden; position: relative;">
+                    <span style="font-size: 1.2rem; line-height: 1;">＋</span>
+                    <span style="font-size: 0.6rem; font-weight: 700;">Adicionar foto da musa</span>
+                  </label>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                  <div id="poseSlot1">
+                    <div style="font-size: 0.6rem; color: #94a3b8; margin-bottom: 3px;">Pose 1</div>
+                    <input type="file" id="filePoseRef1" accept="image/*" style="display: none;" onchange="handlePoseRefUpload(0, this.files)">
+                    <label for="filePoseRef1" id="poseRefDrop1" style="height: 72px; border: 1.5px dashed rgba(56,189,248,0.3); border-radius: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; cursor: pointer; color: #38bdf8; background: rgba(56,189,248,0.03); overflow: hidden; position: relative;">
+                      <span style="font-size: 1rem; line-height: 1;">＋</span>
+                      <span style="font-size: 0.56rem; font-weight: 700;">Referência</span>
+                    </label>
+                  </div>
+                  <div id="poseSlot2">
+                    <div style="font-size: 0.6rem; color: #94a3b8; margin-bottom: 3px;">Pose 2</div>
+                    <input type="file" id="filePoseRef2" accept="image/*" style="display: none;" onchange="handlePoseRefUpload(1, this.files)">
+                    <label for="filePoseRef2" id="poseRefDrop2" style="height: 72px; border: 1.5px dashed rgba(56,189,248,0.3); border-radius: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; cursor: pointer; color: #38bdf8; background: rgba(56,189,248,0.03); overflow: hidden; position: relative;">
+                      <span style="font-size: 1rem; line-height: 1;">＋</span>
+                      <span style="font-size: 0.56rem; font-weight: 700;">Referência</span>
+                    </label>
+                  </div>
+                  <div id="poseSlot3">
+                    <div style="font-size: 0.6rem; color: #94a3b8; margin-bottom: 3px;">Pose 3</div>
+                    <input type="file" id="filePoseRef3" accept="image/*" style="display: none;" onchange="handlePoseRefUpload(2, this.files)">
+                    <label for="filePoseRef3" id="poseRefDrop3" style="height: 72px; border: 1.5px dashed rgba(56,189,248,0.3); border-radius: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; cursor: pointer; color: #38bdf8; background: rgba(56,189,248,0.03); overflow: hidden; position: relative;">
+                      <span style="font-size: 1rem; line-height: 1;">＋</span>
+                      <span style="font-size: 0.56rem; font-weight: 700;">Referência</span>
+                    </label>
+                  </div>
+                  <div id="poseSlot4">
+                    <div style="font-size: 0.6rem; color: #94a3b8; margin-bottom: 3px;">Pose 4</div>
+                    <input type="file" id="filePoseRef4" accept="image/*" style="display: none;" onchange="handlePoseRefUpload(3, this.files)">
+                    <label for="filePoseRef4" id="poseRefDrop4" style="height: 72px; border: 1.5px dashed rgba(56,189,248,0.3); border-radius: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; cursor: pointer; color: #38bdf8; background: rgba(56,189,248,0.03); overflow: hidden; position: relative;">
+                      <span style="font-size: 1rem; line-height: 1;">＋</span>
+                      <span style="font-size: 0.56rem; font-weight: 700;">Referência</span>
+                    </label>
+                  </div>
+                </div>
+                <div style="font-size: 0.58rem; color: #64748b; line-height: 1.35;">A QwenVL lê cada pose e gera o texto; o Eros-Image aplica na musa mantendo roupa, fundo e identidade. Recorte cada pose com uma pessoa só.</div>
               </div>
 
               <!-- CONTROLES DO GHOSTENHANCER -->
@@ -10139,6 +10213,7 @@
           'boxImageToVideoControls',
           'boxAudioControls',
           'boxImageEditControls',
+          'boxPoseExtractControls',
           'boxUpscaleControls'
         ];
         allBoxes.forEach(id => {
@@ -10216,6 +10291,13 @@
           if (boxRefsImg) boxRefsImg.style.display = 'none';
           if (boxRefsVid) boxRefsVid.style.display = 'none';
           document.getElementById('boxUpscaleControls')?.style.setProperty('display', 'flex');
+        } else if (liveControl === 'pose_extract') {
+          if (boxErosFrame) boxErosFrame.style.display = 'none';
+          if (boxGeneralRefs) boxGeneralRefs.style.display = 'none';
+          if (boxRefsImg) boxRefsImg.style.display = 'none';
+          if (boxRefsVid) boxRefsVid.style.display = 'none';
+          document.getElementById('boxPoseExtractControls')?.style.setProperty('display', 'flex');
+          setPoseCount(currentPoseCount);
         } else if (model === 'eros_image_2k' || liveControl === 'eros') {
           if (boxErosFrame) boxErosFrame.style.display = 'flex';
           if (boxGeneralRefs) boxGeneralRefs.style.display = 'none';
@@ -10251,13 +10333,14 @@
         }
 
         const promptContainer = document.getElementById('boxPromptContainer');
-        if (promptContainer) promptContainer.style.display = (model === 'upscale_capivara_mass' || model === 'eros_image_lora_pose') ? 'none' : 'block';
+        if (promptContainer) promptContainer.style.display = (model === 'upscale_capivara_mass' || model === 'eros_image_lora_pose' || liveControl === 'pose_extract') ? 'none' : 'block';
         const bottomRow = document.getElementById('boxBottomControlsRow');
         if (bottomRow) bottomRow.style.display = model === 'upscale_capivara_mass' ? 'none' : 'flex';
         const btnGen = document.getElementById('lblBtnGenText');
         if (btnGen) btnGen.innerText = meta.button || 'Generate';
         const costLbl = document.getElementById('creatorCostLabel');
         if (costLbl) costLbl.innerText = meta.cost || '(c) 80 - 120';
+        if (liveControl === 'pose_extract') updatePoseExtractCost();
         const canvasBadge = document.getElementById('lblCanvasModelBadge');
         if (canvasBadge) canvasBadge.innerText = meta.badge || model;
       }
@@ -10634,11 +10717,12 @@
         }
         const motionEngine = MOTION_ENGINES[currentCreatorModel] || null;
         const staticImageTool = ['image_edit_ph3', 'upscale_capivara_mass'].includes(currentCreatorModel);
+        const poseExtractLive = currentCreatorModel === 'eros_image_pose_extract' || (getLiveCreatorModel(currentCreatorModel) || {}).control === 'pose_extract';
         if (!getLiveCreatorModel(currentCreatorModel) && !motionEngine && !staticImageTool) {
           showToast('Este modelo ainda não está conectado. Configure USEAPI_TOKEN ou RunningHub.', 5000);
           return;
         }
-        if (!motionEngine && !staticImageTool && !currentCreatorRefs.length && !['eros_image_2k', 'eros_image_krea2', 'eros_image_krea2_1k', 'eros_image_krea2_film', 'eros_image_lora_pose', 'eros_image_ref_pose', 'eros_image_inpaint'].includes(currentCreatorModel)) {
+        if (!motionEngine && !staticImageTool && !poseExtractLive && !currentCreatorRefs.length && !['eros_image_2k', 'eros_image_krea2', 'eros_image_krea2_1k', 'eros_image_krea2_film', 'eros_image_lora_pose', 'eros_image_ref_pose', 'eros_image_inpaint'].includes(currentCreatorModel)) {
           showToast('Adicione pelo menos uma foto de referência da musa.', 5000);
           return;
         }
@@ -10651,6 +10735,18 @@
           if (!currentMotionReference && !currentCreatorRefs.length) {
             showToast('Envie a foto da musa para o Motion Transfer.', 5000);
             return;
+          }
+        }
+        if (poseExtractLive) {
+          if (!currentPoseMuse) {
+            showToast('Envie a foto da musa (identidade + roupa + cenário).', 5000);
+            return;
+          }
+          for (let i = 0; i < currentPoseCount; i += 1) {
+            if (!currentPoseRefs[i]) {
+              showToast(`Envie a referência de pose ${i + 1}.`, 5000);
+              return;
+            }
           }
         }
         if (currentCreatorModel === 'image_edit_ph3') {
@@ -10711,7 +10807,7 @@
             showToast('Escreva pelo menos um dos 4 prompts de ângulo.', 4000);
             return;
           }
-        } else if (!prompt && !motionEngine && currentCreatorModel !== 'upscale_capivara_mass') {
+        } else if (!prompt && !poseExtractLive && !motionEngine && currentCreatorModel !== 'upscale_capivara_mass') {
           showToast('Escreva o prompt da cena.', 4000);
           return;
         }
@@ -10734,6 +10830,8 @@
             statusLbl.innerText = 'Restaurando e upscalando no GhostEnhancer...';
           } else if (motionEngine) {
             statusLbl.innerText = `Renderizando motion com ${motionEngine.badge}...`;
+          } else if (poseExtractLive) {
+            statusLbl.innerText = 'Extraindo poses com QwenVL e aplicando na musa...';
           } else if (currentCreatorModel === 'eros_image_lora_pose') {
             statusLbl.innerText = 'Editando 4 ângulos com o LoRA da musa...';
           } else if (currentCreatorModel === 'eros_image_2k') {
@@ -10799,6 +10897,17 @@
             camera_movement: document.getElementById('selImg2VidCamera')?.value || 'pan',
             duration: document.getElementById('selImg2VidDuration')?.value || '5'
           };
+          if (poseExtractLive) {
+            payload.prompt = '';
+            payload.prompts = undefined;
+            payload.references = [];
+            payload.muse_image = currentPoseMuse;
+            payload.num_photos = currentPoseCount;
+            payload.pose_mode = Number(document.getElementById('selPoseMode')?.value || currentPoseMode);
+            for (let i = 0; i < currentPoseCount; i += 1) {
+              payload[`pose_${i + 1}`] = currentPoseRefs[i];
+            }
+          }
           if (currentCreatorModel === 'image_edit_ph3') {
             payload.scene_image = currentComposerScene;
             payload.character_image = currentComposerCharacter;
