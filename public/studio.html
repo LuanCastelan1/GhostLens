@@ -28,6 +28,7 @@
     }
   </script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/spark-md5/3.0.2/spark-md5.min.js"></script>
 
   <style>
     :root {
@@ -8726,6 +8727,8 @@
                     <option value="">Busque o e-mail do cliente para listar as personas</option>
                   </select>
                   <input type="text" id="txtErosLoraName" placeholder="Cole o nome exato do LoRA no RunningHub (.safetensors)" style="width: 100%; background: #12141c; border: 1px solid rgba(255,255,255,0.1); color: #fff; padding: 6px 8px; border-radius: 6px; font-size: 0.64rem; outline: none;">
+                  <input type="file" id="fileErosLoraUpload" accept=".safetensors" style="display: none;" onchange="uploadErosLoraFile(this.files)">
+                  <button type="button" onclick="document.getElementById('fileErosLoraUpload')?.click()" style="background: #12141c; border: 1px dashed rgba(190,242,100,0.35); color: var(--accent-lime); font-size: 0.6rem; font-weight: 800; padding: 6px 10px; border-radius: 6px; cursor: pointer;">Enviar .safetensors para o RunningHub</button>
                   <div style="display: flex; align-items: center; gap: 6px;">
                     <button type="button" onclick="saveErosLoraName()" style="background: #1e2230; border: 1px solid var(--accent-lime); color: #fff; font-size: 0.6rem; font-weight: 800; padding: 6px 10px; border-radius: 6px; cursor: pointer;">Salvar LoRA na persona</button>
                     <span id="lblErosLoraStatus" style="font-size: 0.56rem; color: #64748b;"></span>
@@ -10255,6 +10258,84 @@
         }
       }
       window.fillAdminPersonaLora = fillAdminPersonaLora;
+
+      function computeSafetensorsMd5(file) {
+        return new Promise((resolve, reject) => {
+          if (!window.SparkMD5) {
+            reject(new Error('Biblioteca MD5 não carregou. Recarregue a página.'));
+            return;
+          }
+          const chunkSize = 4 * 1024 * 1024;
+          const spark = new SparkMD5.ArrayBuffer();
+          let offset = 0;
+          const reader = new FileReader();
+          reader.onload = (event) => {
+            try {
+              spark.append(event.target.result);
+              offset += chunkSize;
+              if (offset < file.size) reader.readAsArrayBuffer(file.slice(offset, Math.min(offset + chunkSize, file.size)));
+              else resolve(spark.end());
+            } catch (err) {
+              reject(err);
+            }
+          };
+          reader.onerror = () => reject(new Error('Falha ao ler o arquivo.'));
+          reader.readAsArrayBuffer(file.slice(0, Math.min(chunkSize, file.size)));
+        });
+      }
+
+      async function uploadErosLoraFile(files) {
+        const file = (files || [])[0];
+        if (!file) return;
+        if (!/\.safetensors$/i.test(file.name)) {
+          showToast('Envie um arquivo .safetensors.', 5000);
+          return;
+        }
+        const selectedKey = (document.getElementById('selAdminPersona')?.value || '').trim();
+        const email = (document.getElementById('txtLoraClientEmail')?.value || '').trim();
+        const status = document.getElementById('lblErosLoraStatus');
+        if (!selectedKey) {
+          showToast('Busque o e-mail do cliente e selecione a persona antes de enviar.', 5000);
+          return;
+        }
+        try {
+          if (status) status.innerText = 'Calculando MD5 do LoRA...';
+          const md5 = await computeSafetensorsMd5(file);
+          if (status) status.innerText = 'Preparando upload no RunningHub...';
+          const token = await getSupabaseAccessToken();
+          if (!token) throw new Error('Faça login novamente.');
+          const res = await fetch('https://www.ghostlens.cloud/api/wavespeed_proxy', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+            body: JSON.stringify({
+              action: 'persona_lora_upload_url',
+              lora_name: file.name,
+              md5_hex: md5
+            })
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(data.message || data.error || 'O RunningHub recusou o upload.');
+          if (status) status.innerText = 'Enviando .safetensors para o RunningHub...';
+          const put = await fetch(data.upload_url, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/octet-stream' },
+            body: file
+          });
+          if (!put.ok) throw new Error(`Upload recusado pelo RunningHub (${put.status}).`);
+          if (status) status.innerText = 'Salvando LoRA na persona...';
+          const nameInput = document.getElementById('txtErosLoraName');
+          if (nameInput) nameInput.value = data.file_name;
+          await saveErosLoraName();
+          if (status) status.innerText = 'LoRA enviado e associado à persona.';
+        } catch (err) {
+          if (status) status.innerText = '';
+          const hint = /Failed to fetch|CORS|NetworkError/i.test(String(err.message))
+            ? ' O RunningHub pode ter bloqueado o upload direto; use o painel do RunningHub e cole o nome no campo acima.'
+            : '';
+          showToast('⚠️ ' + (err.message || 'Falha no upload do LoRA.') + hint, 8000);
+        }
+      }
+      window.uploadErosLoraFile = uploadErosLoraFile;
 
       async function saveErosLoraName() {
         const input = document.getElementById('txtErosLoraName');

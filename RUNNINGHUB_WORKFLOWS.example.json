@@ -1507,5 +1507,223 @@
     ],
     "requiresReference": false,
     "cost_label": "20 créditos por pose"
+  },
+  "eros_image_krea2_rh": {
+    "name": "Eros-Image Ultra (2K Auto LoRA)",
+    "mode": "image",
+    "control": "eros",
+    "workflowId": "",
+    "workflowFile": "01_KREA2_RAW_TURBO_EROS_IMAGE_DUAL_LORA_RH.json",
+    "instanceType": "plus",
+    "credits": 20,
+    "defaultSpeedMode": "ghostlite",
+    "speedModes": [
+      "ghostflash",
+      "ghostlite"
+    ],
+    "speedModeCredits": {
+      "ghostflash": 20,
+      "ghostlite": 12
+    },
+    "speedInstanceTypes": {
+      "ghostflash": "plus",
+      "ghostlite": "default"
+    },
+    "tags": [
+      "Eros-Image",
+      "Dual LoRA",
+      "Fotorrealismo 2K"
+    ],
+    "badge": "Eros-Image 2K Auto",
+    "button": "Gerar com Eros-Image 2K",
+    "resultMode": "image",
+    "inputs": {
+      "checkpoint": {
+        "nodeId": "55",
+        "fieldName": "unet_name",
+        "presets": {
+          "raw": "Krea2-TurboNSWAIO_v10_fp8.safetensors",
+          "film": "krea2_analog_film_28mm.safetensors",
+          "glam": "gonzalomoKrea2_v40.safetensors",
+          "intimate": "krea2_intimate_raw_v1.safetensors"
+        },
+        "presetKey": "lens",
+        "default": "Krea2-TurboNSWAIO_v10_fp8.safetensors"
+      },
+      "lora_base": {
+        "nodeId": "100",
+        "fieldName": "lora_name",
+        "weightField": "strength_model",
+        "default": "phone_photography_2025_krea2.safetensors",
+        "defaultWeight": 0.8
+      },
+      "lora_musa": {
+        "nodeId": "101",
+        "fieldName": "lora_name",
+        "weightField": "strength_model",
+        "source": "persona_lora",
+        "defaultWeight": 1.0
+      },
+      "prompt": {
+        "nodeId": "51",
+        "fieldName": "text",
+        "source": "prompt"
+      },
+      "seed": {
+        "nodeId": "53",
+        "fieldName": "seed",
+        "type": "number"
+      },
+      "steps": {
+        "nodeId": "53",
+        "fieldName": "steps",
+        "type": "number",
+        "default": 8
+      },
+      "cfg": {
+        "nodeId": "53",
+        "fieldName": "cfg",
+        "type": "number",
+        "default": 1
+      },
+      "aspect_ratio": {
+        "nodeId": "102",
+        "fieldName": "aspect_ratio",
+        "presetKey": "aspect_ratio",
+        "presets": {
+          "1:1": "1:1 (Square)",
+          "2:3": "2:3 (Portrait Photo)",
+          "3:2": "3:2 (Photo)",
+          "3:4": "3:4 (Portrait Standard)",
+          "4:3": "4:3 (Standard)",
+          "9:16": "9:16 (Portrait Widescreen)",
+          "16:9": "16:9 (Widescreen)",
+          "21:9": "21:9 (Ultrawide)",
+          "4:5": "3:4 (Portrait Standard)"
+        },
+        "default": "3:4 (Portrait Standard)"
+      },
+      "megapixels": {
+        "nodeId": "102",
+        "fieldName": "megapixels",
+        "type": "number",
+        "default": 2.45
+      }
+    },
+    "outputNodeIds": [
+      "29"
+    ],
+    "requiresReference": false,
+    "cost_label": "20 créditos • 2K Auto LoRA",
+    "hidden": true
+  },
+  "eros_image_krea2_1k_rh": {
+    "name": "Eros-Image Fast (1K Auto LoRA)",
+    "mode": "image",
+    "control": "eros",
+    "workflowId": "",
+    "workflowFile": "01_KREA2_RAW_TURBO_EROS_IMAGE_DUAL_LORA_RH.json",
+    "instanceType": "plus",
+    "credits": 10,
+    "defaultSpeedMode": "ghostlite",
+    "speedModes": [
+      "ghostflash",
+      "ghostlite"
+    ],
+    "speedModeCredits": {
+      "ghostflash": 20,
+      "ghostlite": 12
+    },
+    "speedInstanceTypes": {
+      "ghostflash": "plus",
+      "ghostlite": "default"
+    },
+    "tags": [
+      "Eros-Image",
+      "Dual LoRA",
+      "Fotorrealismo 2K"
+    ],
+    "badge": "Eros-Image 1K Auto",
+    "button": "Gerar com Eros-Image 2K",
+    "resultMode": "image",
+    "inputs": {
+      "checkpoint": {
+        "nodeId": "55",
+        "fieldName": "unet_name",
+        "presets": {
+          "raw": "Krea2-TurboNSWAIO_v10_fp8.safetensors",
+          "film": "krea2_analog_film_28mm.safetensors",
+          "glam": "gonzalomoKrea2_v40.safetensors",
+          "intimate": "krea2_intimate_raw_v1.safetensors"
+        },
+        "presetKey": "lens",
+        "default": "Krea2-TurboNSWAIO_v10_fp8.safetensors"
+      },
+      "lora_base": {
+        "nodeId": "100",
+        "fieldName": "lora_name",
+        "weightField": "strength_model",
+        "default": "phone_photography_2025_krea2.safetensors",
+        "defaultWeight": 0.8
+      },
+      "lora_musa": {
+        "nodeId": "101",
+        "fieldName": "lora_name",
+        "weightField": "strength_model",
+        "source": "persona_lora",
+        "defaultWeight": 1.0
+      },
+      "prompt": {
+        "nodeId": "51",
+        "fieldName": "text",
+        "source": "prompt"
+      },
+      "seed": {
+        "nodeId": "53",
+        "fieldName": "seed",
+        "type": "number"
+      },
+      "steps": {
+        "nodeId": "53",
+        "fieldName": "steps",
+        "type": "number",
+        "default": 8
+      },
+      "cfg": {
+        "nodeId": "53",
+        "fieldName": "cfg",
+        "type": "number",
+        "default": 1
+      },
+      "aspect_ratio": {
+        "nodeId": "102",
+        "fieldName": "aspect_ratio",
+        "presetKey": "aspect_ratio",
+        "presets": {
+          "1:1": "1:1 (Square)",
+          "2:3": "2:3 (Portrait Photo)",
+          "3:2": "3:2 (Photo)",
+          "3:4": "3:4 (Portrait Standard)",
+          "4:3": "4:3 (Standard)",
+          "9:16": "9:16 (Portrait Widescreen)",
+          "16:9": "16:9 (Widescreen)",
+          "21:9": "21:9 (Ultrawide)",
+          "4:5": "3:4 (Portrait Standard)"
+        },
+        "default": "3:4 (Portrait Standard)"
+      },
+      "megapixels": {
+        "nodeId": "102",
+        "fieldName": "megapixels",
+        "type": "number",
+        "default": 1.0
+      }
+    },
+    "outputNodeIds": [
+      "29"
+    ],
+    "requiresReference": false,
+    "cost_label": "10 créditos • 1K Auto LoRA",
+    "hidden": true
   }
 }

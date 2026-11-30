@@ -23,6 +23,8 @@ const { generateCreatorImage, generateCreatorFromVision, planCarouselDirector, q
 const { getRunningHubCatalog } = require('../lib/runninghub');
 
 const WAVESPEED_API_KEY = process.env.WAVESPEED_API_KEY || '';
+const RUNNINGHUB_API_KEY = process.env.RUNNINGHUB_API_KEY || '';
+const RUNNINGHUB_BASE_URL = (process.env.RUNNINGHUB_BASE_URL || 'https://www.runninghub.ai').replace(/\/+$/, '');
 const WAVESPEED_API = (process.env.WAVESPEED_API_BASE || 'https://api.wavespeed.ai/api/v3').replace(/\/+$/, '');
 const SUPABASE_URL = (process.env.SUPABASE_URL || 'https://mbelyevitfksmknlyhgr.supabase.co').replace(/\/+$/, '');
 const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
@@ -150,6 +152,14 @@ async function upsertPersonaForUser(user, body) {
     })
   });
   return rows && rows[0] ? rows[0] : null;
+}
+
+function routeAutoLoraVariant(body) {
+  const lora = String(body.lora_musa || body.lora_name || '');
+  if (!lora.includes('api-lora-')) return;
+  const key = String(body.workflow_key || body.model || '');
+  if (key === 'eros_image_krea2') body.workflow_key = 'eros_image_krea2_rh';
+  else if (key === 'eros_image_krea2_1k') body.workflow_key = 'eros_image_krea2_1k_rh';
 }
 
 function estimateCreatorCredits(body) {
@@ -356,6 +366,45 @@ module.exports = async (req, res) => {
       }
     }
 
+    if (action === 'persona_lora_upload_url') {
+      if (!isAdminUser(user)) return res.status(403).json({ error: 'admin_required' });
+      const loraName = String(body.lora_name || '').trim().slice(0, 180);
+      const md5Hex = String(body.md5_hex || '').trim().toLowerCase();
+      if (!loraName.toLowerCase().endsWith('.safetensors')) {
+        return res.status(400).json({ error: 'invalid_lora_file', message: 'Envie um arquivo .safetensors.' });
+      }
+      if (!/^[a-f0-9]{32}$/.test(md5Hex)) {
+        return res.status(400).json({ error: 'invalid_md5', message: 'MD5 inválido.' });
+      }
+      if (!RUNNINGHUB_API_KEY) {
+        return res.status(503).json({ error: 'runninghub_not_configured', message: 'RUNNINGHUB_API_KEY não configurada.' });
+      }
+      try {
+        const rhRes = await fetch(`${RUNNINGHUB_BASE_URL}/api/openapi/getLoraUploadUrl`, {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${RUNNINGHUB_API_KEY}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ apiKey: RUNNINGHUB_API_KEY, loraName, md5Hex })
+        });
+        const text = await rhRes.text();
+        let data = null;
+        try { data = text ? JSON.parse(text) : null; } catch { data = null; }
+        if (!rhRes.ok || !data || data.code !== 0 || !data.data || !data.data.fileName) {
+          console.warn('[lora] upload url:', rhRes.status, text.slice(0, 300));
+          return res.status(502).json({ error: 'runninghub_upload_failed', message: (data && data.msg) || 'O RunningHub recusou a solicitação de upload.' });
+        }
+        return res.status(200).json({
+          file_name: data.data.fileName,
+          upload_url: data.data.url
+        });
+      } catch (err) {
+        console.warn('[lora] upload url error:', err.message);
+        return res.status(502).json({ error: 'runninghub_upload_failed', message: 'Não foi possível obter a URL de upload.' });
+      }
+    }
+
     if (action === 'admin_personas_list') {
       if (!isAdminUser(user)) return res.status(403).json({ error: 'admin_required' });
       try {
@@ -454,6 +503,7 @@ module.exports = async (req, res) => {
           body.lora_musa_weight = 0;
         }
       }
+      routeAutoLoraVariant(body);
       const credits = estimateCreatorCredits(body);
       let debit = { ok: true, amount: 0, new_balance: null };
 
