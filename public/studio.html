@@ -9871,10 +9871,31 @@
         // Quando a musa TIVER LoRA calibrado, o anúncio some e aparece o badge verde de consistência 100%!
         let hasLora = false;
         try {
-          const res = await fetch(`/api/personas/${profileId}/lora_status`);
-          if (res.ok) {
-            const data = await res.json();
-            hasLora = data.has_lora === true;
+          const token = await getSupabaseAccessToken();
+          if (token) {
+            await fetch('https://www.ghostlens.cloud/api/wavespeed_proxy', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+              body: JSON.stringify({
+                action: 'personas_upsert',
+                persona_id: profileId,
+                name: p.name || 'Musa',
+                avatar_url: /^https?:\/\//i.test(String(p.avatar_url || p.photo || '')) ? (p.avatar_url || p.photo) : undefined
+              })
+            }).catch(() => {});
+            const res = await fetch('https://www.ghostlens.cloud/api/wavespeed_proxy', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+              body: JSON.stringify({ action: 'persona_lora_status', persona_id: profileId })
+            });
+            if (res.ok) {
+              const data = await res.json();
+              hasLora = data.has_lora === true;
+            } else {
+              hasLora = p.has_lora === true;
+            }
+          } else {
+            hasLora = p.has_lora === true;
           }
         } catch (e) {
           hasLora = p.has_lora === true;
@@ -10961,6 +10982,7 @@
             aspect_ratio: currentCreatorAspectRatio,
             batch_size: currentCreatorModel === 'eros_image_lora_pose' ? currentCreatorBatchCount : undefined,
             references: currentCreatorRefs,
+            persona_id: currentCreatorProfileId,
             persona_name: currentCreatorMusa,
             speed_mode: motionEngine ? currentMotionSpeedMode : undefined,
             reference_image: motionEngine ? (currentMotionReference || currentCreatorRefs[0]) : undefined,

@@ -78,6 +78,62 @@ async function isEntitled(user) {
   return false;
 }
 
+const NEUTRAL_PERSONA_LORA = 'phone_photography_2025_krea2.safetensors';
+
+function isAdminUser(user) {
+  const email = String((user && user.email) || '').toLowerCase();
+  return Boolean((user && user.app_metadata && user.app_metadata.role === 'admin') || OWNER_EMAILS.includes(email));
+}
+
+async function getPersonaForUser(user, clientKey) {
+  const key = String(clientKey || '').trim().slice(0, 120);
+  if (!key) return null;
+  const rows = await supabaseRest(
+    `personas?user_id=eq.${encodeURIComponent(user.id)}&client_key=eq.${encodeURIComponent(key)}&select=id,client_key,name,avatar_url,lora_name,lora_status&limit=1`
+  );
+  return Array.isArray(rows) && rows.length ? rows[0] : null;
+}
+
+async function listPersonasForUser(user) {
+  const rows = await supabaseRest(
+    `personas?user_id=eq.${encodeURIComponent(user.id)}&select=id,client_key,name,avatar_url,lora_status,lora_name,created_at&order=created_at.asc`
+  );
+  return (Array.isArray(rows) ? rows : []).map((row) => ({
+    id: row.id,
+    client_key: row.client_key,
+    name: row.name,
+    avatar_url: row.avatar_url,
+    lora_status: row.lora_status,
+    has_lora: Boolean(row.lora_name)
+  }));
+}
+
+async function upsertPersonaForUser(user, body) {
+  const clientKey = String(body.persona_id || body.client_key || '').trim().slice(0, 120);
+  if (!clientKey) throw new Error('persona_id_required');
+  const name = String(body.name || 'Musa').trim().slice(0, 80) || 'Musa';
+  const avatarUrl = body.avatar_url ? String(body.avatar_url).slice(0, 500) : null;
+  const existing = await getPersonaForUser(user, clientKey);
+  if (existing) {
+    const rows = await supabaseRest(`personas?id=eq.${encodeURIComponent(existing.id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ name, avatar_url: avatarUrl })
+    });
+    return rows && rows[0] ? rows[0] : existing;
+  }
+  const rows = await supabaseRest('personas', {
+    method: 'POST',
+    body: JSON.stringify({
+      user_id: user.id,
+      client_key: clientKey,
+      name,
+      avatar_url: avatarUrl,
+      lora_status: 'none'
+    })
+  });
+  return rows && rows[0] ? rows[0] : null;
+}
+
 function estimateCreatorCredits(body) {
   const key = String(body.workflow_key || body.model || '').trim();
   const config = getRunningHubCatalog().find((m) => m.id === key);
@@ -236,6 +292,69 @@ module.exports = async (req, res) => {
     const body = req.body || {};
     const action = String(body.action || '').trim();
 
+    if (action === 'personas_list') {
+      try {
+        const personas = await listPersonasForUser(user);
+        return res.status(200).json({ personas });
+      } catch (err) {
+        console.warn('[personas] list:', err.message);
+        return res.status(503).json({ error: 'personas_not_configured', message: 'Rode o arquivo PERSONAS_LORA.sql no Supabase.' });
+      }
+    }
+
+    if (action === 'personas_upsert') {
+      try {
+        const persona = await upsertPersonaForUser(user, body);
+        return res.status(200).json({ persona });
+      } catch (err) {
+        console.warn('[personas] upsert:', err.message);
+        return res.status(503).json({ error: 'personas_not_configured', message: 'Rode o arquivo PERSONAS_LORA.sql no Supabase.' });
+      }
+    }
+
+    if (action === 'persona_lora_status') {
+      try {
+        const persona = await getPersonaForUser(user, body.persona_id || body.client_key);
+        return res.status(200).json({
+          has_lora: Boolean(persona && persona.lora_name),
+          lora_status: (persona && persona.lora_status) || 'none'
+        });
+      } catch (err) {
+        console.warn('[personas] lora_status:', err.message);
+        return res.status(503).json({ error: 'personas_not_configured', message: 'Rode o arquivo PERSONAS_LORA.sql no Supabase.' });
+      }
+    }
+
+    if (action === 'personas_delete') {
+      const clientKey = String(body.persona_id || body.client_key || '').trim().slice(0, 120);
+      if (!clientKey) return res.status(400).json({ error: 'persona_id_required' });
+      try {
+        await supabaseRest(`personas?user_id=eq.${encodeURIComponent(user.id)}&client_key=eq.${encodeURIComponent(clientKey)}`, { method: 'DELETE' });
+        return res.status(200).json({ deleted: true });
+      } catch (err) {
+        console.warn('[personas] delete:', err.message);
+        return res.status(503).json({ error: 'personas_not_configured', message: 'Rode o arquivo PERSONAS_LORA.sql no Supabase.' });
+      }
+    }
+
+    if (action === 'persona_set_lora') {
+      if (!isAdminUser(user)) return res.status(403).json({ error: 'admin_required' });
+      const personaId = String(body.persona_id || body.id || '').trim();
+      const loraName = String(body.lora_name || '').trim().slice(0, 240);
+      const loraStatus = loraName ? 'ready' : 'none';
+      if (!personaId) return res.status(400).json({ error: 'persona_id_required' });
+      try {
+        const rows = await supabaseRest(`personas?id=eq.${encodeURIComponent(personaId)}`, {
+          method: 'PATCH',
+          body: JSON.stringify({ lora_name: loraName || null, lora_status: loraStatus })
+        });
+        return res.status(200).json({ persona: rows && rows[0] ? rows[0] : null });
+      } catch (err) {
+        console.warn('[personas] set_lora:', err.message);
+        return res.status(503).json({ error: 'personas_not_configured', message: 'Rode o arquivo PERSONAS_LORA.sql no Supabase.' });
+      }
+    }
+
     if (action === 'creator_usage') {
       const email = String(user.email || '').toLowerCase();
       const isAdmin = (user.app_metadata && user.app_metadata.role === 'admin') || OWNER_EMAILS.includes(email);
@@ -247,6 +366,24 @@ module.exports = async (req, res) => {
     if (action === 'creator_generate') {
       const email = String(user.email || '').toLowerCase();
       const freeAccess = (user.app_metadata && user.app_metadata.role === 'admin') || OWNER_EMAILS.includes(email);
+      if (!freeAccess) {
+        let persona = null;
+        try {
+          persona = await getPersonaForUser(user, body.persona_id);
+        } catch (personaErr) {
+          console.warn('[creator] persona lookup:', personaErr.message);
+        }
+        if (persona && persona.lora_name) {
+          body.lora_musa = persona.lora_name;
+          body.lora_name = persona.lora_name;
+          body.lora_file = undefined;
+        } else {
+          body.lora_musa = NEUTRAL_PERSONA_LORA;
+          body.lora_name = NEUTRAL_PERSONA_LORA;
+          body.lora_file = undefined;
+          body.lora_musa_weight = 0;
+        }
+      }
       const credits = estimateCreatorCredits(body);
       let debit = { ok: true, amount: 0, new_balance: null };
 
