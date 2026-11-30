@@ -485,23 +485,25 @@ module.exports = async (req, res) => {
     if (action === 'creator_generate') {
       const email = String(user.email || '').toLowerCase();
       const freeAccess = (user.app_metadata && user.app_metadata.role === 'admin') || OWNER_EMAILS.includes(email);
-      if (!freeAccess) {
-        let persona = null;
-        try {
-          persona = await getPersonaForUser(user, body.persona_id);
-        } catch (personaErr) {
-          console.warn('[creator] persona lookup:', personaErr.message);
-        }
-        if (persona && persona.lora_name) {
-          body.lora_musa = persona.lora_name;
-          body.lora_name = persona.lora_name;
-          body.lora_file = undefined;
-        } else {
-          body.lora_musa = NEUTRAL_PERSONA_LORA;
-          body.lora_name = NEUTRAL_PERSONA_LORA;
-          body.lora_file = undefined;
-          body.lora_musa_weight = 0;
-        }
+      let persona = null;
+      try {
+        persona = await getPersonaForUser(user, body.persona_id);
+      } catch (personaErr) {
+        console.warn('[creator] persona lookup:', personaErr.message);
+      }
+      const dbLora = String((persona && persona.lora_name) || '');
+      const bodyLora = String(body.lora_musa || body.lora_name || '');
+      if (dbLora.includes('api-lora-')) {
+        body.lora_musa = dbLora;
+        body.lora_name = dbLora;
+        body.lora_file = undefined;
+      } else if (freeAccess && bodyLora.includes('api-lora-')) {
+        // Admin/owner testando um arquivo da API diretamente.
+      } else {
+        return res.status(400).json({
+          error: 'lora_not_ready',
+          message: 'Esta persona ainda não tem LoRA calibrado. Faça a calibração/upload antes de gerar.'
+        });
       }
       routeAutoLoraVariant(body);
       const credits = estimateCreatorCredits(body);

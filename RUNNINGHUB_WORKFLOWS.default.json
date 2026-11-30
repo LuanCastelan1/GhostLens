@@ -564,7 +564,7 @@
     "mode": "image",
     "control": "eros",
     "workflowId": "",
-    "workflowFile": "01_KREA2_RAW_TURBO_EROS_IMAGE_DUAL_LORA.json",
+    "workflowFile": "01_KREA2_RAW_TURBO_EROS_IMAGE_DUAL_LORA_RH.json",
     "instanceType": "plus",
     "credits": 20,
     "defaultSpeedMode": "ghostlite",
@@ -610,7 +610,7 @@
       },
       "lora_musa": {
         "nodeId": "101",
-        "fieldName": "lora_name",
+        "fieldName": "file_name",
         "weightField": "strength_model",
         "source": "persona_lora",
         "defaultWeight": 1.5
@@ -882,7 +882,7 @@
     "mode": "image",
     "control": "eros",
     "workflowId": "",
-    "workflowFile": "01_KREA2_RAW_TURBO_EROS_IMAGE_DUAL_LORA.json",
+    "workflowFile": "01_KREA2_RAW_TURBO_EROS_IMAGE_DUAL_LORA_RH.json",
     "instanceType": "plus",
     "credits": 10,
     "defaultSpeedMode": "ghostlite",
@@ -928,7 +928,7 @@
       },
       "lora_musa": {
         "nodeId": "101",
-        "fieldName": "lora_name",
+        "fieldName": "file_name",
         "weightField": "strength_model",
         "source": "persona_lora",
         "defaultWeight": 1.5
@@ -1640,7 +1640,7 @@
     "name": "Eros-Image Ultra (2K Auto LoRA)",
     "mode": "image",
     "control": "eros",
-    "workflowId": "",
+    "workflowId": "2120639352781967362",
     "workflowFile": "01_KREA2_RAW_TURBO_EROS_IMAGE_DUAL_LORA_RH.json",
     "instanceType": "plus",
     "credits": 20,
@@ -1687,7 +1687,7 @@
       },
       "lora_musa": {
         "nodeId": "101",
-        "fieldName": "lora_name",
+        "fieldName": "file_name",
         "weightField": "strength_model",
         "source": "persona_lora",
         "defaultWeight": 1.0
@@ -1749,7 +1749,7 @@
     "name": "Eros-Image Fast (1K Auto LoRA)",
     "mode": "image",
     "control": "eros",
-    "workflowId": "",
+    "workflowId": "2120639352781967362",
     "workflowFile": "01_KREA2_RAW_TURBO_EROS_IMAGE_DUAL_LORA_RH.json",
     "instanceType": "plus",
     "credits": 10,
@@ -1796,7 +1796,7 @@
       },
       "lora_musa": {
         "nodeId": "101",
-        "fieldName": "lora_name",
+        "fieldName": "file_name",
         "weightField": "strength_model",
         "source": "persona_lora",
         "defaultWeight": 1.0

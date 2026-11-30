@@ -8726,14 +8726,14 @@
                   <select id="selAdminPersona" onchange="fillAdminPersonaLora()" style="width: 100%; background: #12141c; border: 1px solid rgba(255,255,255,0.1); color: #fff; padding: 6px 8px; border-radius: 6px; font-size: 0.64rem; outline: none;">
                     <option value="">Busque o e-mail do cliente para listar as personas</option>
                   </select>
-                  <input type="text" id="txtErosLoraName" placeholder="Cole o nome exato do LoRA no RunningHub (.safetensors)" style="width: 100%; background: #12141c; border: 1px solid rgba(255,255,255,0.1); color: #fff; padding: 6px 8px; border-radius: 6px; font-size: 0.64rem; outline: none;">
+                  <input type="text" id="txtErosLoraName" placeholder="Cole o nome api-lora-... ou use o upload acima" style="width: 100%; background: #12141c; border: 1px solid rgba(255,255,255,0.1); color: #fff; padding: 6px 8px; border-radius: 6px; font-size: 0.64rem; outline: none;">
                   <input type="file" id="fileErosLoraUpload" accept=".safetensors" style="display: none;" onchange="uploadErosLoraFile(this.files)">
                   <button type="button" onclick="document.getElementById('fileErosLoraUpload')?.click()" style="background: #12141c; border: 1px dashed rgba(190,242,100,0.35); color: var(--accent-lime); font-size: 0.6rem; font-weight: 800; padding: 6px 10px; border-radius: 6px; cursor: pointer;">Enviar .safetensors para o RunningHub</button>
                   <div style="display: flex; align-items: center; gap: 6px;">
                     <button type="button" onclick="saveErosLoraName()" style="background: #1e2230; border: 1px solid var(--accent-lime); color: #fff; font-size: 0.6rem; font-weight: 800; padding: 6px 10px; border-radius: 6px; cursor: pointer;">Salvar LoRA na persona</button>
                     <span id="lblErosLoraStatus" style="font-size: 0.56rem; color: #64748b;"></span>
                   </div>
-                  <div style="font-size: 0.54rem; color: #475569;">O arquivo .safetensors precisa existir na conta RunningHub. Cole o nome exato.</div>
+                  <div style="font-size: 0.54rem; color: #475569;">Use o upload acima. O RHLoraLoader só aceita LoRAs enviados pela API; nomes antigos da plataforma não funcionam.</div>
                 </div>
               </div>
 
