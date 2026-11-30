@@ -49,31 +49,15 @@ create policy "personas_delete_own"
   on public.personas for delete
   using (auth.uid() = user_id);
 
--- Impede que o cliente altere o LoRA diretamente.
-create or replace function public.personas_protect_lora_fields()
-returns trigger
-language plpgsql
-security definer
-set search_path = public
-as $$
-begin
-  if coalesce(auth.role(), '') <> 'service_role' then
-    if tg_op = 'INSERT' then
-      new.lora_name := null;
-      new.lora_status := 'none';
-    elsif tg_op = 'UPDATE' then
-      new.lora_name := old.lora_name;
-      new.lora_status := old.lora_status;
-    end if;
-  end if;
-  new.updated_at := now();
-  return new;
-end;
-$$;
-
+-- Remove qualquer trigger antigo que tenha ficado pela metade.
 drop trigger if exists personas_protect_lora on public.personas;
-create trigger personas_protect_lora
-  before insert or update on public.personas
-  for each row execute function public.personas_protect_lora();
+drop function if exists public.personas_protect_lora();
 
-grant select, insert, update, delete on public.personas to authenticated;
+-- Proteção por privilégio de coluna: o cliente pode editar nome/avatar,
+-- mas NÃO pode alterar lora_name/lora_status.
+revoke all on public.personas from public;
+revoke all on public.personas from anon;
+revoke update on public.personas from authenticated;
+grant select, insert, delete on public.personas to authenticated;
+grant update (name, avatar_url) on public.personas to authenticated;
+grant all on public.personas to service_role;
