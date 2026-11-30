@@ -8185,6 +8185,7 @@
       let currentPoseMode = 1;
       let currentPoseCount = 4;
       let currentCreatorVideoDuration = 5;
+      let currentPersonaLoraName = '';
       const CREATOR_VIDEO_CREDITS_PER_SECOND = 35;
       let currentCreatorDna = {};
       const MOTION_ENGINES = {
@@ -8714,6 +8715,15 @@
                   </div>
                   <input type="range" id="rngLoraBaseWeight" min="0" max="1.5" step="0.05" value="0.3" oninput="document.getElementById('lblLoraBaseWeightVal').innerText = parseFloat(this.value).toFixed(2)" style="width: 100%; accent-color: var(--accent-lime); cursor: pointer;">
                 </div>
+
+                <div id="boxErosLoraAdmin" style="display: none; flex-direction: column; gap: 6px; border-top: 1px solid rgba(255,255,255,0.06); padding-top: 8px;">
+                  <div style="font-size: 0.58rem; font-weight: 800; color: #64748b; text-transform: uppercase; letter-spacing: 0.4px;">LoRA da Musa (Admin)</div>
+                  <input type="text" id="txtErosLoraName" placeholder="Cole o nome exato do LoRA no RunningHub (.safetensors)" style="width: 100%; background: #12141c; border: 1px solid rgba(255,255,255,0.1); color: #fff; padding: 6px 8px; border-radius: 6px; font-size: 0.64rem; outline: none;">
+                  <div style="display: flex; align-items: center; gap: 6px;">
+                    <button type="button" onclick="saveErosLoraName()" style="background: #1e2230; border: 1px solid var(--accent-lime); color: #fff; font-size: 0.6rem; font-weight: 800; padding: 6px 10px; border-radius: 6px; cursor: pointer;">Salvar LoRA na persona</button>
+                    <span id="lblErosLoraStatus" style="font-size: 0.56rem; color: #64748b;"></span>
+                  </div>
+                </div>
               </div>
 
               <!-- CONTROLES DO GHOSTCOMPOSER (P-H3) -->
@@ -9205,7 +9215,10 @@
           }
         }
 
-        if (liveModels.length && !liveModels.some(m => m.id === currentCreatorModel)) {
+        const preferredEros = liveModels.find(m => m.id === 'eros_image_krea2') || liveModels.find(m => m.id === 'eros_image_krea2_1k');
+        if (preferredEros && (!liveModels.some(m => m.id === currentCreatorModel) || currentCreatorModel === 'chatgpt_import' || currentCreatorModel === 'nanobanana_21')) {
+          currentCreatorModel = preferredEros.id;
+        } else if (liveModels.length && !liveModels.some(m => m.id === currentCreatorModel)) {
           currentCreatorModel = liveModels[0].id;
         }
         if (!liveModels.length) {
@@ -9773,6 +9786,11 @@
       window.cycleCreatorRatio = cycleCreatorRatio;
 
       function cycleCreatorQuality() {
+        if (currentCreatorModel === 'eros_image_krea2' || currentCreatorModel === 'eros_image_krea2_1k') {
+          const next = currentCreatorModel === 'eros_image_krea2' ? 'eros_image_krea2_1k' : 'eros_image_krea2';
+          selectModelFromPicker(next);
+          return;
+        }
         const quals = ['1080p', '2K · High', '4K Ultra'];
         const curIdx = quals.indexOf(currentCreatorQuality);
         const next = quals[(curIdx + 1) % quals.length];
@@ -9891,6 +9909,7 @@
             if (res.ok) {
               const data = await res.json();
               hasLora = data.has_lora === true;
+              if (data.lora_name) currentPersonaLoraName = data.lora_name;
             } else {
               hasLora = p.has_lora === true;
             }
@@ -9910,6 +9929,7 @@
           if (badgeActive) badgeActive.style.display = 'none';
           if (badgeDefault) badgeDefault.style.display = 'inline-block';
         }
+        refreshErosLoraAdminUI();
       }
       window.onCreatorMusaChange = onCreatorMusaChange;
 
@@ -10154,6 +10174,65 @@
         return ['wan_3_prime', 'minimax_h3', 'minimax_h3_max', 'seedance_25', 'seedance_20', 'kling_4_video', 'kling_3_video', 'grok_15_video', 'ltx_25_video', 'flux_3_video', 'veo_31', 'veo_31_lite', 'auto_video'].includes(model) || currentStudioMode === 'video';
       }
       window.isCreatorVideoModel = isCreatorVideoModel;
+
+      function isAdminClient() {
+        if (!currentUser) return false;
+        const email = String(currentUser.email || '').toLowerCase();
+        return Boolean((currentUser.app_metadata && currentUser.app_metadata.role === 'admin') || email === 'luan@ghostlens.ai');
+      }
+      window.isAdminClient = isAdminClient;
+
+      function refreshErosLoraAdminUI() {
+        const box = document.getElementById('boxErosLoraAdmin');
+        if (box) box.style.display = isAdminClient() ? 'flex' : 'none';
+        const input = document.getElementById('txtErosLoraName');
+        if (input) input.value = currentPersonaLoraName || '';
+        const status = document.getElementById('lblErosLoraStatus');
+        if (status) status.innerText = currentPersonaLoraName ? 'LoRA salvo nesta persona.' : 'Nenhum LoRA salvo.';
+      }
+      window.refreshErosLoraAdminUI = refreshErosLoraAdminUI;
+
+      async function saveErosLoraName() {
+        const input = document.getElementById('txtErosLoraName');
+        const name = (input?.value || '').trim();
+        if (!name) {
+          showToast('Cole o nome do LoRA no RunningHub.', 4000);
+          return;
+        }
+        if (!currentCreatorProfileId) {
+          showToast('Selecione uma persona primeiro.', 4000);
+          return;
+        }
+        try {
+          const token = await getSupabaseAccessToken();
+          if (!token) throw new Error('Faça login novamente.');
+          const res = await fetch('https://www.ghostlens.cloud/api/wavespeed_proxy', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+            body: JSON.stringify({
+              action: 'persona_set_lora',
+              persona_id: currentCreatorProfileId,
+              client_key: currentCreatorProfileId,
+              lora_name: name
+            })
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(data.message || data.error || 'Falha ao salvar o LoRA.');
+          currentPersonaLoraName = name;
+          const status = document.getElementById('lblErosLoraStatus');
+          if (status) status.innerText = 'LoRA salvo nesta persona.';
+          const active = document.getElementById('badgeMusaLoraActive');
+          const fallback = document.getElementById('badgeMusaLoraDefault');
+          const offer = document.getElementById('boxMusaLoraOffer');
+          if (active) active.style.display = 'inline-block';
+          if (fallback) fallback.style.display = 'none';
+          if (offer) offer.style.display = 'none';
+          showToast('LoRA da persona salvo com sucesso!', 3500);
+        } catch (err) {
+          showToast('⚠️ ' + (err.message || 'Falha ao salvar o LoRA.'), 6000);
+        }
+      }
+      window.saveErosLoraName = saveErosLoraName;
 
       function updateCreatorDurationCost() {
         const box = document.getElementById('boxCreatorVideoDuration');
@@ -10404,6 +10483,7 @@
           if (boxRefsImg) boxRefsImg.style.display = 'none';
           if (boxRefsVid) boxRefsVid.style.display = 'none';
           document.getElementById('boxErosImageControls')?.style.setProperty('display', 'flex');
+          refreshErosLoraAdminUI();
         } else {
           if (boxErosFrame) boxErosFrame.style.display = 'none';
 
@@ -10444,6 +10524,11 @@
         updateCreatorDurationCost();
         const canvasBadge = document.getElementById('lblCanvasModelBadge');
         if (canvasBadge) canvasBadge.innerText = meta.badge || model;
+        const qualityLbl = document.getElementById('lblCurrentQuality');
+        if (qualityLbl) {
+          if (model === 'eros_image_krea2') qualityLbl.innerText = '2K · High';
+          else if (model === 'eros_image_krea2_1k') qualityLbl.innerText = '1K · Fast';
+        }
       }
       window.onCreatorModelChange = onCreatorModelChange;
 

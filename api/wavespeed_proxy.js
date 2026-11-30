@@ -317,7 +317,8 @@ module.exports = async (req, res) => {
         const persona = await getPersonaForUser(user, body.persona_id || body.client_key);
         return res.status(200).json({
           has_lora: Boolean(persona && persona.lora_name),
-          lora_status: (persona && persona.lora_status) || 'none'
+          lora_status: (persona && persona.lora_status) || 'none',
+          lora_name: isAdminUser(user) ? ((persona && persona.lora_name) || null) : undefined
         });
       } catch (err) {
         console.warn('[personas] lora_status:', err.message);
@@ -339,12 +340,16 @@ module.exports = async (req, res) => {
 
     if (action === 'persona_set_lora') {
       if (!isAdminUser(user)) return res.status(403).json({ error: 'admin_required' });
-      const personaId = String(body.persona_id || body.id || '').trim();
+      const rowId = String(body.id || '').trim();
+      const clientKey = String(body.client_key || body.persona_id || '').trim().slice(0, 120);
       const loraName = String(body.lora_name || '').trim().slice(0, 240);
       const loraStatus = loraName ? 'ready' : 'none';
-      if (!personaId) return res.status(400).json({ error: 'persona_id_required' });
+      if (!rowId && !clientKey) return res.status(400).json({ error: 'persona_id_required' });
       try {
-        const rows = await supabaseRest(`personas?id=eq.${encodeURIComponent(personaId)}`, {
+        const filter = rowId
+          ? `personas?id=eq.${encodeURIComponent(rowId)}`
+          : `personas?user_id=eq.${encodeURIComponent(user.id)}&client_key=eq.${encodeURIComponent(clientKey)}`;
+        const rows = await supabaseRest(filter, {
           method: 'PATCH',
           body: JSON.stringify({ lora_name: loraName || null, lora_status: loraStatus })
         });
