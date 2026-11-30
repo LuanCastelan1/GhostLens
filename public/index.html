@@ -8184,6 +8184,8 @@
       let currentPoseRefs = [null, null, null, null];
       let currentPoseMode = 1;
       let currentPoseCount = 4;
+      let currentCreatorVideoDuration = 5;
+      const CREATOR_VIDEO_CREDITS_PER_SECOND = 35;
       let currentCreatorDna = {};
       const MOTION_ENGINES = {
         motion_shinjutsu_h3: {
@@ -8980,6 +8982,16 @@
                     <option value="4:3">4:3 Paisagem</option>
                     <option value="16:9">16:9 Cinema</option>
                   </select>
+
+                  <!-- Seletor de Duração (Vídeo / Motion) -->
+                  <div id="boxCreatorVideoDuration" style="display: none; align-items: center; gap: 4px; background: #0c0e14; border: 1px solid rgba(255,255,255,0.08); border-radius: 7px; padding: 2px 6px;">
+                    <span style="font-size: 0.6rem; color: #64748b; font-weight: 800;">⏱</span>
+                    <select id="selCreatorVideoDuration" onchange="updateCreatorDurationCost()" style="background: transparent; border: none; color: #fff; font-size: 0.66rem; font-weight: 700; outline: none; cursor: pointer;">
+                      <option value="5">5s</option>
+                      <option value="10">10s</option>
+                      <option value="15">15s</option>
+                    </select>
+                  </div>
 
                   <!-- Seletor de Resolução / Qualidade -->
                   <button type="button" onclick="cycleCreatorQuality()" id="btnQualityCycler" style="background: #0c0e14; border: 1px solid rgba(255,255,255,0.08); border-radius: 7px; padding: 5px 8px; font-size: 0.66rem; font-weight: 700; color: #cbd5e1; cursor: pointer; display: flex; align-items: center; gap: 4px;">
@@ -10054,6 +10066,73 @@
       }
       window.handleComposerCharacterUpload = handleComposerCharacterUpload;
 
+      async function handlePoseMuseUpload(files) {
+        const file = (files || [])[0];
+        if (!file) return;
+        try {
+          currentPoseMuse = await ghostCompressImage(file, 1280, 0.9);
+          composerDropPreview('poseMuseDrop', currentPoseMuse);
+          showToast('Foto da musa carregada.', 2500);
+        } catch (e) {
+          showToast('Não foi possível processar a foto da musa.', 4000);
+        }
+      }
+      window.handlePoseMuseUpload = handlePoseMuseUpload;
+
+      async function handlePoseRefUpload(index, files) {
+        const file = (files || [])[0];
+        if (!file) return;
+        try {
+          const dataUrl = await ghostCompressImage(file, 1280, 0.9);
+          currentPoseRefs[index] = dataUrl;
+          composerDropPreview(`poseRefDrop${index + 1}`, dataUrl);
+          showToast(`Pose ${index + 1} carregada.`, 2500);
+        } catch (e) {
+          showToast(`Não foi possível processar a pose ${index + 1}.`, 4000);
+        }
+      }
+      window.handlePoseRefUpload = handlePoseRefUpload;
+
+      function updatePoseExtractCost() {
+        const isPose = currentCreatorModel === 'eros_image_pose_extract' || (getLiveCreatorModel(currentCreatorModel) || {}).control === 'pose_extract';
+        if (!isPose) return;
+        const costEl = document.getElementById('creatorCostLabel');
+        if (costEl) costEl.innerText = `${20 * currentPoseCount} créditos (${currentPoseCount} ${currentPoseCount === 1 ? 'pose' : 'poses'})`;
+      }
+      window.updatePoseExtractCost = updatePoseExtractCost;
+
+      function setPoseCount(value) {
+        currentPoseCount = Math.max(1, Math.min(4, Number(value) || 4));
+        const sel = document.getElementById('selPoseCount');
+        if (sel) sel.value = String(currentPoseCount);
+        for (let i = 1; i <= 4; i += 1) {
+          const slot = document.getElementById(`poseSlot${i}`);
+          if (slot) slot.style.display = i <= currentPoseCount ? 'block' : 'none';
+        }
+        updatePoseExtractCost();
+      }
+      window.setPoseCount = setPoseCount;
+
+      function isCreatorVideoModel(model) {
+        if (!model) return false;
+        if (MOTION_ENGINES[model]) return true;
+        const live = getLiveCreatorModel(model);
+        if (live && (live.mode === 'video' || live.control === 'video' || live.control === 'motion')) return true;
+        return ['wan_3_prime', 'minimax_h3', 'minimax_h3_max', 'seedance_25', 'seedance_20', 'kling_4_video', 'kling_3_video', 'grok_15_video', 'ltx_25_video', 'flux_3_video', 'veo_31', 'veo_31_lite', 'auto_video'].includes(model) || currentStudioMode === 'video';
+      }
+      window.isCreatorVideoModel = isCreatorVideoModel;
+
+      function updateCreatorDurationCost() {
+        const box = document.getElementById('boxCreatorVideoDuration');
+        if (box) box.style.display = isCreatorVideoModel(currentCreatorModel) ? 'inline-flex' : 'none';
+        if (!isCreatorVideoModel(currentCreatorModel)) return;
+        const seconds = Number(document.getElementById('selCreatorVideoDuration')?.value || 5);
+        currentCreatorVideoDuration = seconds;
+        const el = document.getElementById('creatorCostLabel');
+        if (el) el.innerText = `${seconds * CREATOR_VIDEO_CREDITS_PER_SECOND} créditos • ${seconds}s`;
+      }
+      window.updateCreatorDurationCost = updateCreatorDurationCost;
+
       function setUpscaleMode(mode) {
         currentUpscaleMode = mode === 'zip' ? 'zip' : 'single';
         const single = document.getElementById('boxUpscaleSingle');
@@ -10329,6 +10408,7 @@
         const costLbl = document.getElementById('creatorCostLabel');
         if (costLbl) costLbl.innerText = meta.cost || '(c) 80 - 120';
         if (liveControl === 'pose_extract') updatePoseExtractCost();
+        updateCreatorDurationCost();
         const canvasBadge = document.getElementById('lblCanvasModelBadge');
         if (canvasBadge) canvasBadge.innerText = meta.badge || model;
       }
@@ -10883,7 +10963,8 @@
             seedream_prompt: document.getElementById('txtSeedreamEditPrompt')?.value || '',
             motion_strength: document.getElementById('lblMotionStrength')?.innerText || '7.5',
             camera_movement: document.getElementById('selImg2VidCamera')?.value || 'pan',
-            duration: document.getElementById('selImg2VidDuration')?.value || '5'
+            duration: isCreatorVideoModel(currentCreatorModel) ? String(currentCreatorVideoDuration) : '5',
+            duration_seconds: isCreatorVideoModel(currentCreatorModel) ? currentCreatorVideoDuration : undefined
           };
           if (poseExtractLive) {
             payload.prompt = '';
