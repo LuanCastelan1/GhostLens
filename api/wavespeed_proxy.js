@@ -78,6 +78,64 @@ async function isEntitled(user) {
   return false;
 }
 
+function estimateCreatorCredits(body) {
+  const key = String(body.workflow_key || body.model || '').trim();
+  const config = getRunningHubCatalog().find((m) => m.id === key);
+  if (!config) return 0;
+
+  if (config.control === 'pose_extract') {
+    const count = Math.max(1, Math.min(4, Number(body.num_photos) || 4));
+    return (Number(config.credits) || 20) * count;
+  }
+
+  if (config.mode === 'video' || config.control === 'video' || config.control === 'motion') {
+    const seconds = Math.max(1, Math.min(60, Number(body.duration_seconds || body.duration || 5) || 5));
+    return Math.ceil(seconds * 35);
+  }
+
+  return Number(config.credits) || 0;
+}
+
+async function debitCreatorCredits(user, credits, description) {
+  const amount = Number((credits * 0.01).toFixed(2));
+  if (!amount) return { ok: true, amount: 0, new_balance: null };
+  const result = await supabaseRest('rpc/debit_ghost_wallet', {
+    method: 'POST',
+    body: JSON.stringify({
+      p_amount: amount,
+      p_description: description,
+      p_user_id: user.id
+    })
+  });
+  if (!result || result.success !== true) {
+    return {
+      ok: false,
+      amount,
+      error: (result && result.error) || 'debit_failed',
+      balance: result && result.current_balance
+    };
+  }
+  return { ok: true, amount, new_balance: result.new_balance };
+}
+
+async function refundCreatorCredits(user, amount, description) {
+  if (!amount) return { ok: true };
+  try {
+    const result = await supabaseRest('rpc/credit_ghost_wallet', {
+      method: 'POST',
+      body: JSON.stringify({
+        p_user_id_or_email: user.email,
+        p_amount: amount,
+        p_asaas_id: `refund-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+      })
+    });
+    return { ok: Boolean(result && result.success === true), result };
+  } catch (err) {
+    console.error('[creator] refund failed:', err.message);
+    return { ok: false, error: err.message };
+  }
+}
+
 async function wavespeed(path, options = {}) {
   const res = await fetch(`${WAVESPEED_API}/${path}`, {
     ...options,
@@ -187,8 +245,44 @@ module.exports = async (req, res) => {
     }
 
     if (action === 'creator_generate') {
-      const result = await generateCreatorImage(body, user);
-      return res.status(result.status).json(result.payload);
+      const email = String(user.email || '').toLowerCase();
+      const freeAccess = (user.app_metadata && user.app_metadata.role === 'admin') || OWNER_EMAILS.includes(email);
+      const credits = estimateCreatorCredits(body);
+      let debit = { ok: true, amount: 0, new_balance: null };
+
+      if (credits > 0 && !freeAccess) {
+        try {
+          debit = await debitCreatorCredits(user, credits, `GhostCreator ${body.workflow_key || body.model || 'geração'} (${credits} créditos)`);
+        } catch (debitErr) {
+          console.error('[creator] debit:', debitErr.message);
+          return res.status(502).json({ error: 'wallet_unavailable', message: 'Não foi possível debitar os créditos agora. Tente novamente.' });
+        }
+        if (!debit.ok) {
+          return res.status(402).json({
+            error: 'insufficient_credits',
+            message: `Saldo insuficiente. Esta geração custa ${credits} créditos (R$ ${(credits * 0.01).toFixed(2).replace('.', ',')}).`,
+            required_credits: credits,
+            current_balance: debit.balance
+          });
+        }
+      }
+
+      try {
+        const result = await generateCreatorImage(body, user);
+        if (debit.amount > 0 && result.status !== 200) {
+          await refundCreatorCredits(user, debit.amount, `Estorno GhostCreator (${credits} créditos)`);
+        }
+        if (result.payload && typeof result.payload === 'object') {
+          result.payload.credits_charged = freeAccess ? 0 : credits;
+          result.payload.new_balance = debit.new_balance;
+        }
+        return res.status(result.status).json(result.payload);
+      } catch (genErr) {
+        if (debit.amount > 0) {
+          await refundCreatorCredits(user, debit.amount, `Estorno GhostCreator (${credits} créditos)`);
+        }
+        throw genErr;
+      }
     }
 
     if (action === 'creator_vision') {

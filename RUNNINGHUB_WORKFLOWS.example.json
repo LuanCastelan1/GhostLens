@@ -755,7 +755,7 @@
     "workflowId": "",
     "workflowFile": "01_KREA2_1K_FAST_EROS_IMAGE.json",
     "instanceType": "plus",
-    "credits": 6,
+    "credits": 10,
     "defaultSpeedMode": "ghostlite",
     "speedModes": [
       "ghostflash",
@@ -853,7 +853,7 @@
       "29"
     ],
     "requiresReference": false,
-    "cost_label": "6 créditos • 1K Rápido"
+    "cost_label": "10 créditos • 1K Rápido"
   },
   "eros_image_krea2_film": {
     "name": "Eros-Image Film (35mm Analog)",
