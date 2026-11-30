@@ -94,6 +94,24 @@ async function getPersonaForUser(user, clientKey) {
   return Array.isArray(rows) && rows.length ? rows[0] : null;
 }
 
+async function findAuthUserByEmail(email) {
+  const target = String(email || '').trim().toLowerCase();
+  if (!target) return null;
+  if (!SUPABASE_SERVICE_ROLE_KEY) throw new Error('supabase_not_configured');
+  const res = await fetch(`${SUPABASE_URL}/auth/v1/admin/users?page=1&per_page=1000`, {
+    headers: {
+      apikey: SUPABASE_SERVICE_ROLE_KEY,
+      Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`
+    }
+  });
+  const text = await res.text();
+  let data = null;
+  try { data = text ? JSON.parse(text) : null; } catch { data = null; }
+  if (!res.ok) throw new Error(`auth_admin_${res.status}`);
+  const users = (data && Array.isArray(data.users)) ? data.users : [];
+  return users.find((u) => String(u.email || '').toLowerCase() === target) || null;
+}
+
 async function listPersonasForUser(user) {
   const rows = await supabaseRest(
     `personas?user_id=eq.${encodeURIComponent(user.id)}&select=id,client_key,name,avatar_url,lora_status,lora_name,created_at&order=created_at.asc`
@@ -338,6 +356,32 @@ module.exports = async (req, res) => {
       }
     }
 
+    if (action === 'admin_personas_list') {
+      if (!isAdminUser(user)) return res.status(403).json({ error: 'admin_required' });
+      try {
+        const email = String(body.email || body.target_email || '').trim().toLowerCase();
+        const target = email ? await findAuthUserByEmail(email) : user;
+        if (!target) return res.status(404).json({ error: 'user_not_found', message: 'Cliente não encontrado pelo e-mail.' });
+        const rows = await supabaseRest(
+          `personas?user_id=eq.${encodeURIComponent(target.id)}&select=id,client_key,name,lora_name,lora_status,created_at&order=created_at.asc`
+        );
+        return res.status(200).json({
+          user: { id: target.id, email: target.email || email },
+          personas: (Array.isArray(rows) ? rows : []).map((row) => ({
+            id: row.id,
+            client_key: row.client_key,
+            name: row.name,
+            lora_name: row.lora_name,
+            lora_status: row.lora_status,
+            has_lora: Boolean(row.lora_name)
+          }))
+        });
+      } catch (err) {
+        console.warn('[personas] admin_list:', err.message);
+        return res.status(503).json({ error: 'personas_not_configured', message: 'Rode o arquivo PERSONAS_LORA.sql no Supabase.' });
+      }
+    }
+
     if (action === 'persona_set_lora') {
       if (!isAdminUser(user)) return res.status(403).json({ error: 'admin_required' });
       const rowId = String(body.id || '').trim();
@@ -346,13 +390,34 @@ module.exports = async (req, res) => {
       const loraStatus = loraName ? 'ready' : 'none';
       if (!rowId && !clientKey) return res.status(400).json({ error: 'persona_id_required' });
       try {
+        const targetEmail = String(body.target_email || '').trim().toLowerCase();
+        const ownEmail = String(user.email || '').trim().toLowerCase();
+        let targetUserId = user.id;
+        if (targetEmail && targetEmail !== ownEmail) {
+          const target = await findAuthUserByEmail(targetEmail);
+          if (!target) return res.status(404).json({ error: 'user_not_found', message: 'Cliente não encontrado pelo e-mail.' });
+          targetUserId = target.id;
+        }
         const filter = rowId
-          ? `personas?id=eq.${encodeURIComponent(rowId)}`
-          : `personas?user_id=eq.${encodeURIComponent(user.id)}&client_key=eq.${encodeURIComponent(clientKey)}`;
+          ? `personas?id=eq.${encodeURIComponent(rowId)}&user_id=eq.${encodeURIComponent(targetUserId)}`
+          : `personas?user_id=eq.${encodeURIComponent(targetUserId)}&client_key=eq.${encodeURIComponent(clientKey)}`;
         const rows = await supabaseRest(filter, {
           method: 'PATCH',
           body: JSON.stringify({ lora_name: loraName || null, lora_status: loraStatus })
         });
+        if ((!rows || !rows.length) && clientKey && loraName) {
+          const created = await supabaseRest('personas', {
+            method: 'POST',
+            body: JSON.stringify({
+              user_id: targetUserId,
+              client_key: clientKey,
+              name: String(body.name || 'Musa').slice(0, 80),
+              lora_name: loraName,
+              lora_status: loraStatus
+            })
+          });
+          return res.status(200).json({ persona: created && created[0] ? created[0] : null });
+        }
         return res.status(200).json({ persona: rows && rows[0] ? rows[0] : null });
       } catch (err) {
         console.warn('[personas] set_lora:', err.message);

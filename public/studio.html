@@ -8718,11 +8718,19 @@
 
                 <div id="boxErosLoraAdmin" style="display: none; flex-direction: column; gap: 6px; border-top: 1px solid rgba(255,255,255,0.06); padding-top: 8px;">
                   <div style="font-size: 0.58rem; font-weight: 800; color: #64748b; text-transform: uppercase; letter-spacing: 0.4px;">LoRA da Musa (Admin)</div>
+                  <div style="display: flex; gap: 6px;">
+                    <input type="email" id="txtLoraClientEmail" placeholder="E-mail do cliente (vazio = sua conta)" style="flex: 1; background: #12141c; border: 1px solid rgba(255,255,255,0.1); color: #fff; padding: 6px 8px; border-radius: 6px; font-size: 0.64rem; outline: none;">
+                    <button type="button" onclick="loadAdminPersonas()" style="background: #1e2230; border: 1px solid rgba(255,255,255,0.2); color: #fff; font-size: 0.6rem; font-weight: 800; padding: 6px 10px; border-radius: 6px; cursor: pointer;">Buscar</button>
+                  </div>
+                  <select id="selAdminPersona" onchange="fillAdminPersonaLora()" style="width: 100%; background: #12141c; border: 1px solid rgba(255,255,255,0.1); color: #fff; padding: 6px 8px; border-radius: 6px; font-size: 0.64rem; outline: none;">
+                    <option value="">Busque o e-mail do cliente para listar as personas</option>
+                  </select>
                   <input type="text" id="txtErosLoraName" placeholder="Cole o nome exato do LoRA no RunningHub (.safetensors)" style="width: 100%; background: #12141c; border: 1px solid rgba(255,255,255,0.1); color: #fff; padding: 6px 8px; border-radius: 6px; font-size: 0.64rem; outline: none;">
                   <div style="display: flex; align-items: center; gap: 6px;">
                     <button type="button" onclick="saveErosLoraName()" style="background: #1e2230; border: 1px solid var(--accent-lime); color: #fff; font-size: 0.6rem; font-weight: 800; padding: 6px 10px; border-radius: 6px; cursor: pointer;">Salvar LoRA na persona</button>
                     <span id="lblErosLoraStatus" style="font-size: 0.56rem; color: #64748b;"></span>
                   </div>
+                  <div style="font-size: 0.54rem; color: #475569;">O arquivo .safetensors precisa existir na conta RunningHub. Cole o nome exato.</div>
                 </div>
               </div>
 
@@ -10192,15 +10200,73 @@
       }
       window.refreshErosLoraAdminUI = refreshErosLoraAdminUI;
 
+      async function loadAdminPersonas() {
+        const email = (document.getElementById('txtLoraClientEmail')?.value || '').trim();
+        const sel = document.getElementById('selAdminPersona');
+        const status = document.getElementById('lblErosLoraStatus');
+        try {
+          const token = await getSupabaseAccessToken();
+          if (!token) throw new Error('Faça login novamente.');
+          if (status) status.innerText = 'Buscando personas...';
+          const res = await fetch('https://www.ghostlens.cloud/api/wavespeed_proxy', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+            body: JSON.stringify({ action: 'admin_personas_list', email })
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(data.message || data.error || 'Falha ao buscar personas.');
+          window.GHOST_ADMIN_PERSONAS = Array.isArray(data.personas) ? data.personas : [];
+          if (sel) {
+            sel.innerHTML = '';
+            if (!window.GHOST_ADMIN_PERSONAS.length) {
+              const opt = document.createElement('option');
+              opt.value = '';
+              opt.innerText = 'Nenhuma persona encontrada para este cliente';
+              sel.appendChild(opt);
+            } else {
+              window.GHOST_ADMIN_PERSONAS.forEach((p) => {
+                const opt = document.createElement('option');
+                opt.value = p.client_key;
+                opt.innerText = `${p.name || 'Musa'} (${p.client_key}) — ${p.has_lora ? 'LoRA ok' : 'sem LoRA'}`;
+                sel.appendChild(opt);
+              });
+              const own = !email && window.GHOST_ADMIN_PERSONAS.find((p) => p.client_key === currentCreatorProfileId);
+              if (own) sel.value = own.client_key;
+            }
+          }
+          fillAdminPersonaLora();
+          if (status) status.innerText = `${window.GHOST_ADMIN_PERSONAS.length} persona(s) encontrada(s).`;
+        } catch (err) {
+          if (status) status.innerText = '';
+          showToast('⚠️ ' + (err.message || 'Falha ao buscar personas.'), 6000);
+        }
+      }
+      window.loadAdminPersonas = loadAdminPersonas;
+
+      function fillAdminPersonaLora() {
+        const sel = document.getElementById('selAdminPersona');
+        const input = document.getElementById('txtErosLoraName');
+        const key = sel?.value || '';
+        const persona = (window.GHOST_ADMIN_PERSONAS || []).find((p) => p.client_key === key);
+        if (input && persona) input.value = persona.lora_name || '';
+        if (persona && !persona.has_lora) {
+          const status = document.getElementById('lblErosLoraStatus');
+          if (status) status.innerText = 'Esta persona ainda não tem LoRA.';
+        }
+      }
+      window.fillAdminPersonaLora = fillAdminPersonaLora;
+
       async function saveErosLoraName() {
         const input = document.getElementById('txtErosLoraName');
         const name = (input?.value || '').trim();
+        const email = (document.getElementById('txtLoraClientEmail')?.value || '').trim();
+        const selectedKey = (document.getElementById('selAdminPersona')?.value || '').trim();
         if (!name) {
           showToast('Cole o nome do LoRA no RunningHub.', 4000);
           return;
         }
-        if (!currentCreatorProfileId) {
-          showToast('Selecione uma persona primeiro.', 4000);
+        if (!selectedKey) {
+          showToast('Busque o e-mail do cliente e selecione a persona.', 4000);
           return;
         }
         try {
@@ -10211,23 +10277,28 @@
             headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
             body: JSON.stringify({
               action: 'persona_set_lora',
-              persona_id: currentCreatorProfileId,
-              client_key: currentCreatorProfileId,
+              target_email: email || undefined,
+              client_key: selectedKey,
+              persona_id: selectedKey,
               lora_name: name
             })
           });
           const data = await res.json().catch(() => ({}));
           if (!res.ok) throw new Error(data.message || data.error || 'Falha ao salvar o LoRA.');
-          currentPersonaLoraName = name;
+          const ownEmail = String(currentUser?.email || '').toLowerCase();
+          if (!email || email.toLowerCase() === ownEmail) {
+            currentPersonaLoraName = name;
+            const active = document.getElementById('badgeMusaLoraActive');
+            const fallback = document.getElementById('badgeMusaLoraDefault');
+            const offer = document.getElementById('boxMusaLoraOffer');
+            if (active) active.style.display = 'inline-block';
+            if (fallback) fallback.style.display = 'none';
+            if (offer) offer.style.display = 'none';
+          }
           const status = document.getElementById('lblErosLoraStatus');
-          if (status) status.innerText = 'LoRA salvo nesta persona.';
-          const active = document.getElementById('badgeMusaLoraActive');
-          const fallback = document.getElementById('badgeMusaLoraDefault');
-          const offer = document.getElementById('boxMusaLoraOffer');
-          if (active) active.style.display = 'inline-block';
-          if (fallback) fallback.style.display = 'none';
-          if (offer) offer.style.display = 'none';
-          showToast('LoRA da persona salvo com sucesso!', 3500);
+          if (status) status.innerText = 'LoRA salvo na persona.';
+          showToast('LoRA associado à persona com sucesso!', 4000);
+          await loadAdminPersonas();
         } catch (err) {
           showToast('⚠️ ' + (err.message || 'Falha ao salvar o LoRA.'), 6000);
         }
