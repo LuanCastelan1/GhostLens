@@ -882,7 +882,7 @@
     "mode": "image",
     "control": "eros",
     "workflowId": "",
-    "workflowFile": "01_KREA2_1K_FAST_EROS_IMAGE.json",
+    "workflowFile": "01_KREA2_RAW_TURBO_EROS_IMAGE_DUAL_LORA.json",
     "instanceType": "plus",
     "credits": 10,
     "defaultSpeedMode": "ghostlite",
