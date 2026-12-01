@@ -387,7 +387,7 @@ module.exports = async (req, res) => {
         return res.status(400).json({ error: 'invalid_md5', message: 'MD5 inválido.' });
       }
       if (!RUNNINGHUB_API_KEY) {
-        return res.status(503).json({ error: 'runninghub_not_configured', message: 'RUNNINGHUB_API_KEY não configurada.' });
+        return res.status(503).json({ error: 'runninghub_not_configured', message: 'Servidor de LoRA não configurado.' });
       }
       try {
         const rhRes = await fetch(`${RUNNINGHUB_BASE_URL}/api/openapi/getLoraUploadUrl`, {
@@ -403,7 +403,7 @@ module.exports = async (req, res) => {
         try { data = text ? JSON.parse(text) : null; } catch { data = null; }
         if (!rhRes.ok || !data || data.code !== 0 || !data.data || !data.data.fileName) {
           console.warn('[lora] upload url:', rhRes.status, text.slice(0, 300));
-          return res.status(502).json({ error: 'runninghub_upload_failed', message: (data && data.msg) || 'O RunningHub recusou a solicitação de upload.' });
+          return res.status(502).json({ error: 'runninghub_upload_failed', message: (data && data.msg) || 'O servidor recusou a solicitação de upload.' });
         }
         return res.status(200).json({
           file_name: data.data.fileName,

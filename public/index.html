@@ -3177,7 +3177,7 @@
       <div id="adminTabLoras" style="display: none;">
         <div style="background: rgba(234,179,8,0.06); border: 1px solid rgba(234,179,8,0.25); border-radius: 14px; padding: 16px; margin-bottom: 16px;">
           <h4 style="font-size: 0.95rem; font-weight: 800; color: #fde047; margin: 0 0 6px 0;">🎭 Personas & LoRAs dos Clientes</h4>
-          <p style="font-size: 0.72rem; color: #94a3b8; line-height: 1.5; margin: 0;">Busque o cliente pelo e-mail, selecione a persona e envie o .safetensors para o RunningHub. O LoRA fica ligado ao cliente certo e é aplicado automaticamente na geração.</p>
+          <p style="font-size: 0.72rem; color: #94a3b8; line-height: 1.5; margin: 0;">Busque o cliente pelo e-mail, selecione a persona e envie o .safetensors para o servidor de LoRA. O LoRA fica ligado ao cliente certo e é aplicado automaticamente na geração.</p>
         </div>
                 <div id="boxErosLoraAdmin" style="display: flex; flex-direction: column; gap: 8px; background: #0b0d13; border: 1px solid rgba(234,179,8,0.25); border-radius: 14px; padding: 16px;">
                   <div style="font-size: 0.58rem; font-weight: 800; color: #64748b; text-transform: uppercase; letter-spacing: 0.4px;">LoRA da Musa (Admin)</div>
@@ -3190,7 +3190,7 @@
                   </select>
                   <input type="text" id="txtErosLoraName" placeholder="Cole o nome api-lora-... ou use o upload acima" style="width: 100%; background: #12141c; border: 1px solid rgba(255,255,255,0.1); color: #fff; padding: 6px 8px; border-radius: 6px; font-size: 0.64rem; outline: none;">
                   <input type="file" id="fileErosLoraUpload" accept=".safetensors" style="display: none;" onchange="uploadErosLoraFile(this.files)">
-                  <button type="button" onclick="document.getElementById('fileErosLoraUpload')?.click()" style="background: #12141c; border: 1px dashed rgba(190,242,100,0.35); color: var(--accent-lime); font-size: 0.6rem; font-weight: 800; padding: 6px 10px; border-radius: 6px; cursor: pointer;">Enviar .safetensors para o RunningHub</button>
+                  <button type="button" onclick="document.getElementById('fileErosLoraUpload')?.click()" style="background: #12141c; border: 1px dashed rgba(190,242,100,0.35); color: var(--accent-lime); font-size: 0.6rem; font-weight: 800; padding: 6px 10px; border-radius: 6px; cursor: pointer;">Enviar .safetensors</button>
                   <div style="display: flex; align-items: center; gap: 6px;">
                     <button type="button" onclick="saveErosLoraName()" style="background: #1e2230; border: 1px solid var(--accent-lime); color: #fff; font-size: 0.6rem; font-weight: 800; padding: 6px 10px; border-radius: 6px; cursor: pointer;">Salvar LoRA na persona</button>
                     <span id="lblErosLoraStatus" style="font-size: 0.56rem; color: #64748b;"></span>
@@ -9196,7 +9196,7 @@
                   <span id="lblCanvasModelBadge" style="background: rgba(190, 242, 100, 0.12); color: var(--accent-lime); font-size: 0.58rem; font-weight: 800; padding: 2px 7px; border-radius: 5px; border: 1px solid rgba(190, 242, 100, 0.25);">Eros-Image™ 2K</span>
                 </div>
                 <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end;">
-                  <span id="lblRunningHubUsage" style="font-size: 0.6rem; color: #64748b; white-space: nowrap;"></span>
+                  <span id="lblServerUsage" style="font-size: 0.6rem; color: #64748b; white-space: nowrap;"></span>
                   <span id="lblGenerationCost" style="font-size: 0.6rem; color: var(--accent-lime); white-space: nowrap;"></span>
                   <span id="lblCanvasSpec" style="font-size: 0.62rem; color: #94a3b8; font-weight: 600;">896×1152 • 3:4</span>
                   <button type="button" onclick="openCreatorFullscreen()" title="Tela cheia" style="background: #141720; border: 1px solid rgba(255,255,255,0.08); color: #cbd5e1; width: 26px; height: 26px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; justify-content: center;">
@@ -9261,17 +9261,19 @@
       }
 
       function creatorPickerModel(m) {
+        const rawProvider = m.provider || 'GhostLens';
+        const provider = String(rawProvider).toLowerCase() === 'runninghub' ? 'Eros Studio' : rawProvider;
         return {
           id: m.id,
           name: m.name,
-          provider: m.provider || 'GhostLens',
+          provider,
           tags: Array.isArray(m.tags) ? m.tags : [],
           cost: m.cost_label || `${m.credits || 0} créditos`,
           badge: m.badge || m.name,
           button: m.button || 'Gerar',
           workflow_key: m.id,
           credits: Number(m.credits) || 0,
-          providerKey: m.provider || 'ghostlens',
+          providerKey: rawProvider,
           mode: m.mode || 'image',
           control: m.control || ''
         };
@@ -9279,7 +9281,8 @@
 
       function applyCreatorCatalogToPicker(models) {
         const byMode = { image: [], video: [], audio: [] };
-        (models || []).forEach(m => {
+        const hubControls = ['edit', 'pose_extract', 'body_swap', 'outfit_ref', 'upscale'];
+        (models || []).filter(m => !hubControls.includes(String(m.control || ''))).forEach(m => {
           const mode = m.mode || 'image';
           if (!byMode[mode]) byMode[mode] = [];
           byMode[mode].push(creatorPickerModel(m));
@@ -9329,7 +9332,7 @@
           });
           if (!res.ok) return;
           const data = await res.json().catch(() => ({}));
-          const el = document.getElementById('lblRunningHubUsage');
+          const el = document.getElementById('lblServerUsage');
           if (el && data.remain_coins !== undefined && data.remain_coins !== null) {
             const coins = Number(data.remain_coins);
             const displayAmount = Number.isFinite(coins) && coins > 0 ? coins.toLocaleString('pt-BR') : (data.remain_money !== undefined && data.remain_money !== null ? Number(data.remain_money).toFixed(2) : '0');
@@ -9441,7 +9444,7 @@
         }
         if (!canGenerate) {
           const costEl = document.getElementById('creatorCostLabel');
-          if (costEl) costEl.innerText = 'Nenhum provedor conectado. Configure USEAPI_TOKEN ou RUNNINGHUB_API_KEY.';
+          if (costEl) costEl.innerText = 'Nenhum provedor conectado. Configure as chaves no servidor.';
         }
         onCreatorMusaChange(currentCreatorProfileId || 'lab');
         renderCreatorRefStrip();
@@ -9660,16 +9663,26 @@
       /* CATÁLOGO DE SUB-FERRAMENTAS MAGNIFIC STYLE (SCREENSHOTS 1, 2, 3) */
       const CREATOR_SUBTOOLS_CATALOG = {
         image: [
-          { id: 'tool_img_gen', name: 'Image Generator', desc: 'Create images from text prompts', model: 'eros_image_2k', pinned: true, icon: 'img_gen' },
-          { id: 'tool_img_composer', name: 'GhostComposer', desc: 'Inserir a musa em um cenário real', model: 'image_edit_ph3', pinned: false, icon: 'img_edit' },
-          { id: 'tool_img_enhancer', name: 'GhostEnhancer', desc: 'Upscale 4K em massa com SAM 3 + SeedVR2', model: 'upscale_capivara_mass', pinned: false, icon: 'upscale' },
-          { id: 'tool_img_cinematic', name: 'Cinematic Shot', desc: 'Generate cinematic compositions', model: 'cinematic_img', pinned: false, icon: 'cinematic' },
-          { id: 'tool_img_variations', name: 'Variations', desc: 'Create variations of an image', model: 'eros_image_2k', pinned: false, icon: 'variations' },
-          { id: 'tool_img_skin', name: 'Skin Enhancer', desc: 'Retouch and enhance skin detail', model: 'eros_image_2k', pinned: false, icon: 'skin' },
-          { id: 'tool_img_camera', name: 'Change Camera', desc: 'Adjust camera angle and lens', model: 'qwen_360', pinned: false, icon: 'camera' },
-          { id: 'tool_img_mockup', name: 'Mockup Generator', desc: 'Place designs on product mockups', model: 'eros_image_2k', pinned: false, icon: 'mockup' },
-          { id: 'tool_img_rmbg', name: 'Remove Background', desc: 'Isolate subjects from background', model: 'krea_2', pinned: false, icon: 'rmbg' },
-          { id: 'tool_img_relight', name: 'Relight', desc: 'Change lighting and atmosphere', model: 'eros_image_2k', pinned: false, icon: 'relight' }
+          { id: 'tool_img_gen', name: 'Gerador de Imagens', desc: 'Gerar imagens a partir de texto', model: 'eros_image_krea2', pinned: true, icon: 'img_gen', section: 'Gerador de Imagens' },
+          { id: 'tool_img_composer', name: 'GhostComposer', desc: 'Inserir a musa em um cenário real', model: 'image_edit_ph3', pinned: false, icon: 'img_edit', section: 'Gerador de Imagens' },
+          { id: 'tool_ghost_director', name: 'GhostDirector (Carrossel)', desc: 'Gerar 4 poses coerentes da mesma cena com IA', model: 'eros_image_krea2', isNew: true, pinned: true, icon: 'cinematic', section: 'Gerador de Imagens' },
+          { id: 'tool_ghost_pose', name: 'GhostPose (Copiador)', desc: 'Copiar pose/cena do Pinterest mantendo a musa', model: 'faceswap_duhot', pinned: false, icon: 'img_edit', section: 'Editor de Foto', disabled: true, badge: 'Em breve' },
+          { id: 'tool_editor_pose', name: 'Pose Editor (1-4)', desc: 'Editar a musa com 1 a 4 prompts de pose', model: 'eros_image_lora_pose', pinned: false, icon: 'img_edit', section: 'Editor de Foto' },
+          { id: 'tool_editor_pose_refs', name: 'Pose Refs (QwenVL)', desc: 'Copiar a pose de 1 a 4 fotos de referência', model: 'eros_image_pose_extract', pinned: false, icon: 'img_edit', section: 'Editor de Foto' },
+          { id: 'tool_editor_body_swap', name: 'Body Swap', desc: 'Trocar a mulher da cena pela musa mantendo fundo e pose', model: 'eros_image_body_swap', pinned: false, icon: 'img_edit', section: 'Editor de Foto' },
+          { id: 'tool_editor_outfit', name: 'Provador (Outfit Ref)', desc: 'Trocar a roupa da musa por uma foto de referência', model: 'eros_image_outfit_ref', pinned: false, icon: 'img_edit', section: 'Editor de Foto' },
+          { id: 'tool_editor_inpaint', name: 'Inpaint de Roupa', desc: 'Trocar roupa por máscara', model: 'eros_image_inpaint', pinned: false, icon: 'img_edit', section: 'Editor de Foto', disabled: true, badge: 'Em breve' },
+          { id: 'tool_editor_ref_pose', name: 'Ref Pose (Pinterest)', desc: 'Copiar pose de uma referência', model: 'eros_image_ref_pose', pinned: false, icon: 'img_edit', section: 'Editor de Foto', disabled: true, badge: 'Em breve' },
+          { id: 'tool_upscale_4mp', name: 'Upscale 4 MP / 4K', desc: 'Refinar e upscalar com textura real', model: 'eros_image_upscale_4mp', pinned: false, icon: 'upscale', section: 'Upscale' },
+          { id: 'tool_upscale_seedvr2', name: 'SeedVR2 6K / 8K', desc: 'Upscale pesado via SeedVR2', model: '', pinned: false, icon: 'upscale', section: 'Upscale', disabled: true, badge: 'Em breve' },
+          { id: 'tool_img_enhancer', name: 'GhostEnhancer (Lote ZIP)', desc: 'Upscale em massa', model: 'upscale_capivara_mass', pinned: false, icon: 'upscale', section: 'Upscale', disabled: true, badge: 'Em breve' },
+          { id: 'tool_img_cinematic', name: 'Cinematic Shot', desc: 'Composições cinematográficas', model: 'cinematic_img', pinned: false, icon: 'cinematic', section: 'Outros' },
+          { id: 'tool_img_variations', name: 'Variations', desc: 'Criar variações de uma imagem', model: 'eros_image_2k', pinned: false, icon: 'variations', section: 'Outros' },
+          { id: 'tool_img_skin', name: 'Skin Enhancer', desc: 'Retoque e detalhe de pele', model: 'eros_image_2k', pinned: false, icon: 'skin', section: 'Outros' },
+          { id: 'tool_img_camera', name: 'Change Camera', desc: 'Ajustar ângulo e lente', model: 'qwen_360', pinned: false, icon: 'camera', section: 'Outros' },
+          { id: 'tool_img_mockup', name: 'Mockup Generator', desc: 'Colocar designs em mockups', model: 'eros_image_2k', pinned: false, icon: 'mockup', section: 'Outros' },
+          { id: 'tool_img_rmbg', name: 'Remove Background', desc: 'Isolar o sujeito do fundo', model: 'krea_2', pinned: false, icon: 'rmbg', section: 'Outros' },
+          { id: 'tool_img_relight', name: 'Relight', desc: 'Mudar iluminação e atmosfera', model: 'eros_image_2k', pinned: false, icon: 'relight', section: 'Outros' }
         ],
         video: [
           { id: 'tool_vid_gen', name: 'Video Generator', desc: 'Create videos from text prompts', model: 'wan_3_prime', pinned: true, icon: 'vid_gen' },
@@ -9786,33 +9799,57 @@
         if (activeTab) { activeTab.style.background = '#272a30'; activeTab.style.color = '#fff'; }
 
         const tools = CREATOR_SUBTOOLS_CATALOG[mode] || [];
-        container.innerHTML = tools.map(t => `
-          <div onclick="selectStudioSubTool('${t.id}', '${ghostEsc(t.name)}', '${t.model}')" style="display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; border-radius: 12px; cursor: pointer; background: #131620; border: 1px solid rgba(255,255,255,0.06); transition: 0.15s;" onmouseover="this.style.background='#1a1e2b'; this.style.borderColor='rgba(255,255,255,0.12)';" onmouseout="this.style.background='#131620'; this.style.borderColor='rgba(255,255,255,0.06)';">
-            <div style="display: flex; align-items: center; gap: 12px;">
-              <div style="width: 38px; height: 38px; border-radius: 10px; background: rgba(45,212,191,0.08); display: flex; align-items: center; justify-content: center; color: #2dd4bf; flex-shrink: 0;">
-                ${getSubtoolSvgIcon(t.icon)}
-              </div>
-              <div>
-                <div style="font-size: 0.85rem; font-weight: 800; color: #fff; line-height: 1.2; display: flex; align-items: center; gap: 6px;">
-                  <span>${ghostEsc(t.name)}</span>
-                  ${t.isNew ? '<span style="font-size: 0.58rem; background: #e11d48; color: #fff; padding: 1px 6px; border-radius: 4px; font-weight: 800;">New</span>' : ''}
-                  ${t.isExperimental ? '<span style="font-size: 0.58rem; background: #be185d; color: #fff; padding: 1px 6px; border-radius: 4px; font-weight: 800;">Experimental</span>' : ''}
+        const sectionIcons = {
+          'Gerador de Imagens': 'img_gen',
+          'Editor de Foto': 'img_edit',
+          'Upscale': 'upscale',
+          'Outros': 'variations'
+        };
+        let lastSection = '';
+        let html = '';
+        for (const t of tools) {
+          const section = t.section || 'Outros';
+          if (mode === 'image' && section !== lastSection) {
+            const icon = getSubtoolSvgIcon(sectionIcons[section] || 'img_gen');
+            html += `<div style="display:flex;align-items:center;gap:8px;margin:12px 2px 5px;color:#94a3b8;font-size:0.58rem;font-weight:900;letter-spacing:0.08em;text-transform:uppercase;"><span style="display:flex;color:var(--accent-lime);">${icon}</span><span>${ghostEsc(section)}</span><span style="flex:1;height:1px;background:rgba(255,255,255,0.07);"></span></div>`;
+            lastSection = section;
+          }
+          const disabled = Boolean(t.disabled);
+          const action = disabled
+            ? `showToast('${ghostEsc(t.name)} — em breve.', 3000)`
+            : `selectStudioSubTool('${t.id}', '${ghostEsc(t.name)}', '${t.model}')`;
+          html += `
+            <div onclick="${action}" style="display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; border-radius: 12px; cursor: ${disabled ? 'not-allowed' : 'pointer'}; background: #131620; border: 1px solid rgba(255,255,255,0.06); transition: 0.15s; ${disabled ? 'opacity: 0.55;' : ''}" onmouseover="this.style.background='#1a1e2b'; this.style.borderColor='rgba(255,255,255,0.12)';" onmouseout="this.style.background='#131620'; this.style.borderColor='rgba(255,255,255,0.06)';">
+              <div style="display: flex; align-items: center; gap: 12px;">
+                <div style="width: 38px; height: 38px; border-radius: 10px; background: rgba(45,212,191,0.08); display: flex; align-items: center; justify-content: center; color: #2dd4bf; flex-shrink: 0;">
+                  ${getSubtoolSvgIcon(t.icon)}
                 </div>
-                <div style="font-size: 0.68rem; color: #94a3b8; margin-top: 2px; line-height: 1.25;">${ghostEsc(t.desc)}</div>
+                <div>
+                  <div style="font-size: 0.85rem; font-weight: 800; color: #fff; line-height: 1.2; display: flex; align-items: center; gap: 6px;">
+                    <span>${ghostEsc(t.name)}</span>
+                    ${t.isNew ? '<span style="font-size: 0.58rem; background: #e11d48; color: #fff; padding: 1px 6px; border-radius: 4px; font-weight: 800;">New</span>' : ''}
+                    ${t.isExperimental ? '<span style="font-size: 0.58rem; background: #be185d; color: #fff; padding: 1px 6px; border-radius: 4px; font-weight: 800;">Experimental</span>' : ''}
+                    ${t.badge ? `<span style="font-size: 0.54rem; background: rgba(148,163,184,0.15); color: #cbd5e1; padding: 1px 6px; border-radius: 4px; font-weight: 800;">${ghostEsc(t.badge)}</span>` : ''}
+                  </div>
+                  <div style="font-size: 0.68rem; color: #94a3b8; margin-top: 2px; line-height: 1.25;">${ghostEsc(t.desc)}</div>
+                </div>
               </div>
+              ${t.pinned && !disabled ? '<span style="color: #64748b; display: flex;"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M16 3a1 1 0 0 1 .993.883L17 4v3.586l1.707 1.707a1 1 0 0 1 .284.576L19 10v2a1 1 0 0 1-.883.993L18 13h-4v7a1 1 0 0 1-1.993.117L12 20v-7H8a1 1 0 0 1-.993-.883L7 12v-2a1 1 0 0 1 .206-.608l.087-.099L9 7.586V4a1 1 0 0 1 .883-.993L10 3h6z"/></svg></span>' : ''}
             </div>
-            ${t.pinned ? '<span style="color: #64748b; display: flex;"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M16 3a1 1 0 0 1 .993.883L17 4v3.586l1.707 1.707a1 1 0 0 1 .284.576L19 10v2a1 1 0 0 1-.883.993L18 13h-4v7a1 1 0 0 1-1.993.117L12 20v-7H8a1 1 0 0 1-.993-.883L7 12v-2a1 1 0 0 1 .206-.608l.087-.099L9 7.586V4a1 1 0 0 1 .883-.993L10 3h6z"/></svg></span>' : ''}
-          </div>
-        `).join('');
+          `;
+        }
+        container.innerHTML = html;
       }
 
       function selectStudioSubTool(toolId, toolName, defaultModel) {
         const titleEl = document.getElementById('lblActiveToolTitle');
         if (titleEl) titleEl.innerText = toolName;
         closeFlyoutToolsDrawer();
-        if (defaultModel) {
-          selectModelFromPicker(defaultModel);
+        if (!defaultModel) {
+          showToast(`${toolName} — em breve.`, 3000);
+          return;
         }
+        selectModelFromPicker(defaultModel);
       }
       window.selectStudioSubTool = selectStudioSubTool;
 
@@ -10577,7 +10614,7 @@
         try {
           if (status) status.innerText = 'Calculando MD5 do LoRA...';
           const md5 = await computeSafetensorsMd5(file);
-          if (status) status.innerText = 'Preparando upload no RunningHub...';
+          if (status) status.innerText = 'Preparando upload do LoRA...';
           const token = await getSupabaseAccessToken();
           if (!token) throw new Error('Faça login novamente.');
           const res = await fetch('https://www.ghostlens.cloud/api/wavespeed_proxy', {
@@ -10590,14 +10627,14 @@
             })
           });
           const data = await res.json().catch(() => ({}));
-          if (!res.ok) throw new Error(data.message || data.error || 'O RunningHub recusou o upload.');
-          if (status) status.innerText = 'Enviando .safetensors para o RunningHub...';
+          if (!res.ok) throw new Error(data.message || data.error || 'O servidor recusou o upload.');
+          if (status) status.innerText = 'Enviando .safetensors...';
           const put = await fetch(data.upload_url, {
             method: 'PUT',
             headers: { 'Content-Type': 'application/octet-stream' },
             body: file
           });
-          if (!put.ok) throw new Error(`Upload recusado pelo RunningHub (${put.status}).`);
+          if (!put.ok) throw new Error(`Upload recusado (${put.status}).`);
           if (status) status.innerText = 'Salvando LoRA na persona...';
           const nameInput = document.getElementById('txtErosLoraName');
           if (nameInput) nameInput.value = data.file_name;
@@ -10606,7 +10643,7 @@
         } catch (err) {
           if (status) status.innerText = '';
           const hint = /Failed to fetch|CORS|NetworkError/i.test(String(err.message))
-            ? ' O RunningHub pode ter bloqueado o upload direto; use o painel do RunningHub e cole o nome no campo acima.'
+            ? ' O servidor pode ter bloqueado o upload direto; use o painel de LoRA e cole o nome no campo acima.'
             : '';
           showToast('⚠️ ' + (err.message || 'Falha no upload do LoRA.') + hint, 8000);
         }
@@ -10619,7 +10656,7 @@
         const email = (document.getElementById('txtLoraClientEmail')?.value || '').trim();
         const selectedKey = (document.getElementById('selAdminPersona')?.value || '').trim();
         if (!name) {
-          showToast('Cole o nome do LoRA no RunningHub.', 4000);
+          showToast('Cole o nome do LoRA.', 4000);
           return;
         }
         if (!selectedKey) {
@@ -11583,13 +11620,13 @@
             : [dnaText, prompt].filter(Boolean).join('. ');
           const token = await getSupabaseAccessToken();
           const liveModel = getLiveCreatorModel(currentCreatorModel) || {};
-          const isRunningHub = liveModel.provider === 'runninghub' || Boolean(liveModel.workflow_key) || Boolean(motionEngine) || staticImageTool;
+          const isServerProvider = liveModel.provider === 'runninghub' || Boolean(liveModel.workflow_key) || Boolean(motionEngine) || staticImageTool;
           const personaCreator = getCreatorDataForProfile(currentCreatorProfileId) || {};
           const payload = {
             action: 'creator_generate',
-            provider: isRunningHub ? 'runninghub' : 'useapi',
-            workflow_key: isRunningHub ? (liveModel.workflow_key || currentCreatorModel) : undefined,
-            model: isRunningHub ? currentCreatorModel : (currentCreatorModel === 'eros_image_2k' ? 'nanobanana_pro' : currentCreatorModel),
+            provider: isServerProvider ? 'runninghub' : 'useapi',
+            workflow_key: isServerProvider ? (liveModel.workflow_key || currentCreatorModel) : undefined,
+            model: isServerProvider ? currentCreatorModel : (currentCreatorModel === 'eros_image_2k' ? 'nanobanana_pro' : currentCreatorModel),
             lora_file: personaCreator.lora_file || personaCreator.lora_url || undefined,
             lora_weight: Number(document.getElementById('rngLoraWeight')?.value || 0.85),
             lens: currentErosCheckpoint,
