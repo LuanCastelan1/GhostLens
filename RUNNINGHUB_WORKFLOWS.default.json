@@ -57,7 +57,7 @@
     ]
   },
   "faceswap_duhot": {
-    "name": "Face Swap Duhot",
+    "name": "Face Swap Pro",
     "mode": "image",
     "control": "faceswap",
     "workflowId": "",
@@ -74,11 +74,10 @@
     },
     "tags": [
       "Face Swap",
-      "ControlNet",
       "Alta Fidelidade"
     ],
-    "badge": "Face Swap Duhot",
-    "button": "Gerar Face Swap Duhot",
+    "badge": "Face Swap Pro",
+    "button": "Gerar Face Swap Pro",
     "resultMode": "all",
     "requiredAssets": [
       "model_image",
@@ -126,7 +125,7 @@
     ]
   },
   "controlmotion_wan": {
-    "name": "ControlMotion Wan 2.2",
+    "name": "GhostGenjutsu Control",
     "mode": "video",
     "control": "motion",
     "workflowId": "",
@@ -143,12 +142,11 @@
     },
     "tags": [
       "Motion",
-      "SAM 2",
-      "Wan 2.2",
+      "Pose Lock",
       "Vídeo"
     ],
-    "badge": "ControlMotion Wan 2.2",
-    "button": "Gerar Motion Wan",
+    "badge": "GhostGenjutsu Control",
+    "button": "Gerar Motion",
     "resultMode": "video",
     "requiredAssets": [
       "reference_image",
@@ -216,7 +214,7 @@
     }
   },
   "controlmotion_scail": {
-    "name": "ControlMotion SCAIL-2",
+    "name": "ControlMotion GhostGenjutsu",
     "mode": "video",
     "control": "motion",
     "workflowId": "",
@@ -233,11 +231,10 @@
     },
     "tags": [
       "Motion",
-      "SCAIL-2",
       "Vídeo"
     ],
-    "badge": "ControlMotion SCAIL-2",
-    "button": "Gerar Motion SCAIL",
+    "badge": "ControlMotion GhostGenjutsu",
+    "button": "Gerar Motion",
     "resultMode": "video",
     "requiredAssets": [
       "reference_image",
@@ -298,7 +295,7 @@
     }
   },
   "video_wan_prompt": {
-    "name": "Vídeo Wan por Prompt",
+    "name": "GhostGenjutsu por Prompt",
     "mode": "video",
     "control": "video",
     "workflowId": "",
@@ -314,12 +311,11 @@
       "ghostlite": 40
     },
     "tags": [
-      "Wan",
       "Texto + Imagem",
       "Vídeo"
     ],
-    "badge": "Vídeo Wan por Prompt",
-    "button": "Gerar Vídeo Wan",
+    "badge": "GhostGenjutsu por Prompt",
+    "button": "Gerar Vídeo",
     "resultMode": "video",
     "requiredAssets": [
       "start_image"
@@ -374,7 +370,7 @@
     ]
   },
   "motion_shinjutsu_h3": {
-    "name": "GhostGenjutsu Shinjutsu Pro (MiniMax H3)",
+    "name": "GhostGenjutsu Shinjutsu Pro",
     "mode": "video",
     "control": "motion",
     "workflowId": "",
@@ -395,11 +391,10 @@
     },
     "tags": [
       "Motion",
-      "MiniMax H3",
       "Control LoRA",
       "Character Swap"
     ],
-    "badge": "Shinjutsu MiniMax H3",
+    "badge": "GhostGenjutsu Shinjutsu",
     "button": "Gerar Motion com Shinjutsu",
     "resultMode": "video",
     "requiredAssets": [
@@ -476,7 +471,7 @@
     "notes": "Workflow SHINJUTSU-UI. O depth do nó 174 deve ser gerado internamente no RunningHub (DepthAnything/BiRefNet), sem upload do cliente."
   },
   "motion_scail2_12gb": {
-    "name": "GhostGenjutsu SCAIL-2 Long Video (12GB)",
+    "name": "GhostGenjutsu Long Video (12GB)",
     "mode": "video",
     "control": "motion",
     "workflowId": "",
@@ -497,12 +492,11 @@
     },
     "tags": [
       "Motion",
-      "SCAIL-2",
       "Long Video",
       "12GB"
     ],
-    "badge": "SCAIL-2 Long 12GB",
-    "button": "Gerar Motion SCAIL-2",
+    "badge": "GhostGenjutsu Long 12GB",
+    "button": "Gerar Motion Long",
     "resultMode": "video",
     "requiredAssets": [
       "reference_image",
@@ -582,7 +576,7 @@
     },
     "tags": [
       "Eros-Image",
-      "Dual LoRA",
+      "Alta Consistência",
       "Fotorrealismo 2K"
     ],
     "badge": "Eros-Image 2K Ultra",
@@ -668,7 +662,7 @@
     "cost_label": "20 créditos • 2K Nativo"
   },
   "image_edit_ph3": {
-    "name": "GhostComposer (P-H3 Scene Placement)",
+    "name": "GhostComposer",
     "mode": "image",
     "control": "edit",
     "workflowId": "",
@@ -688,12 +682,10 @@
       "ghostlite": "default"
     },
     "tags": [
-      "P-H3",
-      "MiniMax H3",
-      "8 Steps",
-      "Composição de Cenário"
+      "Composição de Cenário",
+      "Cena Real"
     ],
-    "badge": "GhostComposer P-H3",
+    "badge": "GhostComposer",
     "button": "Inserir Musa no Cenário",
     "resultMode": "image",
     "requiredAssets": [
@@ -759,8 +751,7 @@
       "ghostlite": "default"
     },
     "tags": [
-      "SAM 3",
-      "SeedVR2",
+      "Upscale em Massa",
       "Lote ZIP",
       "Pele Real"
     ],
@@ -789,7 +780,7 @@
     ]
   },
   "motion_minimax_action": {
-    "name": "GhostGenjutsu MiniMax H3 Action",
+    "name": "GhostGenjutsu Action",
     "mode": "video",
     "control": "motion",
     "workflowId": "",
@@ -810,11 +801,10 @@
     },
     "tags": [
       "Motion",
-      "MiniMax H3",
       "Ação Livre"
     ],
-    "badge": "MiniMax H3 Action",
-    "button": "Gerar Ação com MiniMax H3",
+    "badge": "GhostGenjutsu Action",
+    "button": "Gerar Ação",
     "resultMode": "video",
     "requiredAssets": [
       "character_image"
@@ -1614,7 +1604,7 @@
   },
   "eros_image_upscale_4mp": {
     "name": "Eros-Image Upscale 4 MP",
-    "description": "Refina e upscala a foto para 4 megapixels com Krea2 Turbo, adicionando textura de pele, poros e detalhes sem mudar a composição. LoRA da persona opcional.",
+    "description": "Refina e upscala a foto para 4 megapixels com o motor Eros-Image, adicionando textura de pele, poros e detalhes sem mudar a composição. LoRA da persona opcional.",
     "mode": "image",
     "control": "upscale",
     "workflowId": "2127863877157720066",
@@ -1797,7 +1787,7 @@
   },
   "eros_image_pose_extract": {
     "name": "Eros-Image Pose Refs (1-4 Poses)",
-    "description": "Extrai a pose de 1 a 4 fotos de referência com QwenVL e aplica na musa, mantendo roupa, fundo e identidade. Modos: só pose, pose + acessórios, pose + roupa completa.",
+    "description": "Extrai a pose de 1 a 4 fotos de referência com IA e aplica na musa, mantendo roupa, fundo e identidade. Modos: só pose, pose + acessórios, pose + roupa completa.",
     "mode": "image",
     "control": "pose_extract",
     "workflowId": "2127817947754729474",
@@ -1826,7 +1816,6 @@
     "tags": [
       "Eros-Image",
       "Pose por Referência",
-      "QwenVL",
       "1-4 Poses"
     ],
     "badge": "Eros-Image Pose Refs",
@@ -1966,7 +1955,7 @@
     },
     "tags": [
       "Eros-Image",
-      "Dual LoRA",
+      "Alta Consistência",
       "Fotorrealismo 2K"
     ],
     "badge": "Eros-Image 2K Auto",

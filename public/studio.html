@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>GhostLens Studio • Higgsfield Dark Edition</title>
+  <title>GhostLens Studio • GhostMotion Dark Edition</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link
@@ -1998,9 +1998,9 @@
             </div>
 
             <div class="dock-model-item" id="item_photo_upscale"
-              onclick="selectModel('photo_upscale', 'Upscale Foto 4K • SeedVR2', 'R$ 0,50')">
+              onclick="selectModel('photo_upscale', 'Upscale Foto 4K', 'R$ 0,50')">
               <div>
-                <div class="dock-model-name">📸 Upscale Foto 4K Ultra HD (SeedVR2)</div>
+                <div class="dock-model-name">📸 Upscale Foto 4K Ultra HD</div>
                 <div class="dock-model-desc">Microporos de pele, nitidez óptica e restauração 4K</div>
               </div>
               <div class="dock-model-price">R$ 0,50<span>por foto</span></div>
@@ -2301,7 +2301,7 @@
 
       <label class="drawer-checkbox-item">
         <input type="checkbox" id="chkPurgeC2pa" checked>
-        <span>Purgar Assinatura C2PA / Google Media</span>
+        <span>Purgar Assinatura C2PA / Eros Studio Media</span>
       </label>
 
       <label class="drawer-checkbox-item">
@@ -2847,7 +2847,7 @@
         <div
           style="font-size: 0.72rem; text-transform: uppercase; letter-spacing: 1.5px; color: #fde047; font-weight: 800; margin-bottom: 4px;">
           👑 Acesso Master • Somente Proprietário</div>
-        <h3 style="font-size: 1.35rem; font-weight: 800; color: #fff;">Painel Admin GhostLens & WaveSpeed</h3>
+        <h3 style="font-size: 1.35rem; font-weight: 800; color: #fff;">Painel Admin GhostLens</h3>
         <p style="font-size: 0.78rem; color: var(--text-muted); margin-top: 4px;">Gerencie com segurança sua chave
           WaveSpeed, o banner da Safra 2026 e sua margem de lucro.</p>
       </div>
@@ -4281,7 +4281,7 @@
       };
       const subtitles = {
         'inicio': 'Monitore seus celulares em nuvem, tráfego 4G residencial e postagens automáticas.',
-        'creator': 'Referências da persona, DNA, Nano Banana via useapi e Higgsfield Motion em um só estúdio.',
+        'creator': 'Referências da persona, DNA, Eros-Image e GhostMotion em um só estúdio.',
         'imagem': 'Purga de C2PA, injeção de EXIF Apple iPhone 16 Pro e geração de Prévia Blur VIP',
         'video': 'Interpolação de 60 FPS fluida e exportação nativa Apple QuickTime .MOV',
         'editor': 'Timeline, transições, efeitos, texto, áudio, vozes IA e exportação MP4 no motor local',
@@ -5030,8 +5030,8 @@
       executeCurrentEngineAction();
     }
 
-    // Purga assinaturas sintéticas e perfis ICC Canvas Google (Google Inc 2016)
-    function stripApp2Google(byteString) {
+    // Purga assinaturas sintéticas e perfis ICC Canvas Eros Studio (Eros Studio Inc 2016)
+    function stripApp2Clean(byteString) {
       const len = byteString.length;
       const bytes = new Uint8Array(len);
       for (let i = 0; i < len; i++) bytes[i] = byteString.charCodeAt(i);
@@ -5052,7 +5052,7 @@
           const segLen = (bytes[pos + 2] << 8) | bytes[pos + 3];
 
           if (marker === 0xE2) {
-            pos += 2 + segLen; // Remove ICC com Google Inc 2016
+            pos += 2 + segLen; // Remove ICC com Eros Studio Inc 2016
           } else {
             for (let i = pos; i < pos + 2 + segLen && i < bytes.length; i++) result.push(bytes[i]);
             pos += 2 + segLen;
@@ -8262,7 +8262,7 @@
                         </div>
                       </div>
                     </td>
-                    <td style="padding: 12px; color: #cbd5e1;">Google Pixel 7 • ARM64</td>
+                    <td style="padding: 12px; color: #cbd5e1;">Eros Studio Pixel 7 • ARM64</td>
                     <td style="padding: 12px; color: #94a3b8; font-family: monospace;">TIM 4G Residencial</td>
                     <td style="padding: 12px;">
                       <span style="display: inline-flex; align-items: center; gap: 5px; background: rgba(148, 163, 184, 0.1); color: #94a3b8; padding: 2px 8px; border-radius: 4px; font-size: 0.7rem; font-weight: 600;">
@@ -8306,8 +8306,8 @@
       let currentCreatorDna = {};
       const MOTION_ENGINES = {
         motion_shinjutsu_h3: {
-          name: 'GhostGenjutsu Shinjutsu Pro (MiniMax H3)',
-          badge: 'Shinjutsu MiniMax H3',
+          name: 'GhostGenjutsu Shinjutsu Pro',
+          badge: 'GhostGenjutsu Shinjutsu',
           button: 'Gerar Motion com Shinjutsu',
           desc: 'Character swap avançado com Control LoRA e depth interno.',
           credits: { ghostflash: 120, ghostlite: 70 },
@@ -8322,25 +8322,25 @@
           mode: 'swap'
         },
         controlmotion_wan: {
-          name: 'GhostGenjutsu Wan 2.2 + SAM 2 (+18)',
-          badge: 'ControlMotion Wan 2.2',
-          button: 'Clonar Vídeo com Wan 2.2',
+          name: 'GhostGenjutsu Control (+18)',
+          badge: 'GhostGenjutsu Control',
+          button: 'Clonar Vídeo',
           desc: 'Character swap com segmentação corporal avançada.',
           credits: { ghostflash: 100, ghostlite: 60 },
           mode: 'swap'
         },
         motion_minimax_action: {
-          name: 'GhostGenjutsu MiniMax H3 Action',
-          badge: 'MiniMax H3 Action',
-          button: 'Gerar Ação com MiniMax H3',
+          name: 'GhostGenjutsu Action',
+          badge: 'GhostGenjutsu Action',
+          button: 'Gerar Ação',
           desc: 'Ação livre a partir da foto da musa e do prompt.',
           credits: { ghostflash: 120, ghostlite: 70 },
           mode: 'action'
         },
         video_wan_prompt: {
-          name: 'GhostGenjutsu Wan 2.2 por Prompt',
-          badge: 'Wan 2.2 Prompt',
-          button: 'Gerar Vídeo com Wan 2.2',
+          name: 'GhostGenjutsu por Prompt',
+          badge: 'GhostGenjutsu Prompt',
+          button: 'Gerar Vídeo',
           desc: 'Vídeo a partir da foto e do prompt, sem vídeo guia.',
           credits: { ghostflash: 80, ghostlite: 40 },
           mode: 'action'
@@ -8430,7 +8430,7 @@
           return { badge: motion.badge, cost: `${credits} créditos`, button: motion.button };
         }
         if (model === 'image_edit_ph3') {
-          return { badge: 'GhostComposer P-H3', cost: '10 créditos', button: 'Compor Cena com GhostComposer' };
+          return { badge: 'GhostComposer', cost: '10 créditos', button: 'Compor Cena com GhostComposer' };
         }
         if (model === 'upscale_capivara_mass') {
           return { badge: 'GhostEnhancer Pro', cost: '15 créditos', button: 'Restaurar em 4K' };
@@ -8438,33 +8438,33 @@
         const table = {
           // ─── IMAGEM ───
           eros_image_2k: { badge: 'Eros-Image 2K (LoRA da Musa)', cost: 'Render Nativo 2K • Alta Consistência', button: 'Gerar com Eros-Image' },
-          kling_image: { badge: 'Kling Image Pro', cost: 'Render Fotorrealista 1080p', button: 'Gerar com Kling Image' },
-          seedream_5: { badge: 'Seedream 5 Pro', cost: 'Face & Look Swap', button: 'Gerar com Seedream 5 Pro' },
-          chatgpt_import: { badge: 'GPT 2.6 Image (Plus)', cost: 'Importação Direta', button: 'Importar Imagem (Ctrl+V)' },
-          nanobanana_21: { badge: 'Nano Banana 2.1', cost: 'Incluso no Plano', button: 'Gerar com Nano Banana' },
+          kling_image: { badge: 'GhostMotion Image Pro', cost: 'Render Fotorrealista 1080p', button: 'Gerar com GhostMotion Image' },
+          seedream_5: { badge: 'GhostSwap 5 Pro', cost: 'Face & Look Swap', button: 'Gerar com GhostSwap 5 Pro' },
+          chatgpt_import: { badge: 'Importar Imagem', cost: 'Importação Direta', button: 'Importar Imagem (Ctrl+V)' },
+          nanobanana_21: { badge: 'Eros-Image Lite', cost: 'Incluso no Plano', button: 'Gerar com Eros-Image Lite' },
           krea_2: { badge: 'Eros-Image Raw', cost: 'Retoque & Textura', button: 'Gerar com Eros-Image' },
-          qwen_360: { badge: 'Qwen 2.5 360°', cost: '6 Ângulos Orbitais', button: 'Gerar Ângulos 360°' },
-          magnific_upscale: { badge: 'Magnific Upscaler 4K', cost: 'Restauração de Poros', button: 'Upscale com Magnific' },
+          qwen_360: { badge: 'GhostView 360°', cost: '6 Ângulos Orbitais', button: 'Gerar Ângulos 360°' },
+          magnific_upscale: { badge: 'GhostEnhancer Upscaler 4K', cost: 'Restauração de Poros', button: 'Upscale com GhostEnhancer' },
 
           // ─── VÍDEO: MOTION CONTROL ───
-          kling_4_motion: { badge: 'Kling 4.0 Motion Control', cost: '1080p 60fps • Movimento Fluido', button: 'Transferir Movimento' },
-          kling_3_motion: { badge: 'Kling 3.0 Motion Control', cost: 'Fidelidade Corporal', button: 'Transferir Movimento' },
-          kling_26_motion: { badge: 'Kling 2.6 Motion Control', cost: 'Estabilidade', button: 'Transferir Movimento' },
+          kling_4_motion: { badge: 'GhostMotion Control 4.0', cost: '1080p 60fps • Movimento Fluido', button: 'Transferir Movimento' },
+          kling_3_motion: { badge: 'GhostMotion Control 3.0', cost: 'Fidelidade Corporal', button: 'Transferir Movimento' },
+          kling_26_motion: { badge: 'GhostMotion Control 2.6', cost: 'Estabilidade', button: 'Transferir Movimento' },
           omni_flash_21: { badge: 'Omni Flash 2.1 Motion', cost: 'Troca Rápida', button: 'Transferir Movimento' },
           openjutsu_workflow: { badge: 'Genjutsu Ultra Nuvem', cost: 'ComfyUI Cloud Nuvem', button: 'Executar Genjutsu' },
 
           // ─── VÍDEO: IMAGE TO VIDEO ───
-          wan_3_prime: { badge: 'Wan 3.0 Prime Video', cost: 'Animação Fotorrealista', button: 'Animar Cena com Wan 3.0' },
-          minimax_h3: { badge: 'MiniMax H3 Max', cost: 'Cinemático', button: 'Gerar com MiniMax' },
-          seedance_25: { badge: 'Seedance 2.5 Ultra', cost: 'Movimento Corporal', button: 'Gerar com Seedance 2.5' },
-          seedance_20: { badge: 'Seedance 2.0', cost: 'Fluidez', button: 'Gerar com Seedance 2.0' },
-          kling_4_video: { badge: 'Kling 4.0 Video', cost: '1080p Nativo', button: 'Gerar Vídeo Kling 4.0' },
-          kling_3_video: { badge: 'Kling 3.0 Video', cost: 'Movimento Humano', button: 'Gerar Vídeo Kling 3.0' },
+          wan_3_prime: { badge: 'GhostMotion Prime Video', cost: 'Animação Fotorrealista', button: 'Animar Cena com GhostMotion' },
+          minimax_h3: { badge: 'GhostMotion Max', cost: 'Cinemático', button: 'Gerar com GhostMotion' },
+          seedance_25: { badge: 'GhostMotion 2.5 Ultra', cost: 'Movimento Corporal', button: 'Gerar com GhostMotion 2.5' },
+          seedance_20: { badge: 'GhostMotion 2.0', cost: 'Fluidez', button: 'Gerar com GhostMotion 2.0' },
+          kling_4_video: { badge: 'GhostMotion 4.0 Video', cost: '1080p Nativo', button: 'Gerar Vídeo GhostMotion 4.0' },
+          kling_3_video: { badge: 'GhostMotion 3.0 Video', cost: 'Movimento Humano', button: 'Gerar Vídeo GhostMotion 3.0' },
           grok_15_video: { badge: 'Grok 1.5 Video', cost: 'Dinâmico', button: 'Gerar com Grok Video' },
-          ltx_25_video: { badge: 'LTX Video 2.5', cost: 'Física Cinemática', button: 'Gerar com LTX Video' },
-          flux_3_video: { badge: 'Flux 3.0 Video', cost: 'Iluminação Studio', button: 'Gerar com Flux Video' },
-          veo_31: { badge: 'Veo 3.1 Pro', cost: 'Cinematografia', button: 'Gerar com Veo 3.1' },
-          veo_31_lite: { badge: 'Veo 3.1 Lite', cost: 'Rápido', button: 'Gerar com Veo Lite' },
+          ltx_25_video: { badge: 'GhostMotion Flow 2.5', cost: 'Física Cinemática', button: 'Gerar com GhostMotion Flow' },
+          flux_3_video: { badge: 'GhostMotion Studio Video', cost: 'Iluminação Studio', button: 'Gerar com GhostMotion Video' },
+          veo_31: { badge: 'GhostCinema Pro', cost: 'Cinematografia', button: 'Gerar com GhostCinema' },
+          veo_31_lite: { badge: 'GhostCinema Lite', cost: 'Rápido', button: 'Gerar com GhostCinema Lite' },
 
           // ─── ÁUDIO & VOZ ───
           voice_clone_musa: { badge: 'Clonagem de Voz da Musa', cost: 'Voz Autêntica', button: 'Sintetizar Áudio' },
@@ -8573,7 +8573,7 @@
                 <button type="button" onclick="closeCreatorModelPicker()" style="background: transparent; border: none; color: #94a3b8; font-size: 1.1rem; cursor: pointer; padding: 4px 6px;">✕</button>
               </div>
 
-              <!-- Filtros de Modelo (Dropdown Pills Magnific Style - Screenshots 4 & 5) -->
+              <!-- Filtros de Modelo (Dropdown Pills GhostEnhancer Style - Screenshots 4 & 5) -->
               <div id="boxPickerFiltersRow" style="display: flex; align-items: center; justify-content: space-between; gap: 6px; overflow-x: auto; padding-bottom: 2px;">
                 <div style="display: flex; align-items: center; gap: 6px;">
                   <button type="button" class="btn-picker-filter active" onclick="applyModelPickerFilter('all', this)" style="background: #1e2330; border: 1px solid rgba(255,255,255,0.1); color: #fff; font-size: 0.62rem; font-weight: 700; padding: 4px 9px; border-radius: 6px; cursor: pointer; white-space: nowrap;">Provider ▾</button>
@@ -8750,7 +8750,7 @@
                   <label style="font-size: 0.6rem; font-weight: 800; color: #64748b; display: block; margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.4px;">Motor</label>
                   <select id="selMotionEngine" onchange="onMotionEngineChange(this.value)" style="width: 100%; background: #12141c; border: 1px solid rgba(255,255,255,0.08); color: #fff; padding: 7px 8px; border-radius: 7px; font-size: 0.72rem; font-weight: 700; outline: none;">
                     <option value="motion_scail2_12gb">GhostGenjutsu SCAIL-2 Long (12GB)</option>
-                    <option value="controlmotion_wan">GhostGenjutsu Wan 2.2 + SAM 2 (+18)</option>
+                    <option value="controlmotion_wan">GhostGenjutsu Control (+18)</option>
                   </select>
                   <div id="lblMotionEngineDesc" style="font-size: 0.6rem; color: #94a3b8; line-height: 1.35; margin-top: 4px;">Character swap leve para danças longas sem degradação.</div>
                 </div>
@@ -8836,11 +8836,11 @@
 
               </div>
 
-              <!-- CONTROLES DO GHOSTCOMPOSER (P-H3) -->
+              <!-- CONTROLES DO GHOSTCOMPOSER -->
               <div id="boxImageEditControls" style="display: none; flex-direction: column; gap: 10px; background: #0a0c12; border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; padding: 12px;">
                 <div style="display: flex; justify-content: space-between; align-items: center;">
                   <span style="font-size: 0.72rem; font-weight: 800; color: #fff;">GhostComposer</span>
-                  <span style="font-size: 0.58rem; background: rgba(190,242,100,0.15); color: var(--accent-lime); padding: 2px 6px; border-radius: 4px; font-weight: 800;">P-H3 • 8 Steps</span>
+                  <span style="font-size: 0.58rem; background: rgba(190,242,100,0.15); color: var(--accent-lime); padding: 2px 6px; border-radius: 4px; font-weight: 800;">Eros-Image</span>
                 </div>
                 <div id="boxComposerSlotsGrid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
                   <div id="boxComposerSceneSlot">
@@ -8893,11 +8893,11 @@
                 <div style="font-size: 0.58rem; color: #64748b; line-height: 1.35;">A musa ativa é usada automaticamente; você pode trocar a foto. Descreva a ação no campo Prompt.</div>
               </div>
 
-              <!-- CONTROLES DO EROS-IMAGE POSE REFS (QwenVL) -->
+              <!-- CONTROLES DO EROS-IMAGE POSE REFS -->
               <div id="boxPoseExtractControls" style="display: none; flex-direction: column; gap: 10px; background: #0a0c12; border: 1px solid rgba(190,242,100,0.25); border-radius: 12px; padding: 12px;">
                 <div style="display: flex; justify-content: space-between; align-items: center;">
                   <span style="font-size: 0.72rem; font-weight: 800; color: #fff;">Eros-Image Pose Refs</span>
-                  <span style="font-size: 0.58rem; background: rgba(190,242,100,0.15); color: var(--accent-lime); padding: 2px 6px; border-radius: 4px; font-weight: 800;">QwenVL • 1-4 POSES</span>
+                  <span style="font-size: 0.58rem; background: rgba(190,242,100,0.15); color: var(--accent-lime); padding: 2px 6px; border-radius: 4px; font-weight: 800;">Eros-Image • 1-4 POSES</span>
                 </div>
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
                   <div>
@@ -8960,14 +8960,14 @@
                     </label>
                   </div>
                 </div>
-                <div style="font-size: 0.58rem; color: #64748b; line-height: 1.35;">A QwenVL lê cada pose e gera o texto; o Eros-Image aplica na musa mantendo roupa, fundo e identidade. Recorte cada pose com uma pessoa só.</div>
+                <div style="font-size: 0.58rem; color: #64748b; line-height: 1.35;">A IA lê cada pose e gera o texto; o Eros-Image aplica na musa mantendo roupa, fundo e identidade. Recorte cada pose com uma pessoa só.</div>
               </div>
 
               <!-- CONTROLES DO GHOSTENHANCER -->
               <div id="boxUpscaleControls" style="display: none; flex-direction: column; gap: 10px; background: #0a0c12; border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; padding: 12px;">
                 <div style="display: flex; justify-content: space-between; align-items: center;">
                   <span id="lblUpscaleTitle" style="font-size: 0.72rem; font-weight: 800; color: #fff;">GhostEnhancer</span>
-                  <span id="lblUpscaleBadge" style="font-size: 0.58rem; background: rgba(190,242,100,0.15); color: var(--accent-lime); padding: 2px 6px; border-radius: 4px; font-weight: 800;">SAM 3 + SeedVR2</span>
+                  <span id="lblUpscaleBadge" style="font-size: 0.58rem; background: rgba(190,242,100,0.15); color: var(--accent-lime); padding: 2px 6px; border-radius: 4px; font-weight: 800;">Upscale em Massa</span>
                 </div>
                 <div style="display: flex; gap: 6px;">
                   <button type="button" id="btnUpscaleModeSingle" onclick="setUpscaleMode('single')" style="flex: 1; background: #1e2230; border: 1px solid var(--accent-lime); color: #fff; font-size: 0.62rem; font-weight: 800; padding: 6px 4px; border-radius: 6px; cursor: pointer;">Foto Única</button>
@@ -9013,7 +9013,7 @@
               </div>
 
               <!-- CONTROLES ESPECÍFICOS DO KLING IMAGE -->
-              <div id="boxKlingImageControls" style="display: none; flex-direction: column; gap: 8px; background: #0a0c12; border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; padding: 10px;">
+              <div id="boxGhostMotionImageControls" style="display: none; flex-direction: column; gap: 8px; background: #0a0c12; border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; padding: 10px;">
                 <div style="display: flex; justify-content: space-between; align-items: center;">
                   <span style="font-size: 0.68rem; font-weight: 800; color: #fff;">Render 1080p Nativo</span>
                   <span style="font-size: 0.58rem; background: rgba(56,189,248,0.15); color: #38bdf8; padding: 2px 6px; border-radius: 4px; font-weight: 800;">Ultra Sharp</span>
@@ -9021,17 +9021,17 @@
               </div>
 
               <!-- CONTROLES DO SEEDREAM 5 PRO (SWAP) -->
-              <div id="boxSeedreamControls" style="display: none; flex-direction: column; gap: 10px; background: #0a0c12; border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; padding: 12px;">
+              <div id="boxGhostSwapControls" style="display: none; flex-direction: column; gap: 10px; background: #0a0c12; border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; padding: 12px;">
                 <div style="display: flex; justify-content: space-between; align-items: center;">
-                  <span style="font-size: 0.72rem; font-weight: 800; color: #fff;">Swap com Seedream</span>
+                  <span style="font-size: 0.72rem; font-weight: 800; color: #fff;">GhostSwap</span>
                   <span style="font-size: 0.58rem; background: rgba(16,185,129,0.15); color: #34d399; padding: 2px 6px; border-radius: 4px; font-weight: 800;">Até Nu Explícito</span>
                 </div>
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-                  <div onclick="document.getElementById('fileSeedreamTarget')?.click()" style="background: #141720; border: 1px dashed rgba(255,255,255,0.14); border-radius: 8px; padding: 10px 6px; text-align: center; cursor: pointer;">
+                  <div onclick="document.getElementById('fileGhostSwapTarget')?.click()" style="background: #141720; border: 1px dashed rgba(255,255,255,0.14); border-radius: 8px; padding: 10px 6px; text-align: center; cursor: pointer;">
                     <div style="font-size: 0.64rem; font-weight: 800; color: #fff;">Foto Destino</div>
                     <div style="font-size: 0.54rem; color: #94a3b8; margin-top: 2px;">Cena / Roupa</div>
                   </div>
-                  <div onclick="document.getElementById('fileSeedreamFace')?.click()" style="background: #141720; border: 1px dashed rgba(255,255,255,0.14); border-radius: 8px; padding: 10px 6px; text-align: center; cursor: pointer;">
+                  <div onclick="document.getElementById('fileGhostSwapFace')?.click()" style="background: #141720; border: 1px dashed rgba(255,255,255,0.14); border-radius: 8px; padding: 10px 6px; text-align: center; cursor: pointer;">
                     <div style="font-size: 0.64rem; font-weight: 800; color: var(--accent-lime);">Rosto da Musa</div>
                     <div style="font-size: 0.54rem; color: #94a3b8; margin-top: 2px;">Identidade</div>
                   </div>
@@ -9088,14 +9088,14 @@
                 </div>
               </div>
 
-              <!-- CONTROLES DO QWEN 360 -->
-              <div id="boxQwenControls" style="display: none; flex-direction: column; gap: 8px; background: #0a0c12; border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; padding: 10px;">
+              <!-- CONTROLES DO GHOSTVIEW 360 -->
+              <div id="boxGhostViewControls" style="display: none; flex-direction: column; gap: 8px; background: #0a0c12; border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; padding: 10px;">
                 <span style="font-size: 0.66rem; font-weight: 800; color: #fff;">Ângulo Orbital 360</span>
                 <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px;">
-                  <button type="button" class="btn-qwen-angle active" onclick="setQwenAngle('front', this)" style="background:#1e2230;border:1px solid var(--accent-lime);color:#fff;font-size:0.6rem;padding:5px;border-radius:5px;">Frontal</button>
-                  <button type="button" class="btn-qwen-angle" onclick="setQwenAngle('three_quarters', this)" style="background:#141720;border:1px solid rgba(255,255,255,0.06);color:#94a3b8;font-size:0.6rem;padding:5px;border-radius:5px;">3/4</button>
-                  <button type="button" class="btn-qwen-angle" onclick="setQwenAngle('profile', this)" style="background:#141720;border:1px solid rgba(255,255,255,0.06);color:#94a3b8;font-size:0.6rem;padding:5px;border-radius:5px;">Perfil</button>
-                  <button type="button" class="btn-qwen-angle" onclick="setQwenAngle('back', this)" style="background:#141720;border:1px solid rgba(255,255,255,0.06);color:#94a3b8;font-size:0.6rem;padding:5px;border-radius:5px;">Costas</button>
+                  <button type="button" class="btn-qwen-angle active" onclick="setGhostViewAngle('front', this)" style="background:#1e2230;border:1px solid var(--accent-lime);color:#fff;font-size:0.6rem;padding:5px;border-radius:5px;">Frontal</button>
+                  <button type="button" class="btn-qwen-angle" onclick="setGhostViewAngle('three_quarters', this)" style="background:#141720;border:1px solid rgba(255,255,255,0.06);color:#94a3b8;font-size:0.6rem;padding:5px;border-radius:5px;">3/4</button>
+                  <button type="button" class="btn-qwen-angle" onclick="setGhostViewAngle('profile', this)" style="background:#141720;border:1px solid rgba(255,255,255,0.06);color:#94a3b8;font-size:0.6rem;padding:5px;border-radius:5px;">Perfil</button>
+                  <button type="button" class="btn-qwen-angle" onclick="setGhostViewAngle('back', this)" style="background:#141720;border:1px solid rgba(255,255,255,0.06);color:#94a3b8;font-size:0.6rem;padding:5px;border-radius:5px;">Costas</button>
                 </div>
               </div>
 
@@ -9181,10 +9181,10 @@
               <input type="file" id="fileHiggsFirst" style="display:none;" accept="image/*" onchange="handleHiggsFrame(this.files, 'first')">
               <input type="file" id="fileHiggsEnd" style="display:none;" accept="image/*" onchange="handleHiggsFrame(this.files, 'end')">
               <input type="file" id="fileHiggsObj" style="display:none;" accept="image/*" onchange="handleHiggsFrame(this.files, 'object')">
-              <input type="file" id="fileWanVideo" style="display:none;" accept="video/mp4" onchange="handleWanVideoUpload(this.files)">
-              <input type="file" id="fileWanFace" style="display:none;" accept="image/*" onchange="handleWanFaceUpload(this.files)">
-              <input type="file" id="fileSeedreamTarget" style="display:none;" accept="image/*" onchange="handleSeedreamTargetUpload(this.files)">
-              <input type="file" id="fileSeedreamFace" style="display:none;" accept="image/*" onchange="handleSeedreamFaceUpload(this.files)">
+              <input type="file" id="fileGhostMotionVideo" style="display:none;" accept="video/mp4" onchange="handleGhostMotionVideoUpload(this.files)">
+              <input type="file" id="fileGhostMotionFace" style="display:none;" accept="image/*" onchange="handleGhostMotionFaceUpload(this.files)">
+              <input type="file" id="fileGhostSwapTarget" style="display:none;" accept="image/*" onchange="handleGhostSwapTargetUpload(this.files)">
+              <input type="file" id="fileGhostSwapFace" style="display:none;" accept="image/*" onchange="handleGhostSwapFaceUpload(this.files)">
               <input type="file" id="fileMotionGuide" style="display:none;" accept="video/mp4" onchange="handleMotionGuideUpload(this.files)">
               <input type="file" id="fileMotionMusa" style="display:none;" accept="image/*" onchange="handleMotionMusaUpload(this.files)">
               <input type="file" id="fileImg2VidStart" style="display:none;" accept="image/*" onchange="handleImg2VidStart(this.files)">
@@ -9547,36 +9547,36 @@
           featured: [
             { id: 'eros_image_2k', name: 'Eros-Image 2K', provider: 'Eros Studio', tags: ['LoRA Nativo', 'GhostStealth™', 'Ultra Real', '2K'], cost: '80 - 120', badge: 'Eros-Image 2K', button: 'Gerar com Eros-Image' },
             { id: 'auto_image', name: 'Auto', provider: 'Auto Engine', tags: ['Refs', '~5s', '2K-4K'], cost: '10 - 145', badge: 'Auto Mode', button: 'Gerar Auto' },
-            { id: 'seedream_5', name: 'Seedream 5 Pro', provider: 'ByteDance', tags: ['Refs', '~56s', '2K'], cost: '75 - 100', badge: 'Seedream 5 Pro', button: 'Swap com Seedream' },
-            { id: 'cinematic_img', name: 'Cinematic', provider: 'Magnific', tags: ['Refs', '~43s', '2K-4K'], cost: '75 - 150', badge: 'Cinematic', button: 'Gerar Cinematic' },
-            { id: 'magnific_one', name: 'Magnific One', provider: 'Magnific', tags: ['Refs', '~1m 14s', '2K-4K'], cost: '100 - 1000', badge: 'Magnific One', button: 'Gerar com Magnific' },
-            { id: 'nanobanana_21', name: 'Google Nano Banana 2.1', provider: 'Google', tags: ['Refs', '~40s', '2K-4K'], cost: '50 - 145', badge: 'Nano Banana 2.1', button: 'Gerar com Nano Banana' },
-            { id: 'chatgpt_import', name: 'GPT 2.6', provider: 'OpenAI', isNew: true, tags: ['Refs', '~47s', '2K-4K'], cost: '15 - 940', badge: 'GPT 2.6', button: 'Importar Imagem GPT' },
-            { id: 'kling_image', name: 'Kling Image Pro', provider: 'Kuaishou', tags: ['Refs', '1080p', 'Fotorrealismo'], cost: '60 - 120', badge: 'Kling Image Pro', button: 'Gerar com Kling Image' },
-            { id: 'qwen_360', name: 'Qwen 360 Image', provider: 'Alibaba', tags: ['360 Angle', 'Face Lock', '2K'], cost: '70 - 130', badge: 'Qwen 360', button: 'Gerar Multi-Ângulo' }
+            { id: 'seedream_5', name: 'GhostSwap 5 Pro', provider: 'Eros Studio', tags: ['Refs', '~56s', '2K'], cost: '75 - 100', badge: 'GhostSwap 5 Pro', button: 'GhostSwap' },
+            { id: 'cinematic_img', name: 'Cinematic', provider: 'GhostEnhancer', tags: ['Refs', '~43s', '2K-4K'], cost: '75 - 150', badge: 'Cinematic', button: 'Gerar Cinematic' },
+            { id: 'magnific_one', name: 'GhostEnhancer One', provider: 'GhostEnhancer', tags: ['Refs', '~1m 14s', '2K-4K'], cost: '100 - 1000', badge: 'GhostEnhancer One', button: 'Gerar com GhostEnhancer' },
+            { id: 'nanobanana_21', name: 'Eros-Image Lite', provider: 'Eros Studio', tags: ['Refs', '~40s', '2K-4K'], cost: '50 - 145', badge: 'Eros-Image Lite', button: 'Gerar com Eros-Image Lite' },
+            { id: 'chatgpt_import', name: 'Importar Imagem', provider: 'Eros Studio', isNew: true, tags: ['Refs', '~47s', '2K-4K'], cost: '15 - 940', badge: 'Importar Imagem', button: 'Importar Imagem' },
+            { id: 'kling_image', name: 'GhostMotion Image Pro', provider: 'Eros Studio', tags: ['Refs', '1080p', 'Fotorrealismo'], cost: '60 - 120', badge: 'GhostMotion Image Pro', button: 'Gerar com GhostMotion Image' },
+            { id: 'qwen_360', name: 'GhostView 360 Image', provider: 'Eros Studio', tags: ['360 Angle', 'Face Lock', '2K'], cost: '70 - 130', badge: 'GhostView 360', button: 'Gerar Multi-Ângulo' }
           ],
           recent: [
             { id: 'krea_2', name: 'Eros-Image Raw', provider: 'Eros Studio', tags: ['Refs', 'Ultra Real'], cost: '80 - 160', badge: 'Eros-Image Raw', button: 'Gerar com Eros-Image' }
           ],
           allProviders: {
-            'Magnific': [
-              { id: 'magnific_one', name: 'Magnific One Pro', tags: ['2K-4K', 'Fidelidade Extrema'], cost: '100 - 1000' }
+            'GhostEnhancer': [
+              { id: 'magnific_one', name: 'GhostEnhancer One Pro', tags: ['2K-4K', 'Fidelidade Extrema'], cost: '100 - 1000' }
             ],
-            'Google': [
-              { id: 'nanobanana_21', name: 'Google Nano Banana 2.1', tags: ['Latência Baixa', '2K'], cost: '50 - 145' },
-              { id: 'veo_img', name: 'Google Veo Photoreal', tags: ['4K Ultra', 'Consistência'], cost: '120 - 240' }
+            'Eros Studio': [
+              { id: 'nanobanana_21', name: 'Eros-Image Lite', tags: ['Latência Baixa', '2K'], cost: '50 - 145' },
+              { id: 'veo_img', name: 'GhostCinema Photoreal', tags: ['4K Ultra', 'Consistência'], cost: '120 - 240' }
             ],
-            'GPT / OpenAI': [
-              { id: 'chatgpt_import', name: 'GPT 2.6 Image Direct', tags: ['ChatGPT Plus', 'Super-Prompt'], cost: '15 - 940' }
+            'Importação': [
+              { id: 'chatgpt_import', name: 'Importar Imagem Direct', tags: ['Importação Plus', 'Super-Prompt'], cost: '15 - 940' }
             ],
-            'Seedream / ByteDance': [
-              { id: 'seedream_5', name: 'Seedream 5 Pro', tags: ['Face Swap', 'Troca de Roupa'], cost: '75 - 100' }
+            'GhostSwap': [
+              { id: 'seedream_5', name: 'GhostSwap 5 Pro', tags: ['Face Swap', 'Troca de Roupa'], cost: '75 - 100' }
             ],
-            'Alibaba': [
-              { id: 'qwen_360', name: 'Qwen 2.5 360 Multi-Ângulo', tags: ['6 Poses Orbitais', 'Consistência'], cost: '70 - 130' }
+            'Eros Studio': [
+              { id: 'qwen_360', name: 'GhostView 360 Multi-Ângulo', tags: ['6 Poses Orbitais', 'Consistência'], cost: '70 - 130' }
             ],
-            'Kuaishou Kling': [
-              { id: 'kling_image', name: 'Kling Image Pro', tags: ['1080p Nativo', 'Alta Nitidez'], cost: '60 - 120' }
+            'GhostMotion': [
+              { id: 'kling_image', name: 'GhostMotion Image Pro', tags: ['1080p Nativo', 'Alta Nitidez'], cost: '60 - 120' }
             ],
             'Eros Pro Network': [
               { id: 'eros_image_2k', name: 'Eros-Image 2K (LoRA da Musa)', tags: ['Consistência 100%', '2K-4K'], cost: '80 - 120' },
@@ -9587,31 +9587,31 @@
         video: {
           featured: [
             { id: 'auto_video', name: 'Auto', provider: 'Auto Engine', tags: ['Refs', 'Multi', 'Start/End', '1080p', 'Audio'], cost: '100 - 2800', badge: 'Auto Video', button: 'Gerar Vídeo Auto' },
-            { id: 'wan_3_prime', name: 'Wan 3.0 Prime', provider: 'Alibaba', tags: ['Refs', 'Multi', 'Start/End', 'Custom seed', '1080p'], cost: '164 - 15.3k', badge: 'Wan 3.0 Prime', button: 'Gerar com Wan 3.0' },
-            { id: 'minimax_h3_max', name: 'MiniMax H3 Max', provider: 'MiniMax', tags: ['Ultra Fast', 'Refs', 'Multi', 'Start/End', '768p'], cost: '250 - 4800', badge: 'MiniMax H3 Max', button: 'Gerar com MiniMax H3' },
-            { id: 'seedance_25', name: 'Seedance 2.5', provider: 'ByteDance', tags: ['Refs', 'Multi', 'Start/End', '1080p', 'Audio refs'], cost: '800 - 23.7k', badge: 'Seedance 2.5', button: 'Gerar com Seedance 2.5' },
-            { id: 'minimax_h3', name: 'MiniMax H3', provider: 'MiniMax', isDiscount: 'up to 50% off', tags: ['Refs', 'Multi', 'Start/End', '2K', 'Audio refs'], cost: '375 - 3300', badge: 'MiniMax H3', button: 'Gerar com MiniMax H3' },
-            { id: 'kling_4_video', name: 'Kling 4.0', provider: 'Kuaishou', isNew: true, tags: ['Start/End', '1080p', '3 - 30"'], cost: '570 - 8400', badge: 'Kling 4.0 Video', button: 'Gerar com Kling 4.0' },
-            { id: 'kling_4_motion', name: 'Kling Motion Control', provider: 'Kuaishou', tags: ['Motion Transfer', '1080p', 'Face Swap'], cost: '450 - 3200', badge: 'Kling Motion Control', button: 'Transferir Movimento' },
-            { id: 'openjutsu_workflow', name: 'OpenJutso / Wan Swap', provider: 'Serverless', tags: ['Pose Guide', 'Camuflagem', '60 FPS'], cost: '300 - 2500', badge: 'OpenJutso Swap', button: 'Executar Swap Serverless' }
+            { id: 'wan_3_prime', name: 'GhostMotion Prime', provider: 'Eros Studio', tags: ['Refs', 'Multi', 'Start/End', 'Custom seed', '1080p'], cost: '164 - 15.3k', badge: 'GhostMotion Prime', button: 'Gerar com GhostMotion' },
+            { id: 'minimax_h3_max', name: 'GhostMotion Max', provider: 'GhostMotion', tags: ['Ultra Fast', 'Refs', 'Multi', 'Start/End', '768p'], cost: '250 - 4800', badge: 'GhostMotion Max', button: 'Gerar com GhostMotion' },
+            { id: 'seedance_25', name: 'GhostMotion 2.5', provider: 'Eros Studio', tags: ['Refs', 'Multi', 'Start/End', '1080p', 'Audio refs'], cost: '800 - 23.7k', badge: 'GhostMotion 2.5', button: 'Gerar com GhostMotion 2.5' },
+            { id: 'minimax_h3', name: 'GhostMotion', provider: 'GhostMotion', isDiscount: 'up to 50% off', tags: ['Refs', 'Multi', 'Start/End', '2K', 'Audio refs'], cost: '375 - 3300', badge: 'GhostMotion', button: 'Gerar com GhostMotion' },
+            { id: 'kling_4_video', name: 'GhostMotion 4.0', provider: 'Eros Studio', isNew: true, tags: ['Start/End', '1080p', '3 - 30"'], cost: '570 - 8400', badge: 'GhostMotion 4.0 Video', button: 'Gerar com GhostMotion 4.0' },
+            { id: 'kling_4_motion', name: 'GhostMotion Control', provider: 'Eros Studio', tags: ['Motion Transfer', '1080p', 'Face Swap'], cost: '450 - 3200', badge: 'GhostMotion Control', button: 'Transferir Movimento' },
+            { id: 'openjutsu_workflow', name: 'OpenJutso / GhostMotion Swap', provider: 'Serverless', tags: ['Pose Guide', 'Camuflagem', '60 FPS'], cost: '300 - 2500', badge: 'OpenJutso Swap', button: 'Executar Swap Serverless' }
           ],
           recent: [
-            { id: 'wan_3_prime', name: 'Wan 3.0', provider: 'Alibaba', tags: ['Refs', 'Multi', 'Start/End', 'Custom seed', '1080p'], cost: '100 - 9000', badge: 'Wan 3.0', button: 'Gerar com Wan 3.0' }
+            { id: 'wan_3_prime', name: 'GhostMotion', provider: 'Eros Studio', tags: ['Refs', 'Multi', 'Start/End', 'Custom seed', '1080p'], cost: '100 - 9000', badge: 'GhostMotion', button: 'Gerar com GhostMotion' }
           ],
           allProviders: {
-            'Alibaba': [
-              { id: 'wan_3_prime', name: 'Wan 3.0 Prime', tags: ['1080p 60fps', 'Multi-frame'], cost: '164 - 15.3k' }
+            'Eros Studio': [
+              { id: 'wan_3_prime', name: 'GhostMotion Prime', tags: ['1080p 60fps', 'Multi-frame'], cost: '164 - 15.3k' }
             ],
-            'MiniMax': [
-              { id: 'minimax_h3_max', name: 'MiniMax H3 Max', tags: ['Ultra Fast', '768p'], cost: '250 - 4800' },
-              { id: 'minimax_h3', name: 'MiniMax H3 HD', tags: ['2K Res', 'Audio Sync'], cost: '375 - 3300' }
+            'GhostMotion': [
+              { id: 'minimax_h3_max', name: 'GhostMotion Max', tags: ['Ultra Fast', '768p'], cost: '250 - 4800' },
+              { id: 'minimax_h3', name: 'GhostMotion HD', tags: ['2K Res', 'Audio Sync'], cost: '375 - 3300' }
             ],
-            'ByteDance / Seedance': [
-              { id: 'seedance_25', name: 'Seedance 2.5 Cinema', tags: ['1080p', 'Ultra Real'], cost: '800 - 23.7k' }
+            'GhostMotion': [
+              { id: 'seedance_25', name: 'GhostMotion 2.5 Cinema', tags: ['1080p', 'Ultra Real'], cost: '800 - 23.7k' }
             ],
-            'Kuaishou Kling': [
-              { id: 'kling_4_video', name: 'Kling 4.0 HD', tags: ['1080p', '3-30s'], cost: '570 - 8400' },
-              { id: 'kling_4_motion', name: 'Kling 4.0 Motion Control', tags: ['Transferência de Movimento'], cost: '450 - 3200' }
+            'GhostMotion': [
+              { id: 'kling_4_video', name: 'GhostMotion 4.0 HD', tags: ['1080p', '3-30s'], cost: '570 - 8400' },
+              { id: 'kling_4_motion', name: 'GhostMotion Control 4.0', tags: ['Transferência de Movimento'], cost: '450 - 3200' }
             ]
           }
         },
@@ -9646,7 +9646,7 @@
           return { badge: motion.badge, cost: `${credits} créditos`, button: motion.button };
         }
         if (model === 'image_edit_ph3') {
-          return { badge: 'GhostComposer P-H3', cost: '10 créditos', button: 'Compor Cena com GhostComposer' };
+          return { badge: 'GhostComposer', cost: '10 créditos', button: 'Compor Cena com GhostComposer' };
         }
         if (model === 'upscale_capivara_mass') {
           return { badge: 'GhostEnhancer Pro', cost: '15 créditos', button: 'Restaurar em 4K' };
@@ -9654,21 +9654,21 @@
         const table = {
           eros_image_2k: { badge: 'Eros-Image™ 2K', cost: '100% Consistência • LoRA', button: 'Generate' },
           auto_image: { badge: 'Auto Mode', cost: 'Multi-Engine Inteligente', button: 'Generate Auto' },
-          seedream_5: { badge: 'Seedream 5 Pro', cost: 'Swap de Face & Roupa', button: 'Executar Swap' },
+          seedream_5: { badge: 'GhostSwap 5 Pro', cost: 'Swap de Face & Roupa', button: 'Executar Swap' },
           cinematic_img: { badge: 'Cinematic Shot', cost: 'Composição Cinematográfica', button: 'Gerar Cena' },
-          magnific_one: { badge: 'Magnific One Pro', cost: 'Fidelidade Extrema', button: 'Gerar com Magnific' },
-          kling_image: { badge: 'Kling Image Pro', cost: 'Render 1080p Nativo', button: 'Gerar com Kling' },
-          chatgpt_import: { badge: 'GPT 2.6 Image', cost: 'Super-Prompt • Import', button: 'Importar Imagem GPT' },
-          nanobanana_21: { badge: 'Google Nano Banana 2.1', cost: 'Ultra Rápido • 2K', button: 'Gerar com Nano Banana' },
-          qwen_360: { badge: 'Qwen 360 Multi-Ângulo', cost: 'Consistência Orbital 360', button: 'Gerar Multi-Ângulo' },
+          magnific_one: { badge: 'GhostEnhancer One Pro', cost: 'Fidelidade Extrema', button: 'Gerar com GhostEnhancer' },
+          kling_image: { badge: 'GhostMotion Image Pro', cost: 'Render 1080p Nativo', button: 'Gerar com GhostMotion' },
+          chatgpt_import: { badge: 'Importar Imagem Image', cost: 'Super-Prompt • Import', button: 'Importar Imagem' },
+          nanobanana_21: { badge: 'Eros-Image Lite', cost: 'Ultra Rápido • 2K', button: 'Gerar com Eros-Image Lite' },
+          qwen_360: { badge: 'GhostView 360 Multi-Ângulo', cost: 'Consistência Orbital 360', button: 'Gerar Multi-Ângulo' },
           krea_2: { badge: 'Eros-Image Raw', cost: 'RAW Natural 35mm', button: 'Gerar com Eros-Image' },
           auto_video: { badge: 'Auto Video Engine', cost: 'Seleção Automática', button: 'Gerar Vídeo' },
-          wan_3_prime: { badge: 'Wan 3.0 Prime', cost: 'Vídeo Ultra Realista 1080p', button: 'Gerar com Wan 3.0' },
-          minimax_h3_max: { badge: 'MiniMax H3 Max', cost: 'Ultra Rápido 768p', button: 'Gerar com MiniMax H3' },
-          minimax_h3: { badge: 'MiniMax H3 (50% Off)', cost: 'Render 2K Fluido', button: 'Gerar com MiniMax' },
-          seedance_25: { badge: 'Seedance 2.5 Cinema', cost: 'Hiper-Realismo Cinematográfico', button: 'Gerar com Seedance' },
-          kling_4_video: { badge: 'Kling 4.0 Video', cost: 'Movimento Corporal Realista', button: 'Gerar com Kling 4.0' },
-          kling_4_motion: { badge: 'Kling Motion Control', cost: 'Troca de Corpo & Movimento', button: 'Transferir Movimento' },
+          wan_3_prime: { badge: 'GhostMotion Prime', cost: 'Vídeo Ultra Realista 1080p', button: 'Gerar com GhostMotion' },
+          minimax_h3_max: { badge: 'GhostMotion Max', cost: 'Ultra Rápido 768p', button: 'Gerar com GhostMotion' },
+          minimax_h3: { badge: 'GhostMotion (50% Off)', cost: 'Render 2K Fluido', button: 'Gerar com GhostMotion' },
+          seedance_25: { badge: 'GhostMotion 2.5 Cinema', cost: 'Hiper-Realismo Cinematográfico', button: 'Gerar com GhostMotion' },
+          kling_4_video: { badge: 'GhostMotion 4.0 Video', cost: 'Movimento Corporal Realista', button: 'Gerar com GhostMotion 4.0' },
+          kling_4_motion: { badge: 'GhostMotion Control', cost: 'Troca de Corpo & Movimento', button: 'Transferir Movimento' },
           openjutsu_workflow: { badge: 'OpenJutso Serverless', cost: 'Workflow Privado ComfyUI', button: 'Executar OpenJutso' },
           voice_clone_musa: { badge: 'Voice Generator', cost: 'Clonagem Autêntica', button: 'Sintetizar Voz' },
           music_generator: { badge: 'Music Generator', cost: 'Trilhas Sonoras', button: 'Gerar Música' },
@@ -9685,13 +9685,13 @@
           { id: 'tool_ghost_director', name: 'GhostDirector (Carrossel)', desc: 'Gerar 4 poses coerentes da mesma cena com IA', model: 'eros_image_krea2', isNew: true, pinned: true, icon: 'cinematic', section: 'Gerador de Imagens' },
           { id: 'tool_ghost_pose', name: 'GhostPose (Copiador)', desc: 'Copiar pose/cena do Pinterest mantendo a musa', model: 'faceswap_duhot', pinned: false, icon: 'img_edit', section: 'Editor de Foto', disabled: true, badge: 'Em breve' },
           { id: 'tool_editor_pose', name: 'Pose Editor (1-4)', desc: 'Editar a musa com 1 a 4 prompts de pose', model: 'eros_image_lora_pose', pinned: false, icon: 'img_edit', section: 'Editor de Foto', uncensored: true },
-          { id: 'tool_editor_pose_refs', name: 'Pose Refs (QwenVL)', desc: 'Copiar a pose de 1 a 4 fotos de referência', model: 'eros_image_pose_extract', pinned: false, icon: 'img_edit', section: 'Editor de Foto', uncensored: true },
+          { id: 'tool_editor_pose_refs', name: 'Pose Refs', desc: 'Copiar a pose de 1 a 4 fotos de referência', model: 'eros_image_pose_extract', pinned: false, icon: 'img_edit', section: 'Editor de Foto', uncensored: true },
           { id: 'tool_editor_body_swap', name: 'Body Swap', desc: 'Trocar a mulher da cena pela musa mantendo fundo e pose', model: 'eros_image_body_swap', pinned: false, icon: 'img_edit', section: 'Editor de Foto', uncensored: true },
           { id: 'tool_editor_outfit', name: 'Provador (Outfit Ref)', desc: 'Trocar a roupa da musa por uma foto de referência', model: 'eros_image_outfit_ref', pinned: false, icon: 'img_edit', section: 'Editor de Foto', uncensored: true },
           { id: 'tool_editor_inpaint', name: 'Inpaint de Roupa', desc: 'Trocar roupa por máscara', model: 'eros_image_inpaint', pinned: false, icon: 'img_edit', section: 'Editor de Foto', disabled: true, badge: 'Em breve' },
           { id: 'tool_editor_ref_pose', name: 'Ref Pose (Pinterest)', desc: 'Copiar pose de uma referência', model: 'eros_image_ref_pose', pinned: false, icon: 'img_edit', section: 'Editor de Foto', disabled: true, badge: 'Em breve' },
           { id: 'tool_upscale_4mp', name: 'Upscale 4 MP / 4K', desc: 'Refinar e upscalar com textura real', model: 'eros_image_upscale_4mp', pinned: false, icon: 'upscale', section: 'Upscale', uncensored: true },
-          { id: 'tool_upscale_seedvr2', name: 'SeedVR2 6K / 8K', desc: 'Upscale pesado via SeedVR2', model: '', pinned: false, icon: 'upscale', section: 'Upscale', disabled: true, badge: 'Em breve' },
+          { id: 'tool_upscale_seedvr2', name: 'Upscale 6K / 8K', desc: 'Upscale pesado via Eros-Image', model: '', pinned: false, icon: 'upscale', section: 'Upscale', disabled: true, badge: 'Em breve' },
           { id: 'tool_img_enhancer', name: 'GhostEnhancer (Lote ZIP)', desc: 'Upscale em massa', model: 'upscale_capivara_mass', pinned: false, icon: 'upscale', section: 'Upscale', disabled: true, badge: 'Em breve' },
           { id: 'tool_img_cinematic', name: 'Cinematic Shot', desc: 'Composições cinematográficas', model: 'cinematic_img', pinned: false, icon: 'cinematic', section: 'Outros' },
           { id: 'tool_img_variations', name: 'Variations', desc: 'Criar variações de uma imagem', model: 'eros_image_2k', pinned: false, icon: 'variations', section: 'Outros' },
@@ -10506,7 +10506,7 @@
         currentUpscaleQuality = Number(sel?.value) || 4;
         const note = document.getElementById('lblUpscaleNote');
         if (note) note.innerText = currentUpscaleQuality >= 8
-          ? '4K: upscale em 8.3 MP com Krea2. O LoRA da persona é opcional.'
+          ? '4K: upscale em 8.3 MP com Eros-Image. O LoRA da persona é opcional.'
           : '4 MP: upscale com textura real. O LoRA da persona é opcional.';
       }
       window.updateUpscaleQuality = updateUpscaleQuality;
@@ -10870,10 +10870,10 @@
 
         const allBoxes = [
           'boxErosImageControls',
-          'boxKlingImageControls',
-          'boxSeedreamControls',
+          'boxGhostMotionImageControls',
+          'boxGhostSwapControls',
           'boxChatGptControls',
-          'boxQwenControls',
+          'boxGhostViewControls',
           'boxMotionControls',
           'boxImageToVideoControls',
           'boxAudioControls',
@@ -10999,7 +10999,7 @@
           const upscaleBadge = document.getElementById('lblUpscaleBadge');
           const upscaleNote = document.getElementById('lblUpscaleNote');
           if (upscaleTitle) upscaleTitle.innerText = isErosUpscale ? 'Eros-Image Upscale 4 MP' : 'GhostEnhancer';
-          if (upscaleBadge) upscaleBadge.innerText = isErosUpscale ? 'Krea2 Turbo • 4 MP' : 'SAM 3 + SeedVR2';
+          if (upscaleBadge) upscaleBadge.innerText = isErosUpscale ? 'Eros-Image • 4 MP' : 'Upscale em Massa';
           if (upscaleNote) upscaleNote.innerText = isErosUpscale ? 'Upscale de uma foto com textura real. O LoRA da persona é opcional.' : 'O lote é processado de uma vez; o resultado volta no canvas e na grade.';
         } else if (liveControl === 'pose_extract') {
           if (boxErosFrame) boxErosFrame.style.display = 'none';
@@ -11034,10 +11034,10 @@
           const isImg2Vid = ['wan_3_prime', 'minimax_h3', 'minimax_h3_max', 'seedance_25', 'seedance_20', 'kling_4_video', 'kling_3_video', 'grok_15_video', 'ltx_25_video', 'flux_3_video', 'veo_31', 'veo_31_lite', 'auto_video'].includes(model);
           const isAudio = ['voice_clone_musa', 'music_generator', 'audio_gen_new', 'audio_isolation'].includes(model);
 
-          if (model === 'kling_image') document.getElementById('boxKlingImageControls')?.style.setProperty('display', 'flex');
-          else if (model === 'seedream_5' || liveControl === 'seedream') document.getElementById('boxSeedreamControls')?.style.setProperty('display', 'flex');
+          if (model === 'kling_image') document.getElementById('boxGhostMotionImageControls')?.style.setProperty('display', 'flex');
+          else if (model === 'seedream_5' || liveControl === 'seedream') document.getElementById('boxGhostSwapControls')?.style.setProperty('display', 'flex');
           else if (model === 'chatgpt_import') document.getElementById('boxChatGptControls')?.style.setProperty('display', 'flex');
-          else if (model === 'qwen_360') document.getElementById('boxQwenControls')?.style.setProperty('display', 'flex');
+          else if (model === 'qwen_360') document.getElementById('boxGhostViewControls')?.style.setProperty('display', 'flex');
           else if (isMotion || liveControl === 'motion') document.getElementById('boxMotionControls')?.style.setProperty('display', 'flex');
           else if (isImg2Vid || liveControl === 'video') document.getElementById('boxImageToVideoControls')?.style.setProperty('display', 'flex');
           else if (isAudio || liveControl === 'audio') document.getElementById('boxAudioControls')?.style.setProperty('display', 'flex');
@@ -11163,14 +11163,14 @@
       }
       window.handleHiggsFrame = handleHiggsFrame;
 
-      async function handleWanVideoUpload(files) {
+      async function handleGhostMotionVideoUpload(files) {
         const file = (files || [])[0];
         if (!file) return;
         showToast(`Vídeo viral carregado: ${file.name}`, 3000);
       }
-      window.handleWanVideoUpload = handleWanVideoUpload;
+      window.handleGhostMotionVideoUpload = handleGhostMotionVideoUpload;
 
-      async function handleWanFaceUpload(files) {
+      async function handleGhostMotionFaceUpload(files) {
         const file = (files || [])[0];
         if (!file) return;
         try {
@@ -11180,39 +11180,39 @@
           showToast('Erro ao comprimir imagem da face.', 4000);
         }
       }
-      window.handleWanFaceUpload = handleWanFaceUpload;
+      window.handleGhostMotionFaceUpload = handleGhostMotionFaceUpload;
 
-      async function handleSeedreamTargetUpload(files) {
+      async function handleGhostSwapTargetUpload(files) {
         const file = (files || [])[0];
         if (!file) return;
         try {
           const data = await ghostCompressImage(file, 768, 0.85);
-          currentSeedreamTarget = data;
-          showToast('Foto destino do Seedream carregada!', 2500);
+          currentGhostSwapTarget = data;
+          showToast('Foto destino do GhostSwap carregada!', 2500);
         } catch (e) {
           showToast('Erro no upload da foto destino.', 4000);
         }
       }
-      window.handleSeedreamTargetUpload = handleSeedreamTargetUpload;
+      window.handleGhostSwapTargetUpload = handleGhostSwapTargetUpload;
 
-      async function handleSeedreamFaceUpload(files) {
+      async function handleGhostSwapFaceUpload(files) {
         const file = (files || [])[0];
         if (!file) return;
         try {
           const data = await ghostCompressImage(file, 768, 0.85);
-          currentSeedreamFace = data;
+          currentGhostSwapFace = data;
           showToast('Rosto da Musa para swap carregado!', 2500);
         } catch (e) {
           showToast('Erro no upload do rosto da musa.', 4000);
         }
       }
-      window.handleSeedreamFaceUpload = handleSeedreamFaceUpload;
+      window.handleGhostSwapFaceUpload = handleGhostSwapFaceUpload;
 
-      function setSeedreamPrompt(text) {
-        const el = document.getElementById('txtSeedreamPrompt');
+      function setGhostSwapPrompt(text) {
+        const el = document.getElementById('txtGhostSwapPrompt');
         if (el) el.value = text;
       }
-      window.setSeedreamPrompt = setSeedreamPrompt;
+      window.setGhostSwapPrompt = setGhostSwapPrompt;
 
       async function handleMotionGuideUpload(files) {
         const file = (files || [])[0];
@@ -11293,8 +11293,8 @@
       }
       window.handleAudioSampleUpload = handleAudioSampleUpload;
 
-      function setQwenAngle(angle, btn) {
-        currentQwenAngle = angle;
+      function setGhostViewAngle(angle, btn) {
+        currentGhostViewAngle = angle;
         document.querySelectorAll('.btn-qwen-angle').forEach(b => {
           b.classList.remove('active');
           b.style.background = '#141720';
@@ -11308,7 +11308,7 @@
           btn.style.borderColor = 'var(--accent-lime)';
         }
       }
-      window.setQwenAngle = setQwenAngle;
+      window.setGhostViewAngle = setGhostViewAngle;
 
       async function processImportedGptImage(base64Data) {
         const overlay = document.getElementById('creatorLoadingOverlay');
@@ -11617,7 +11617,7 @@
           } else if (currentCreatorModel === 'eros_image_2k') {
             statusLbl.innerText = `Renderizando no motor Eros-Image™ 2K (${currentErosCheckpoint.toUpperCase()})...`;
           } else if (currentCreatorModel === 'seedream_5') {
-            statusLbl.innerText = 'Renderizando Face Swap no Seedream 5 Pro...';
+            statusLbl.innerText = 'Renderizando Face Swap no GhostSwap 5 Pro...';
           } else if (['kling_4_motion', 'kling_3_motion', 'kling_26_motion', 'omni_flash_21', 'openjutsu_workflow'].includes(currentCreatorModel)) {
             statusLbl.innerText = `Transferindo movimento com ${creatorModelMeta(currentCreatorModel).badge}...`;
           } else if (['wan_3_prime', 'minimax_h3', 'seedance_25', 'kling_4_video'].includes(currentCreatorModel)) {
@@ -11674,7 +11674,7 @@
             what_character_is: document.getElementById('txtMotionWhatCharacter')?.value || undefined,
             which_person: document.getElementById('txtMotionWhichPerson')?.value || undefined,
             seconds: document.getElementById('txtMotionSeconds')?.value !== '' ? Number(document.getElementById('txtMotionSeconds').value) : undefined,
-            seedream_prompt: document.getElementById('txtSeedreamEditPrompt')?.value || '',
+            seedream_prompt: document.getElementById('txtGhostSwapEditPrompt')?.value || '',
             motion_strength: document.getElementById('lblMotionStrength')?.innerText || '7.5',
             camera_movement: document.getElementById('selImg2VidCamera')?.value || 'pan',
             duration: isCreatorVideoModel(currentCreatorModel) ? String(currentCreatorVideoDuration) : '5',
@@ -15374,7 +15374,7 @@
             const isBlur = currentEngine === 'photo_blur' || isQuickBlurActive;
 
             if (isUpscale) {
-              document.getElementById('dockActionLabel').innerText = '✨ Upscaling 4K SeedVR2...';
+              document.getElementById('dockActionLabel').innerText = '✨ Upscaling 4K Eros-Image...';
             } else if (isBlur) {
               document.getElementById('dockActionLabel').innerText = '🔒 Aplicando Blur Stories...';
             } else {
@@ -15434,10 +15434,10 @@
                 try {
                   const b64 = dataUrl.split(',')[1];
                   const bin = atob(b64);
-                  const cleanBin = stripApp2Google(bin);
+                  const cleanBin = stripApp2Clean(bin);
                   dataUrl = 'data:image/jpeg;base64,' + btoa(cleanBin);
                 } catch (iccErr) {
-                  console.warn("stripApp2Google fallback:", iccErr);
+                  console.warn("stripApp2Clean fallback:", iccErr);
                 }
 
                 // Monta EXIF
