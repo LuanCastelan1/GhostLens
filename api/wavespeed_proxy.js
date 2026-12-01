@@ -498,12 +498,20 @@ module.exports = async (req, res) => {
       }
       const dbLora = String((persona && persona.lora_name) || '');
       const bodyLora = String(body.lora_musa || body.lora_name || '');
+      const workflowKey = String(body.workflow_key || body.model || '');
+      const loraOptional = workflowKey === 'eros_image_lora_pose';
       if (dbLora.includes('api-lora-')) {
         body.lora_musa = dbLora;
         body.lora_name = dbLora;
         body.lora_file = undefined;
       } else if (freeAccess && bodyLora.includes('api-lora-')) {
         // Admin/owner testando um arquivo da API diretamente.
+      } else if (loraOptional) {
+        // Editor de pose usa a foto base como referência: o LoRA é opcional.
+        // Nunca aceita um lora_name vindo do navegador sem persona calibrada.
+        body.lora_musa = '';
+        body.lora_name = '';
+        body.lora_file = undefined;
       } else {
         return res.status(400).json({
           error: 'lora_not_ready',

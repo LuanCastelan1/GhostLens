@@ -8869,6 +8869,9 @@
                       <option value="4" selected>4 poses</option>
                     </select>
                   </div>
+                  <div id="poseLoraNotice" style="font-size: 0.6rem; color: #94a3b8; line-height: 1.35; background: rgba(148,163,184,0.08); border: 1px solid rgba(148,163,184,0.12); border-radius: 6px; padding: 6px 8px;">
+                    <strong style="color: #fbbf24;">Sem LoRA.</strong> A semelhança vem da foto base. Potencialize seus resultados com o LoRA da persona (se tiver).
+                  </div>
                   <textarea id="txtMultiPrompt1" rows="2" placeholder="1. De frente para a câmera, mesma pose agachada, pernas juntas..." style="width: 100%; background: #12141c; border: 1px solid rgba(255,255,255,0.1); color: #fff; padding: 6px 8px; border-radius: 6px; font-size: 0.66rem; font-family: inherit; resize: vertical; outline: none;"></textarea>
                   <textarea id="txtMultiPrompt2" rows="2" placeholder="2. Ângulo de cima, câmera alta, mesma roupa e cenário..." style="width: 100%; background: #12141c; border: 1px solid rgba(255,255,255,0.1); color: #fff; padding: 6px 8px; border-radius: 6px; font-size: 0.66rem; font-family: inherit; resize: vertical; outline: none;"></textarea>
                   <textarea id="txtMultiPrompt3" rows="2" placeholder="3. Em pé, encostada na cama, mesmo quarto..." style="width: 100%; background: #12141c; border: 1px solid rgba(255,255,255,0.1); color: #fff; padding: 6px 8px; border-radius: 6px; font-size: 0.66rem; font-family: inherit; resize: vertical; outline: none;"></textarea>
@@ -10038,6 +10041,7 @@
 
       async function onCreatorMusaChange(profileId) {
         currentCreatorProfileId = profileId;
+        currentPersonaLoraName = '';
         const mini = document.getElementById('imgMusaAvatarMini');
         const dnaTxt = document.getElementById('txtCreatorDna');
         const dnaStatus = document.getElementById('lblMusaDnaStatus');
@@ -10105,6 +10109,7 @@
           if (badgeDefault) badgeDefault.style.display = 'inline-block';
         }
         refreshErosLoraAdminUI();
+        updatePoseLoraNotice();
       }
       window.onCreatorMusaChange = onCreatorMusaChange;
 
@@ -10361,6 +10366,20 @@
         updateLoraPoseCost();
       }
       window.setMultiPromptCount = setMultiPromptCount;
+
+      function updatePoseLoraNotice() {
+        const el = document.getElementById('poseLoraNotice');
+        if (!el) return;
+        const persona = getCreatorDataForProfile(currentCreatorProfileId) || {};
+        const loraName = String(currentPersonaLoraName || persona.lora_name || persona.lora_file || persona.lora_url || '');
+        const hasLora = loraName.includes('api-lora-');
+        if (hasLora) {
+          el.innerHTML = '<strong style="color: var(--accent-lime);">LoRA ativo.</strong> A identidade da persona será potencializada em todos os ângulos.';
+        } else {
+          el.innerHTML = '<strong style="color: #fbbf24;">Sem LoRA.</strong> A semelhança vem da foto base. Potencialize seus resultados com o LoRA da persona (se tiver).';
+        }
+      }
+      window.updatePoseLoraNotice = updatePoseLoraNotice;
 
       function isCreatorVideoModel(model) {
         if (!model) return false;
@@ -10858,7 +10877,7 @@
         const costLbl = document.getElementById('creatorCostLabel');
         if (costLbl) costLbl.innerText = meta.cost || '(c) 80 - 120';
         if (liveControl === 'pose_extract') updatePoseExtractCost();
-        if (model === 'eros_image_lora_pose') { setMultiPromptCount(currentMultiPromptCount); updateLoraPoseCost(); }
+        if (model === 'eros_image_lora_pose') { setMultiPromptCount(currentMultiPromptCount); updateLoraPoseCost(); updatePoseLoraNotice(); }
         updateCreatorDurationCost();
         const canvasBadge = document.getElementById('lblCanvasModelBadge');
         if (canvasBadge) canvasBadge.innerText = meta.badge || model;
