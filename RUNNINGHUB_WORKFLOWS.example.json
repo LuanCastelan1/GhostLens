@@ -1044,7 +1044,7 @@
     "description": "Edita a foto da musa com 1 a 4 poses diferentes por prompt, preservando roupa, fundo, rosto e derme.",
     "mode": "image",
     "control": "edit",
-    "workflowId": "",
+    "workflowId": "2127639071535534082",
     "workflowFile": "02_EDITOR_EROS_IMAGE/PRONTOS ANALIZADOS/02_EROS_IMAGE_LORA_POSE_RH_4X.json",
     "instanceType": "plus",
     "credits": 15,
@@ -1102,17 +1102,20 @@
       "prompt_2": {
         "nodeId": "42052",
         "fieldName": "prompt",
-        "source": "prompt_2"
+        "source": "prompt_2",
+        "minPhotos": 2
       },
       "prompt_3": {
         "nodeId": "43052",
         "fieldName": "prompt",
-        "source": "prompt_3"
+        "source": "prompt_3",
+        "minPhotos": 3
       },
       "prompt_4": {
         "nodeId": "44052",
         "fieldName": "prompt",
-        "source": "prompt_4"
+        "source": "prompt_4",
+        "minPhotos": 4
       },
       "seed": {
         "nodeId": "41053",
@@ -1157,10 +1160,10 @@
     "requiresReference": false,
     "cost_label": "15 créditos por pose",
     "workflowIdsByCount": {
-      "1": "",
-      "2": "",
-      "3": "",
-      "4": ""
+      "1": "2127627333359394817",
+      "2": "2127636438392266753",
+      "3": "2127637858159759362",
+      "4": "2127639071535534082"
     },
     "creditsPerPhoto": 15,
     "countVariants": true

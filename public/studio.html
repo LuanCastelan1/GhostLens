@@ -11419,7 +11419,7 @@
             studio_mode: currentStudioMode,
             eros_checkpoint: currentErosCheckpoint,
             prompt: fullPrompt,
-            prompts: currentCreatorModel === 'eros_image_lora_pose' ? fullPrompts : undefined,
+            prompts: currentCreatorModel === 'eros_image_lora_pose' ? fullPrompts.slice(0, currentMultiPromptCount) : undefined,
             aspect_ratio: currentCreatorAspectRatio,
             batch_size: undefined,
             num_photos: currentCreatorModel === 'eros_image_lora_pose' ? currentMultiPromptCount : undefined,
