@@ -11472,6 +11472,36 @@
         }
       }
 
+      function selectCreatorHistoryItem(index) {
+        const url = (currentCreatorHistory || [])[index];
+        if (!url) return;
+        currentCreatorMediaUrl = url;
+        const img = document.getElementById('imgCreatorMainPreview');
+        const video = document.getElementById('videoCreatorMainPreview');
+        if (/\.(mp4|webm|mov)(\?|$)/i.test(url)) {
+          if (img) img.style.display = 'none';
+          if (video) {
+            video.src = url;
+            video.style.display = 'block';
+            video.play().catch(() => {});
+          }
+        } else {
+          if (video) {
+            video.pause();
+            video.removeAttribute('src');
+            video.style.display = 'none';
+          }
+          if (img) {
+            img.src = url;
+            img.style.display = 'block';
+          }
+        }
+        document.querySelectorAll('#gridCreatorHistory > div').forEach((el, i) => {
+          el.style.borderColor = i === index ? 'var(--accent-lime)' : 'rgba(255,255,255,0.08)';
+        });
+      }
+      window.selectCreatorHistoryItem = selectCreatorHistoryItem;
+
       function selectCreatorHistoryThumb(el, url) {
         document.querySelectorAll('#gridCreatorHistory > div').forEach(d => { d.style.borderColor = 'rgba(255,255,255,0.08)'; });
         if (el) el.style.borderColor = 'var(--accent-lime)';
@@ -11671,7 +11701,7 @@
         if (/\.(mp4|webm|mov)(\?|$)/i.test(currentCreatorMediaUrl)) {
           const videoLink = document.createElement('a');
           videoLink.href = currentCreatorMediaUrl;
-          videoLink.download = `GhostCreator_${currentCreatorMusa}_${Date.now()}.mp4`;
+          videoLink.download = `IMG_${Math.floor(1000 + Math.random() * 9000)}.mp4`;
           document.body.appendChild(videoLink);
           videoLink.click();
           document.body.removeChild(videoLink);
@@ -11697,7 +11727,7 @@
             applyAntiHashMetaPDQ(ctx, origW, origH);
             const a = document.createElement('a');
             a.href = canvas.toDataURL('image/jpeg', 0.98);
-            a.download = `GhostCreator_${currentCreatorMusa}_${Date.now()}.jpg`;
+            a.download = `IMG_${Math.floor(1000 + Math.random() * 9000)}.JPG`;
             document.body.appendChild(a);
             a.click();
             document.body.removeChild(a);
@@ -11707,7 +11737,7 @@
         } else {
           const a = document.createElement('a');
           a.href = currentCreatorMediaUrl;
-          a.download = `GhostCreator_${currentCreatorMusa}_${Date.now()}.jpg`;
+          a.download = `IMG_${Math.floor(1000 + Math.random() * 9000)}.JPG`;
           document.body.appendChild(a);
           a.click();
           document.body.removeChild(a);
