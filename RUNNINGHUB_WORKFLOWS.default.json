@@ -1513,7 +1513,7 @@
     "mode": "image",
     "control": "outfit_ref",
     "workflowId": "2127834048734261250",
-    "workflowFile": "02_EDITOR_EROS_IMAGE/PRONTOS ANALISADOS/04_EROS_OUTFIT REFERENCIA.json",
+    "workflowFile": "02_EDITOR_EROS_IMAGE/PRONTOS ANALISADOS/04_EROS_OUTFIT REFERENCIA_RH.json",
     "instanceType": "plus",
     "credits": 25,
     "defaultSpeedMode": "ghostlite",
@@ -1564,6 +1564,13 @@
         "fieldName": "image",
         "assetKey": "outfit_image",
         "assetValue": "fileName"
+      },
+      "lora_musa": {
+        "nodeId": "101",
+        "fieldName": "file_name",
+        "weightField": "strength_model",
+        "source": "persona_lora",
+        "defaultWeight": 1.5
       },
       "seed": {
         "nodeId": "41053",

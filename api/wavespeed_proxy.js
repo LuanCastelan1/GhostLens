@@ -499,20 +499,34 @@ module.exports = async (req, res) => {
       const dbLora = String((persona && persona.lora_name) || '');
       const bodyLora = String(body.lora_musa || body.lora_name || '');
       const workflowKey = String(body.workflow_key || body.model || '');
-      // O Provador por Referência usa o LoRA fixo de transferência de roupa
-      // (Krea2-Edit-Outfit-Transfer) e a foto da musa como identidade.
-      // Não precisa do LoRA treinado da persona e não aceita LoRA do navegador.
-      const loraOptional = workflowKey === 'eros_image_outfit_ref';
-      if (dbLora.includes('api-lora-')) {
+      // O Provador por Referência tem dois modos:
+      // - "Sem LoRA": identidade vem da foto da musa; ignora qualquer LoRA do navegador.
+      // - "Com LoRA": exige o LoRA de API calibrado da persona.
+      const isOutfitRef = workflowKey === 'eros_image_outfit_ref';
+      const outfitUseLora = body.use_lora === true || body.use_lora === 'true';
+      if (isOutfitRef) {
+        if (!outfitUseLora) {
+          body.lora_musa = '';
+          body.lora_name = '';
+          body.lora_file = undefined;
+        } else if (dbLora.includes('api-lora-')) {
+          body.lora_musa = dbLora;
+          body.lora_name = dbLora;
+          body.lora_file = undefined;
+        } else if (freeAccess && bodyLora.includes('api-lora-')) {
+          // Admin/owner testando um arquivo da API diretamente.
+        } else {
+          return res.status(400).json({
+            error: 'lora_not_ready',
+            message: 'Esta persona não tem LoRA calibrado. Desmarque "Usar LoRA" ou calibre a persona antes de gerar.'
+          });
+        }
+      } else if (dbLora.includes('api-lora-')) {
         body.lora_musa = dbLora;
         body.lora_name = dbLora;
         body.lora_file = undefined;
       } else if (freeAccess && bodyLora.includes('api-lora-')) {
         // Admin/owner testando um arquivo da API diretamente.
-      } else if (loraOptional) {
-        body.lora_musa = '';
-        body.lora_name = '';
-        body.lora_file = undefined;
       } else {
         return res.status(400).json({
           error: 'lora_not_ready',
