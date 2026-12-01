@@ -9266,6 +9266,16 @@
         return (window.GHOST_CREATOR_MODEL_MAP || {})[id] || null;
       }
 
+      function uncensoredBadge() {
+        return '<span style="font-size: 0.5rem; background: rgba(190,242,100,0.15); color: var(--accent-lime); border: 1px solid rgba(190,242,100,0.3); padding: 1px 5px; border-radius: 3px; font-weight: 900; letter-spacing: 0.02em;">UNCENSORED</span>';
+      }
+
+      function isUncensoredModel(id, control) {
+        const ids = new Set(['eros_image_krea2', 'eros_image_krea2_1k', 'eros_image_krea2_film', 'eros_image_krea2_rh', 'eros_image_krea2_1k_rh', 'eros_image_lora_pose', 'eros_image_pose_extract', 'eros_image_body_swap', 'eros_image_outfit_ref', 'eros_image_upscale_4mp']);
+        if (ids.has(String(id || ''))) return true;
+        return ['eros', 'edit', 'pose_extract', 'body_swap', 'outfit_ref', 'upscale'].includes(String(control || ''));
+      }
+
       function creatorPickerModel(m) {
         const rawProvider = m.provider || 'GhostLens';
         const provider = String(rawProvider).toLowerCase() === 'runninghub' ? 'Eros Studio' : rawProvider;
@@ -9281,7 +9291,8 @@
           credits: Number(m.credits) || 0,
           providerKey: rawProvider,
           mode: m.mode || 'image',
-          control: m.control || ''
+          control: m.control || '',
+          uncensored: isUncensoredModel(m.id, m.control)
         };
       }
 
@@ -9669,17 +9680,17 @@
       /* CATÁLOGO DE SUB-FERRAMENTAS MAGNIFIC STYLE (SCREENSHOTS 1, 2, 3) */
       const CREATOR_SUBTOOLS_CATALOG = {
         image: [
-          { id: 'tool_img_gen', name: 'Gerador de Imagens', desc: 'Gerar imagens a partir de texto', model: 'eros_image_krea2', pinned: true, icon: 'img_gen', section: 'Gerador de Imagens' },
+          { id: 'tool_img_gen', name: 'Gerador de Imagens', desc: 'Gerar imagens a partir de texto', model: 'eros_image_krea2', pinned: true, icon: 'img_gen', section: 'Gerador de Imagens', uncensored: true },
           { id: 'tool_img_composer', name: 'GhostComposer', desc: 'Inserir a musa em um cenário real', model: 'image_edit_ph3', pinned: false, icon: 'img_edit', section: 'Gerador de Imagens' },
           { id: 'tool_ghost_director', name: 'GhostDirector (Carrossel)', desc: 'Gerar 4 poses coerentes da mesma cena com IA', model: 'eros_image_krea2', isNew: true, pinned: true, icon: 'cinematic', section: 'Gerador de Imagens' },
           { id: 'tool_ghost_pose', name: 'GhostPose (Copiador)', desc: 'Copiar pose/cena do Pinterest mantendo a musa', model: 'faceswap_duhot', pinned: false, icon: 'img_edit', section: 'Editor de Foto', disabled: true, badge: 'Em breve' },
-          { id: 'tool_editor_pose', name: 'Pose Editor (1-4)', desc: 'Editar a musa com 1 a 4 prompts de pose', model: 'eros_image_lora_pose', pinned: false, icon: 'img_edit', section: 'Editor de Foto' },
-          { id: 'tool_editor_pose_refs', name: 'Pose Refs (QwenVL)', desc: 'Copiar a pose de 1 a 4 fotos de referência', model: 'eros_image_pose_extract', pinned: false, icon: 'img_edit', section: 'Editor de Foto' },
-          { id: 'tool_editor_body_swap', name: 'Body Swap', desc: 'Trocar a mulher da cena pela musa mantendo fundo e pose', model: 'eros_image_body_swap', pinned: false, icon: 'img_edit', section: 'Editor de Foto' },
-          { id: 'tool_editor_outfit', name: 'Provador (Outfit Ref)', desc: 'Trocar a roupa da musa por uma foto de referência', model: 'eros_image_outfit_ref', pinned: false, icon: 'img_edit', section: 'Editor de Foto' },
+          { id: 'tool_editor_pose', name: 'Pose Editor (1-4)', desc: 'Editar a musa com 1 a 4 prompts de pose', model: 'eros_image_lora_pose', pinned: false, icon: 'img_edit', section: 'Editor de Foto', uncensored: true },
+          { id: 'tool_editor_pose_refs', name: 'Pose Refs (QwenVL)', desc: 'Copiar a pose de 1 a 4 fotos de referência', model: 'eros_image_pose_extract', pinned: false, icon: 'img_edit', section: 'Editor de Foto', uncensored: true },
+          { id: 'tool_editor_body_swap', name: 'Body Swap', desc: 'Trocar a mulher da cena pela musa mantendo fundo e pose', model: 'eros_image_body_swap', pinned: false, icon: 'img_edit', section: 'Editor de Foto', uncensored: true },
+          { id: 'tool_editor_outfit', name: 'Provador (Outfit Ref)', desc: 'Trocar a roupa da musa por uma foto de referência', model: 'eros_image_outfit_ref', pinned: false, icon: 'img_edit', section: 'Editor de Foto', uncensored: true },
           { id: 'tool_editor_inpaint', name: 'Inpaint de Roupa', desc: 'Trocar roupa por máscara', model: 'eros_image_inpaint', pinned: false, icon: 'img_edit', section: 'Editor de Foto', disabled: true, badge: 'Em breve' },
           { id: 'tool_editor_ref_pose', name: 'Ref Pose (Pinterest)', desc: 'Copiar pose de uma referência', model: 'eros_image_ref_pose', pinned: false, icon: 'img_edit', section: 'Editor de Foto', disabled: true, badge: 'Em breve' },
-          { id: 'tool_upscale_4mp', name: 'Upscale 4 MP / 4K', desc: 'Refinar e upscalar com textura real', model: 'eros_image_upscale_4mp', pinned: false, icon: 'upscale', section: 'Upscale' },
+          { id: 'tool_upscale_4mp', name: 'Upscale 4 MP / 4K', desc: 'Refinar e upscalar com textura real', model: 'eros_image_upscale_4mp', pinned: false, icon: 'upscale', section: 'Upscale', uncensored: true },
           { id: 'tool_upscale_seedvr2', name: 'SeedVR2 6K / 8K', desc: 'Upscale pesado via SeedVR2', model: '', pinned: false, icon: 'upscale', section: 'Upscale', disabled: true, badge: 'Em breve' },
           { id: 'tool_img_enhancer', name: 'GhostEnhancer (Lote ZIP)', desc: 'Upscale em massa', model: 'upscale_capivara_mass', pinned: false, icon: 'upscale', section: 'Upscale', disabled: true, badge: 'Em breve' },
           { id: 'tool_img_cinematic', name: 'Cinematic Shot', desc: 'Composições cinematográficas', model: 'cinematic_img', pinned: false, icon: 'cinematic', section: 'Outros' },
@@ -9832,7 +9843,7 @@
                 </div>
                 <div>
                   <div style="font-size: 0.85rem; font-weight: 800; color: #fff; line-height: 1.2; display: flex; align-items: center; gap: 6px;">
-                    <span>${ghostEsc(t.name)}</span>
+                    ${t.uncensored ? uncensoredBadge() : ''}<span>${ghostEsc(t.name)}</span>
                     ${t.isNew ? '<span style="font-size: 0.58rem; background: #e11d48; color: #fff; padding: 1px 6px; border-radius: 4px; font-weight: 800;">New</span>' : ''}
                     ${t.isExperimental ? '<span style="font-size: 0.58rem; background: #be185d; color: #fff; padding: 1px 6px; border-radius: 4px; font-weight: 800;">Experimental</span>' : ''}
                     ${t.badge ? `<span style="font-size: 0.54rem; background: rgba(148,163,184,0.15); color: #cbd5e1; padding: 1px 6px; border-radius: 4px; font-weight: 800;">${ghostEsc(t.badge)}</span>` : ''}
@@ -9902,7 +9913,7 @@
               </div>
               <div style="min-width: 0;">
                 <div style="font-size: 0.74rem; font-weight: 800; color: #fff; line-height: 1.1; display: flex; align-items: center; gap: 4px;">
-                  <span>${ghostEsc(m.name)}</span>
+                  ${m.uncensored ? uncensoredBadge() : ''}<span>${ghostEsc(m.name)}</span>
                   ${m.isNew ? '<span style="font-size: 0.5rem; background: #e11d48; color: #fff; padding: 1px 4px; border-radius: 3px; font-weight: 800;">New</span>' : ''}
                   ${m.isDiscount ? `<span style="font-size: 0.5rem; background: rgba(225,29,72,0.15); color: #f43f5e; border: 1px solid rgba(225,29,72,0.3); padding: 1px 4px; border-radius: 3px; font-weight: 800;">${m.isDiscount}</span>` : ''}
                 </div>
@@ -9926,7 +9937,7 @@
             recentList.innerHTML = recents.map(m => `
               <div onclick="selectModelFromPicker('${m.id}')" style="display: flex; align-items: center; justify-content: space-between; padding: 7px 10px; border-radius: 8px; cursor: pointer; background: #131620; border: 1px solid rgba(255,255,255,0.06); transition: 0.15s;" onmouseover="this.style.background='#1a1e2b';" onmouseout="this.style.background='#131620';">
                 <div style="display: flex; align-items: center; gap: 8px;">
-                  <span style="font-size: 0.74rem; font-weight: 800; color: #fff;">${ghostEsc(m.name)}</span>
+                  ${m.uncensored ? uncensoredBadge() : ''}<span style="font-size: 0.74rem; font-weight: 800; color: #fff;">${ghostEsc(m.name)}</span>
                   <div style="display: flex; gap: 4px;">
                     ${m.tags.map(t => `<span style="font-size: 0.54rem; color: #94a3b8; background: rgba(255,255,255,0.04); padding: 1px 4px; border-radius: 3px;">${ghostEsc(t)}</span>`).join('')}
                   </div>
@@ -9953,7 +9964,7 @@
               <div class="provider-models-drawer" style="display: flex; flex-direction: column; gap: 4px; padding: 6px;">
                 ${matching.map(m => `
                   <div onclick="selectModelFromPicker('${m.id}')" style="display: flex; align-items: center; justify-content: space-between; padding: 6px 10px; border-radius: 6px; cursor: pointer; background: #141722; transition: 0.15s;" onmouseover="this.style.background='#1d2130';" onmouseout="this.style.background='#141722';">
-                    <span style="font-size: 0.68rem; font-weight: 700; color: #fff;">${ghostEsc(m.name)}</span>
+                    ${m.uncensored ? uncensoredBadge() : ''}<span style="font-size: 0.68rem; font-weight: 700; color: #fff;">${ghostEsc(m.name)}</span>
                     <span style="font-size: 0.62rem; color: var(--accent-lime); font-weight: 700;">${ghostEsc(m.cost)}</span>
                   </div>
                 `).join('')}

@@ -230,6 +230,65 @@ async function refundCreatorCredits(user, amount, description) {
   }
 }
 
+// Log de uso/custo por geração. Falha em silêncio se a tabela ainda não existe.
+async function logGhostGenerationStart({ user, body, result, credits, freeAccess }) {
+  if (!SUPABASE_SERVICE_ROLE_KEY) return;
+  const payload = (result && result.payload) || {};
+  const accepted = Boolean(result && result.status === 200 && payload.task_id);
+  const doc = {
+    user_id: user && user.id ? user.id : null,
+    user_email: user && user.email ? String(user.email).toLowerCase() : null,
+    persona_id: body.persona_id ? String(body.persona_id).slice(0, 120) : null,
+    persona_name: body.persona_name ? String(body.persona_name).slice(0, 120) : null,
+    workflow_key: String(body.workflow_key || body.model || 'unknown').slice(0, 120),
+    provider: 'eros',
+    task_id: payload.task_id ? String(payload.task_id) : null,
+    status: accepted ? 'processing' : 'rejected',
+    credits_charged: accepted ? (freeAccess ? 0 : Number(credits) || 0) : 0,
+    instance_type: payload.instance_type || null,
+    speed_mode: payload.speed_mode || body.speed_mode || null,
+    error_message: accepted ? null : (payload.message || payload.error || null),
+    metadata: {
+      aspect_ratio: body.aspect_ratio || null,
+      num_photos: body.num_photos || null,
+      megapixels: body.megapixels || null,
+      use_lora: body.use_lora === true || body.use_lora === 'true',
+      duration_seconds: body.duration_seconds || null,
+      free_access: Boolean(freeAccess)
+    }
+  };
+  try {
+    await supabaseRest('ghost_generations', {
+      method: 'POST',
+      body: JSON.stringify(doc)
+    });
+  } catch (err) {
+    console.warn('[usage] start log:', err.message);
+  }
+}
+
+async function logGhostGenerationFinish(taskId, payload) {
+  if (!SUPABASE_SERVICE_ROLE_KEY || !taskId || !payload) return;
+  if (payload.status !== 'success' && payload.status !== 'failed') return;
+  const patch = {
+    status: payload.status,
+    provider_coins: payload.consume_coins !== undefined ? payload.consume_coins : null,
+    provider_cost_usd: payload.consume_money !== undefined ? payload.consume_money : null,
+    charged_point: payload.charged_point !== undefined ? payload.charged_point : null,
+    task_cost_time: payload.task_cost_time !== undefined ? payload.task_cost_time : null,
+    error_message: payload.status === 'failed' ? (payload.message || payload.error || null) : null,
+    completed_at: new Date().toISOString()
+  };
+  try {
+    await supabaseRest(`ghost_generations?task_id=eq.${encodeURIComponent(String(taskId))}`, {
+      method: 'PATCH',
+      body: JSON.stringify(patch)
+    });
+  } catch (err) {
+    console.warn('[usage] finish log:', err.message);
+  }
+}
+
 async function wavespeed(path, options = {}) {
   const res = await fetch(`${WAVESPEED_API}/${path}`, {
     ...options,
@@ -568,11 +627,19 @@ module.exports = async (req, res) => {
           result.payload.credits_charged = freeAccess ? 0 : credits;
           result.payload.new_balance = debit.new_balance;
         }
+        await logGhostGenerationStart({ user, body, result, credits, freeAccess });
         return res.status(result.status).json(result.payload);
       } catch (genErr) {
         if (debit.amount > 0) {
           await refundCreatorCredits(user, debit.amount, `Estorno GhostCreator (${credits} créditos)`);
         }
+        await logGhostGenerationStart({
+          user,
+          body,
+          result: { status: 500, payload: { error: 'exception', message: genErr.message } },
+          credits,
+          freeAccess
+        });
         throw genErr;
       }
     }
@@ -589,6 +656,9 @@ module.exports = async (req, res) => {
 
     if (action === 'creator_status') {
       const result = await queryCreatorTask(body.task_id);
+      if (result.status === 200 && result.payload) {
+        await logGhostGenerationFinish(body.task_id, result.payload);
+      }
       return res.status(result.status).json(result.payload);
     }
 
