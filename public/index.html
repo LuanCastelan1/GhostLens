@@ -2794,7 +2794,7 @@
   <div id="ghostAdminModal"
     style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.88); z-index: 10001; justify-content: center; align-items: center; backdrop-filter: blur(12px);">
     <div
-      style="background: #11131a; border: 1.5px solid rgba(234, 179, 8, 0.5); border-radius: 24px; padding: 30px; max-width: 580px; width: 94%; max-height: 90vh; overflow-y: auto; box-shadow: 0 25px 90px rgba(0,0,0,0.95); position: relative;">
+      style="background: #11131a; border: 1.5px solid rgba(234, 179, 8, 0.5); border-radius: 24px; padding: 30px; max-width: 780px; width: 94%; max-height: 90vh; overflow-y: auto; box-shadow: 0 25px 90px rgba(0,0,0,0.95); position: relative;">
 
       <!-- Botão Fechar -->
       <button onclick="closeGhostAdminModal()"
@@ -2832,6 +2832,10 @@
         <button type="button" class="admin-tab-btn" id="tabAdminBtnTokens" onclick="switchAdminTab('tokens')"
           style="background: rgba(255,255,255,0.04); border: 1px solid var(--border-subtle); color: #94a3b8; font-weight: 700; font-size: 0.78rem; padding: 7px 14px; border-radius: 10px; cursor: pointer; display: flex; align-items: center; gap: 6px;">
           <span>🔐</span> Gerador de Tokens Blindados
+        </button>
+        <button type="button" class="admin-tab-btn" id="tabAdminBtnLoras" onclick="switchAdminTab('loras')"
+          style="background: rgba(255,255,255,0.04); border: 1px solid var(--border-subtle); color: #94a3b8; font-weight: 700; font-size: 0.78rem; padding: 7px 14px; border-radius: 10px; cursor: pointer; display: flex; align-items: center; gap: 6px;">
+          <span>🎭</span> Personas & LoRAs
         </button>
       </div>
 
@@ -3124,6 +3128,32 @@
             </table>
           </div>
         </div>
+      </div>
+
+      <!-- ABA 5: PERSONAS & LORAS -->
+      <div id="adminTabLoras" style="display: none;">
+        <div style="background: rgba(234,179,8,0.06); border: 1px solid rgba(234,179,8,0.25); border-radius: 14px; padding: 16px; margin-bottom: 16px;">
+          <h4 style="font-size: 0.95rem; font-weight: 800; color: #fde047; margin: 0 0 6px 0;">🎭 Personas & LoRAs dos Clientes</h4>
+          <p style="font-size: 0.72rem; color: #94a3b8; line-height: 1.5; margin: 0;">Busque o cliente pelo e-mail, selecione a persona e envie o .safetensors para o RunningHub. O LoRA fica ligado ao cliente certo e é aplicado automaticamente na geração.</p>
+        </div>
+                <div id="boxErosLoraAdmin" style="display: flex; flex-direction: column; gap: 8px; background: #0b0d13; border: 1px solid rgba(234,179,8,0.25); border-radius: 14px; padding: 16px;">
+                  <div style="font-size: 0.58rem; font-weight: 800; color: #64748b; text-transform: uppercase; letter-spacing: 0.4px;">LoRA da Musa (Admin)</div>
+                  <div style="display: flex; gap: 6px;">
+                    <input type="email" id="txtLoraClientEmail" placeholder="E-mail do cliente (vazio = sua conta)" style="flex: 1; background: #12141c; border: 1px solid rgba(255,255,255,0.1); color: #fff; padding: 6px 8px; border-radius: 6px; font-size: 0.64rem; outline: none;">
+                    <button type="button" onclick="loadAdminPersonas()" style="background: #1e2230; border: 1px solid rgba(255,255,255,0.2); color: #fff; font-size: 0.6rem; font-weight: 800; padding: 6px 10px; border-radius: 6px; cursor: pointer;">Buscar</button>
+                  </div>
+                  <select id="selAdminPersona" onchange="fillAdminPersonaLora()" style="width: 100%; background: #12141c; border: 1px solid rgba(255,255,255,0.1); color: #fff; padding: 6px 8px; border-radius: 6px; font-size: 0.64rem; outline: none;">
+                    <option value="">Busque o e-mail do cliente para listar as personas</option>
+                  </select>
+                  <input type="text" id="txtErosLoraName" placeholder="Cole o nome api-lora-... ou use o upload acima" style="width: 100%; background: #12141c; border: 1px solid rgba(255,255,255,0.1); color: #fff; padding: 6px 8px; border-radius: 6px; font-size: 0.64rem; outline: none;">
+                  <input type="file" id="fileErosLoraUpload" accept=".safetensors" style="display: none;" onchange="uploadErosLoraFile(this.files)">
+                  <button type="button" onclick="document.getElementById('fileErosLoraUpload')?.click()" style="background: #12141c; border: 1px dashed rgba(190,242,100,0.35); color: var(--accent-lime); font-size: 0.6rem; font-weight: 800; padding: 6px 10px; border-radius: 6px; cursor: pointer;">Enviar .safetensors para o RunningHub</button>
+                  <div style="display: flex; align-items: center; gap: 6px;">
+                    <button type="button" onclick="saveErosLoraName()" style="background: #1e2230; border: 1px solid var(--accent-lime); color: #fff; font-size: 0.6rem; font-weight: 800; padding: 6px 10px; border-radius: 6px; cursor: pointer;">Salvar LoRA na persona</button>
+                    <span id="lblErosLoraStatus" style="font-size: 0.56rem; color: #64748b;"></span>
+                  </div>
+                  <div style="font-size: 0.54rem; color: #475569;">Use o upload acima. O RHLoraLoader só aceita LoRAs enviados pela API; nomes antigos da plataforma não funcionam.</div>
+                </div>
       </div>
 
       <!-- ABA 5: GERADOR DE TOKENS CRIPTOGRÁFICOS ANTI-CÓPIA / ANTI-REA -->
@@ -6957,6 +6987,13 @@
       localProfs.unshift(newProf);
       localStorage.setItem(storageKey, JSON.stringify(localProfs));
       saveCreatorDataForProfile(newProf.id, creatorData);
+      window.GHOST_PERSONAS = window.GHOST_PERSONAS || [];
+      if (!window.GHOST_PERSONAS.some((p) => p.id === newProf.id)) {
+        window.GHOST_PERSONAS.unshift({ id: newProf.id, name: musaNome, has_lora: false, lora_status: 'none' });
+      }
+      currentCreatorProfileId = newProf.id;
+      refreshCreatorPersonaOptions();
+      onCreatorMusaChange(newProf.id);
       pendingPersonaRefs = [];
 
       // 3. Se autenticado em nuvem, sincroniza com Supabase
@@ -8717,24 +8754,7 @@
                   <input type="range" id="rngLoraBaseWeight" min="0" max="1.5" step="0.05" value="0.3" oninput="document.getElementById('lblLoraBaseWeightVal').innerText = parseFloat(this.value).toFixed(2)" style="width: 100%; accent-color: var(--accent-lime); cursor: pointer;">
                 </div>
 
-                <div id="boxErosLoraAdmin" style="display: none; flex-direction: column; gap: 6px; border-top: 1px solid rgba(255,255,255,0.06); padding-top: 8px;">
-                  <div style="font-size: 0.58rem; font-weight: 800; color: #64748b; text-transform: uppercase; letter-spacing: 0.4px;">LoRA da Musa (Admin)</div>
-                  <div style="display: flex; gap: 6px;">
-                    <input type="email" id="txtLoraClientEmail" placeholder="E-mail do cliente (vazio = sua conta)" style="flex: 1; background: #12141c; border: 1px solid rgba(255,255,255,0.1); color: #fff; padding: 6px 8px; border-radius: 6px; font-size: 0.64rem; outline: none;">
-                    <button type="button" onclick="loadAdminPersonas()" style="background: #1e2230; border: 1px solid rgba(255,255,255,0.2); color: #fff; font-size: 0.6rem; font-weight: 800; padding: 6px 10px; border-radius: 6px; cursor: pointer;">Buscar</button>
-                  </div>
-                  <select id="selAdminPersona" onchange="fillAdminPersonaLora()" style="width: 100%; background: #12141c; border: 1px solid rgba(255,255,255,0.1); color: #fff; padding: 6px 8px; border-radius: 6px; font-size: 0.64rem; outline: none;">
-                    <option value="">Busque o e-mail do cliente para listar as personas</option>
-                  </select>
-                  <input type="text" id="txtErosLoraName" placeholder="Cole o nome api-lora-... ou use o upload acima" style="width: 100%; background: #12141c; border: 1px solid rgba(255,255,255,0.1); color: #fff; padding: 6px 8px; border-radius: 6px; font-size: 0.64rem; outline: none;">
-                  <input type="file" id="fileErosLoraUpload" accept=".safetensors" style="display: none;" onchange="uploadErosLoraFile(this.files)">
-                  <button type="button" onclick="document.getElementById('fileErosLoraUpload')?.click()" style="background: #12141c; border: 1px dashed rgba(190,242,100,0.35); color: var(--accent-lime); font-size: 0.6rem; font-weight: 800; padding: 6px 10px; border-radius: 6px; cursor: pointer;">Enviar .safetensors para o RunningHub</button>
-                  <div style="display: flex; align-items: center; gap: 6px;">
-                    <button type="button" onclick="saveErosLoraName()" style="background: #1e2230; border: 1px solid var(--accent-lime); color: #fff; font-size: 0.6rem; font-weight: 800; padding: 6px 10px; border-radius: 6px; cursor: pointer;">Salvar LoRA na persona</button>
-                    <span id="lblErosLoraStatus" style="font-size: 0.56rem; color: #64748b;"></span>
-                  </div>
-                  <div style="font-size: 0.54rem; color: #475569;">Use o upload acima. O RHLoraLoader só aceita LoRAs enviados pela API; nomes antigos da plataforma não funcionam.</div>
-                </div>
+
               </div>
 
               <!-- CONTROLES DO GHOSTCOMPOSER (P-H3) -->
@@ -9195,7 +9215,62 @@
       }
       window.loadCreatorUsage = loadCreatorUsage;
 
+      async function loadServerCreatorPersonas() {
+        try {
+          const token = await getSupabaseAccessToken();
+          if (!token) return;
+          const res = await fetch('https://www.ghostlens.cloud/api/wavespeed_proxy', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+            body: JSON.stringify({ action: 'personas_list' })
+          });
+          if (!res.ok) return;
+          const data = await res.json().catch(() => ({}));
+          const server = (Array.isArray(data.personas) ? data.personas : []).map((p) => ({
+            id: p.client_key,
+            name: p.name || p.client_key,
+            has_lora: Boolean(p.has_lora),
+            lora_status: p.lora_status || 'none',
+            avatar_url: p.avatar_url || ''
+          }));
+          const local = Array.isArray(window.GHOST_PERSONAS) ? window.GHOST_PERSONAS : [];
+          const merged = server.slice();
+          local.forEach((p) => {
+            if (!merged.some((x) => x.id === p.id)) merged.push(p);
+          });
+          window.GHOST_PERSONAS = merged;
+          if (!merged.some((p) => p.id === currentCreatorProfileId) && merged[0]) {
+            currentCreatorProfileId = merged[0].id;
+          }
+          refreshCreatorPersonaOptions();
+        } catch (err) {
+          console.warn('Personas do servidor indisponíveis:', err.message);
+        }
+      }
+      window.loadServerCreatorPersonas = loadServerCreatorPersonas;
+
+      function refreshCreatorPersonaOptions() {
+        const sel = document.getElementById('selCreatorMusa');
+        if (!sel) return;
+        const personas = Array.isArray(window.GHOST_PERSONAS) ? window.GHOST_PERSONAS : [];
+        sel.innerHTML = '';
+        personas.forEach((p) => {
+          const opt = document.createElement('option');
+          opt.value = p.id;
+          opt.innerText = p.name || p.id;
+          sel.appendChild(opt);
+        });
+        if (!personas.length) return;
+        if (!personas.some((p) => p.id === currentCreatorProfileId)) currentCreatorProfileId = personas[0].id;
+        sel.value = currentCreatorProfileId;
+        const p = personas.find((x) => x.id === currentCreatorProfileId);
+        const mini = document.getElementById('imgMusaAvatarMini');
+        if (mini && p && p.avatar_url) mini.src = p.avatar_url;
+      }
+      window.refreshCreatorPersonaOptions = refreshCreatorPersonaOptions;
+
       async function hydrateCreatorStudio() {
+        await loadServerCreatorPersonas();
         const liveModels = await loadCreatorCatalog();
         loadCreatorUsage();
         const selMusa = document.getElementById('selCreatorMusa');
@@ -14118,14 +14193,17 @@
         if (usersTab) usersTab.style.display = tabName === 'users' ? 'block' : 'none';
         const tokensTab = document.getElementById('adminTabTokens');
         if (tokensTab) tokensTab.style.display = tabName === 'tokens' ? 'block' : 'none';
+        const lorasTab = document.getElementById('adminTabLoras');
+        if (lorasTab) lorasTab.style.display = tabName === 'loras' ? 'block' : 'none';
 
         const btnWavespeed = document.getElementById('tabAdminBtnWavespeed');
         const btnBanner = document.getElementById('tabAdminBtnBanner');
         const btnPricing = document.getElementById('tabAdminBtnPricing');
         const btnUsers = document.getElementById('tabAdminBtnUsers');
         const btnTokens = document.getElementById('tabAdminBtnTokens');
+        const btnLoras = document.getElementById('tabAdminBtnLoras');
 
-        [btnWavespeed, btnBanner, btnPricing, btnUsers, btnTokens].forEach(b => {
+        [btnWavespeed, btnBanner, btnPricing, btnUsers, btnTokens, btnLoras].forEach(b => {
           if (b) {
             b.classList.remove('active');
             b.style.background = 'rgba(255,255,255,0.04)';
@@ -14136,6 +14214,7 @@
         const activeBtn = tabName === 'wavespeed' ? btnWavespeed :
                           tabName === 'banner' ? btnBanner :
                           tabName === 'pricing' ? btnPricing :
+                          tabName === 'loras' ? btnLoras :
                           tabName === 'tokens' ? btnTokens : btnUsers;
         if (activeBtn) {
           activeBtn.classList.add('active');
@@ -14147,6 +14226,8 @@
           renderAdminVipUsersTable();
         } else if (tabName === 'tokens') {
           loadAdminIssuedLicenses();
+        } else if (tabName === 'loras') {
+          loadAdminPersonas();
         }
       }
 
