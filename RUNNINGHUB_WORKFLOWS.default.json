@@ -1402,6 +1402,111 @@
     "dimensionPreset": "2k",
     "promptSuffix": "preserve the same skin texture, derme, micro-pores, body proportions and identity; photorealistic raw photo"
   },
+  "eros_image_body_swap": {
+    "name": "Eros-Image Body Swap",
+    "description": "Mantém o fundo, a pose e a roupa da mulher da cena e troca a identidade pela musa.",
+    "mode": "image",
+    "control": "body_swap",
+    "workflowId": "2127825221192347650",
+    "workflowFile": "02_EDITOR_EROS_IMAGE/PRONTOS ANALISADOS/05 EROS_BODY SWAP OFICCIAL_RH.json",
+    "instanceType": "plus",
+    "credits": 30,
+    "defaultSpeedMode": "ghostlite",
+    "speedModes": [
+      "ghostflash",
+      "ghostlite"
+    ],
+    "speedModeCredits": {
+      "ghostflash": 30,
+      "ghostlite": 18
+    },
+    "speedInstanceTypes": {
+      "ghostflash": "plus",
+      "ghostlite": "default"
+    },
+    "tags": [
+      "Eros-Image",
+      "Body Swap",
+      "Character Swap",
+      "Fundo Preservado"
+    ],
+    "badge": "Eros-Image Body Swap",
+    "button": "Gerar Body Swap",
+    "resultMode": "image",
+    "requiredAssets": [
+      "scene_image",
+      "muse_image"
+    ],
+    "assets": {
+      "scene_image": {
+        "bodyKey": "scene_image",
+        "type": "image"
+      },
+      "muse_image": {
+        "bodyKey": "muse_image",
+        "type": "image"
+      }
+    },
+    "inputs": {
+      "scene_image": {
+        "nodeId": "2",
+        "fieldName": "image",
+        "assetKey": "scene_image",
+        "assetValue": "fileName"
+      },
+      "muse_image": {
+        "nodeId": "34",
+        "fieldName": "image",
+        "assetKey": "muse_image",
+        "assetValue": "fileName"
+      },
+      "lora_musa": {
+        "nodeId": "101",
+        "fieldName": "file_name",
+        "weightField": "strength_model",
+        "source": "persona_lora",
+        "defaultWeight": 1.5
+      },
+      "seed": {
+        "nodeId": "41053",
+        "fieldName": "seed",
+        "type": "number"
+      },
+      "steps": {
+        "nodeId": "41053",
+        "fieldName": "steps",
+        "type": "number",
+        "default": 10
+      },
+      "cfg": {
+        "nodeId": "41053",
+        "fieldName": "cfg",
+        "type": "number",
+        "default": 1
+      },
+      "denoise": {
+        "nodeId": "41053",
+        "fieldName": "denoise",
+        "type": "number",
+        "default": 1
+      },
+      "width": {
+        "nodeId": "41065",
+        "fieldName": "width",
+        "type": "number"
+      },
+      "height": {
+        "nodeId": "41065",
+        "fieldName": "height",
+        "type": "number"
+      }
+    },
+    "outputNodeIds": [
+      "41057"
+    ],
+    "requiresReference": false,
+    "cost_label": "30 créditos • Body Swap"
+  },
   "eros_image_inpaint": {
     "name": "Eros-Image Inpaint (Troca de Roupa)",
     "description": "Troca ou remove roupa em área selecionada por máscara, preservando o resto da imagem.",

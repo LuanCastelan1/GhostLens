@@ -10270,7 +10270,7 @@
         try {
           currentComposerScene = await ghostCompressImage(file, 1280, 0.9);
           composerDropPreview('composerSceneDrop', currentComposerScene);
-          if (currentCreatorModel === 'eros_image_ref_pose') {
+          if (currentCreatorModel === 'eros_image_ref_pose' || currentCreatorModel === 'eros_image_body_swap') {
             const ratio = await detectImageAspect(currentComposerScene);
             if (ratio) setCreatorRatio(ratio, null);
           }
@@ -10285,7 +10285,7 @@
         const file = (files || [])[0];
         if (!file) return;
         try {
-          const editorBase = ['eros_image_lora_pose', 'eros_image_inpaint'].includes(currentCreatorModel);
+          const editorBase = ['eros_image_lora_pose', 'eros_image_inpaint', 'eros_image_body_swap'].includes(currentCreatorModel);
           currentComposerCharacter = await ghostCompressImage(file, editorBase ? 1536 : 768, editorBase ? 0.92 : 0.85);
           composerDropPreview('composerCharacterDrop', currentComposerCharacter);
           if (currentCreatorModel === 'eros_image_lora_pose') {
@@ -10764,7 +10764,7 @@
         const boxRefsImg = document.getElementById('boxReferencesImage');
         const boxRefsVid = document.getElementById('boxReferencesVideo');
 
-        if (model === 'image_edit_ph3' || model === 'eros_image_lora_pose' || model === 'eros_image_ref_pose' || model === 'eros_image_inpaint') {
+        if (model === 'image_edit_ph3' || model === 'eros_image_lora_pose' || model === 'eros_image_ref_pose' || model === 'eros_image_inpaint' || model === 'eros_image_body_swap') {
           if (boxErosFrame) boxErosFrame.style.display = 'none';
           if (boxGeneralRefs) boxGeneralRefs.style.display = 'none';
           if (boxRefsImg) boxRefsImg.style.display = 'none';
@@ -10785,6 +10785,9 @@
             } else if (model === 'eros_image_inpaint') {
               sceneLabel.innerText = 'Máscara (P&B)';
               charLabel.innerText = 'Foto base';
+            } else if (model === 'eros_image_body_swap') {
+              sceneLabel.innerText = 'Foto da cena (mulher original)';
+              charLabel.innerText = 'Foto da musa (identidade)';
             } else {
               sceneLabel.innerText = 'Adicionar cenário';
               charLabel.innerText = 'Foto da musa';
@@ -10800,6 +10803,8 @@
               promptArea.placeholder = 'Ex: copie a pose da foto de referência, preserve o rosto, a pele e a derme da musa.';
             } else if (model === 'eros_image_inpaint') {
               promptArea.placeholder = 'Ex: troque a roupa da área marcada pela máscara, preserve o resto da imagem e a pele.';
+            } else if (model === 'eros_image_body_swap') {
+              promptArea.placeholder = 'O Body Swap usa instruções internas. Você pode deixar o prompt vazio.';
             }
           }
           if (!currentComposerCharacter) {
@@ -10816,6 +10821,11 @@
             });
           }
           if (model === 'eros_image_ref_pose' && currentComposerScene) {
+            detectImageAspect(currentComposerScene).then((ratio) => {
+              if (ratio) setCreatorRatio(ratio, null);
+            });
+          }
+          if (model === 'eros_image_body_swap' && currentComposerScene) {
             detectImageAspect(currentComposerScene).then((ratio) => {
               if (ratio) setCreatorRatio(ratio, null);
             });
@@ -11275,7 +11285,7 @@
           showToast('Este modelo ainda não está disponível.', 5000);
           return;
         }
-        if (!motionEngine && !staticImageTool && !poseExtractLive && !currentCreatorRefs.length && !['eros_image_2k', 'eros_image_krea2', 'eros_image_krea2_1k', 'eros_image_krea2_film', 'eros_image_lora_pose', 'eros_image_ref_pose', 'eros_image_inpaint'].includes(currentCreatorModel)) {
+        if (!motionEngine && !staticImageTool && !poseExtractLive && !currentCreatorRefs.length && !['eros_image_2k', 'eros_image_krea2', 'eros_image_krea2_1k', 'eros_image_krea2_film', 'eros_image_lora_pose', 'eros_image_ref_pose', 'eros_image_inpaint', 'eros_image_body_swap'].includes(currentCreatorModel)) {
           showToast('Adicione pelo menos uma foto de referência da musa.', 5000);
           return;
         }
@@ -11342,6 +11352,17 @@
             return;
           }
         }
+        if (currentCreatorModel === 'eros_image_body_swap') {
+          if (!currentComposerScene) {
+            showToast('Envie a foto da cena com a mulher original.', 5000);
+            return;
+          }
+          if (!currentComposerCharacter && currentCreatorRefs[0]) currentComposerCharacter = currentCreatorRefs[0];
+          if (!currentComposerCharacter) {
+            showToast('Envie a foto da musa (identidade).', 5000);
+            return;
+          }
+        }
         if (currentCreatorModel === 'upscale_capivara_mass') {
           if (currentUpscaleMode === 'single' && !currentUpscaleSingle) {
             showToast('Envie uma foto para o GhostEnhancer.', 5000);
@@ -11366,7 +11387,7 @@
             showToast('Escreva pelo menos um prompt de pose.', 4000);
             return;
           }
-        } else if (!prompt && !poseExtractLive && !motionEngine && currentCreatorModel !== 'upscale_capivara_mass') {
+        } else if (!prompt && !poseExtractLive && !motionEngine && currentCreatorModel !== 'upscale_capivara_mass' && currentCreatorModel !== 'eros_image_body_swap') {
           showToast('Escreva o prompt da cena.', 4000);
           return;
         }
@@ -11387,6 +11408,8 @@
         if (statusLbl) {
           if (currentCreatorModel === 'image_edit_ph3') {
             statusLbl.innerText = 'Compondo cena no GhostComposer...';
+          } else if (currentCreatorModel === 'eros_image_body_swap') {
+            statusLbl.innerText = 'Trocando a mulher da cena pela musa...';
           } else if (currentCreatorModel === 'upscale_capivara_mass') {
             statusLbl.innerText = 'Restaurando e upscalando no GhostEnhancer...';
           } else if (motionEngine) {
@@ -11478,7 +11501,7 @@
             payload.scene_image = currentComposerScene;
             payload.character_image = currentComposerCharacter;
           }
-          if (['eros_image_lora_pose', 'eros_image_ref_pose', 'eros_image_inpaint'].includes(currentCreatorModel)) {
+          if (['eros_image_lora_pose', 'eros_image_ref_pose', 'eros_image_inpaint', 'eros_image_body_swap'].includes(currentCreatorModel)) {
             payload.references = [];
           }
           if (currentCreatorModel === 'eros_image_lora_pose') {
@@ -11491,6 +11514,10 @@
           if (currentCreatorModel === 'eros_image_inpaint') {
             payload.base_image = currentComposerCharacter;
             payload.mask = currentComposerScene;
+          }
+          if (currentCreatorModel === 'eros_image_body_swap') {
+            payload.scene_image = currentComposerScene;
+            payload.muse_image = currentComposerCharacter;
           }
           if (currentCreatorModel === 'upscale_capivara_mass') {
             payload.zip_file = currentUpscaleMode === 'zip'
