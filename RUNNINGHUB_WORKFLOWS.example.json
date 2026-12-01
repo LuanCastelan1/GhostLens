@@ -1379,6 +1379,104 @@
     "requiresReference": false,
     "cost_label": "30 créditos • Body Swap"
   },
+  "eros_image_outfit_ref": {
+    "name": "Eros-Image Outfit Ref (Provador)",
+    "description": "Troca a roupa da musa pela roupa da foto de referência, mantendo rosto, corpo, pose e fundo.",
+    "mode": "image",
+    "control": "outfit_ref",
+    "workflowId": "2127834048734261250",
+    "workflowFile": "02_EDITOR_EROS_IMAGE/PRONTOS ANALISADOS/04_EROS_OUTFIT REFERENCIA.json",
+    "instanceType": "plus",
+    "credits": 25,
+    "defaultSpeedMode": "ghostlite",
+    "speedModes": [
+      "ghostflash",
+      "ghostlite"
+    ],
+    "speedModeCredits": {
+      "ghostflash": 25,
+      "ghostlite": 15
+    },
+    "speedInstanceTypes": {
+      "ghostflash": "plus",
+      "ghostlite": "default"
+    },
+    "tags": [
+      "Eros-Image",
+      "Provador Virtual",
+      "Troca de Roupa",
+      "Referência"
+    ],
+    "badge": "Eros-Image Outfit Ref",
+    "button": "Trocar Roupa com Referência",
+    "resultMode": "image",
+    "requiredAssets": [
+      "muse_image",
+      "outfit_image"
+    ],
+    "assets": {
+      "muse_image": {
+        "bodyKey": "muse_image",
+        "type": "image"
+      },
+      "outfit_image": {
+        "bodyKey": "outfit_image",
+        "type": "image"
+      }
+    },
+    "inputs": {
+      "muse_image": {
+        "nodeId": "2",
+        "fieldName": "image",
+        "assetKey": "muse_image",
+        "assetValue": "fileName"
+      },
+      "outfit_image": {
+        "nodeId": "34",
+        "fieldName": "image",
+        "assetKey": "outfit_image",
+        "assetValue": "fileName"
+      },
+      "seed": {
+        "nodeId": "41053",
+        "fieldName": "seed",
+        "type": "number"
+      },
+      "steps": {
+        "nodeId": "41053",
+        "fieldName": "steps",
+        "type": "number",
+        "default": 10
+      },
+      "cfg": {
+        "nodeId": "41053",
+        "fieldName": "cfg",
+        "type": "number",
+        "default": 1
+      },
+      "denoise": {
+        "nodeId": "41053",
+        "fieldName": "denoise",
+        "type": "number",
+        "default": 1
+      },
+      "width": {
+        "nodeId": "41065",
+        "fieldName": "width",
+        "type": "number"
+      },
+      "height": {
+        "nodeId": "41065",
+        "fieldName": "height",
+        "type": "number"
+      }
+    },
+    "outputNodeIds": [
+      "41057"
+    ],
+    "requiresReference": false,
+    "cost_label": "25 créditos • Provador por Referência"
+  },
   "eros_image_inpaint": {
     "name": "Eros-Image Inpaint (Troca de Roupa)",
     "description": "Troca ou remove roupa em área selecionada por máscara, preservando o resto da imagem.",
