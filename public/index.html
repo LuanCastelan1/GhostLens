@@ -10332,7 +10332,9 @@
       function updateLoraPoseCost() {
         if (currentCreatorModel !== 'eros_image_lora_pose') return;
         const el = document.getElementById('creatorCostLabel');
-        if (el) el.innerText = `${15 * currentMultiPromptCount} créditos • ${currentMultiPromptCount} ${currentMultiPromptCount === 1 ? 'pose' : 'poses'}`;
+        const live = getLiveCreatorModel('eros_image_lora_pose');
+        const perPose = Number(live && live.creditsPerPhoto) || 15;
+        if (el) el.innerText = `${perPose * currentMultiPromptCount} créditos • ${currentMultiPromptCount} ${currentMultiPromptCount === 1 ? 'pose' : 'poses'}`;
       }
       window.updateLoraPoseCost = updateLoraPoseCost;
 
