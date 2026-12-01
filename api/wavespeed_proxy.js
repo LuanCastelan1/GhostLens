@@ -182,6 +182,11 @@ function estimateCreatorCredits(body) {
     return Math.ceil(seconds * 35);
   }
 
+  if (key === 'eros_image_upscale_4mp') {
+    const megapixels = Number(body.megapixels) || 4;
+    return megapixels >= 8 ? 30 : (Number(config.credits) || 20);
+  }
+
   return Number(config.credits) || 0;
 }
 

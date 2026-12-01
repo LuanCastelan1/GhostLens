@@ -8356,6 +8356,7 @@
       let currentComposerCharacter = null;
       let currentUpscaleMode = 'single';
       let currentUpscaleSingle = null;
+      let currentUpscaleQuality = 4;
       let currentUpscaleZip = null;
       let currentGenerationInstance = null;
       let currentCreatorHiggsFirst = null;
@@ -8971,6 +8972,13 @@
                 <div style="display: flex; gap: 6px;">
                   <button type="button" id="btnUpscaleModeSingle" onclick="setUpscaleMode('single')" style="flex: 1; background: #1e2230; border: 1px solid var(--accent-lime); color: #fff; font-size: 0.62rem; font-weight: 800; padding: 6px 4px; border-radius: 6px; cursor: pointer;">Foto Única</button>
                   <button type="button" id="btnUpscaleModeZip" onclick="setUpscaleMode('zip')" style="flex: 1; background: #12141c; border: 1px solid rgba(255,255,255,0.06); color: #94a3b8; font-size: 0.62rem; font-weight: 700; padding: 6px 4px; border-radius: 6px; cursor: pointer;">Lote VIP (ZIP)</button>
+                </div>
+                <div id="boxUpscaleQuality" style="display: none; flex-direction: column; gap: 4px;">
+                  <div style="font-size: 0.62rem; color: #94a3b8;">Qualidade de saída</div>
+                  <select id="selUpscaleQuality" onchange="updateUpscaleQuality()" style="width: 100%; background: #12141c; border: 1px solid rgba(255,255,255,0.1); color: #fff; padding: 6px 8px; border-radius: 6px; font-size: 0.64rem; outline: none;">
+                    <option value="4">4 MP • 20 créditos</option>
+                    <option value="8.3">4K • 30 créditos</option>
+                  </select>
                 </div>
                 <div id="boxUpscaleLoraToggle" style="display: none; align-items: center; justify-content: space-between; gap: 10px; background: rgba(148,163,184,0.06); border: 1px solid rgba(148,163,184,0.12); border-radius: 8px; padding: 8px 10px;">
                   <div>
@@ -10435,6 +10443,16 @@
       }
       window.updateUpscaleLoraDefault = updateUpscaleLoraDefault;
 
+      function updateUpscaleQuality() {
+        const sel = document.getElementById('selUpscaleQuality');
+        currentUpscaleQuality = Number(sel?.value) || 4;
+        const note = document.getElementById('lblUpscaleNote');
+        if (note) note.innerText = currentUpscaleQuality >= 8
+          ? '4K: upscale em 8.3 MP com Krea2. O LoRA da persona é opcional.'
+          : '4 MP: upscale com textura real. O LoRA da persona é opcional.';
+      }
+      window.updateUpscaleQuality = updateUpscaleQuality;
+
       function isCreatorVideoModel(model) {
         if (!model) return false;
         if (MOTION_ENGINES[model]) return true;
@@ -10907,12 +10925,17 @@
           const upscaleSingleBtn = document.getElementById('btnUpscaleModeSingle');
           const upscaleZipBtn = document.getElementById('btnUpscaleModeZip');
           const upscaleLoraBox = document.getElementById('boxUpscaleLoraToggle');
+          const upscaleQualityBox = document.getElementById('boxUpscaleQuality');
           if (upscaleSingleBtn) upscaleSingleBtn.style.display = isErosUpscale ? 'none' : '';
           if (upscaleZipBtn) upscaleZipBtn.style.display = isErosUpscale ? 'none' : '';
           if (upscaleLoraBox) upscaleLoraBox.style.display = isErosUpscale ? 'flex' : 'none';
+          if (upscaleQualityBox) upscaleQualityBox.style.display = isErosUpscale ? 'flex' : 'none';
           if (isErosUpscale) {
             setUpscaleMode('single');
             updateUpscaleLoraDefault();
+            const qualitySel = document.getElementById('selUpscaleQuality');
+            if (qualitySel) qualitySel.value = String(currentUpscaleQuality >= 8 ? 8.3 : 4);
+            updateUpscaleQuality();
           }
           const upscaleTitle = document.getElementById('lblUpscaleTitle');
           const upscaleBadge = document.getElementById('lblUpscaleBadge');
@@ -11639,7 +11662,9 @@
           }
           if (currentCreatorModel === 'eros_image_upscale_4mp') {
             payload.image = currentUpscaleSingle;
+            payload.megapixels = currentUpscaleQuality >= 8 ? 8.3 : 4;
             payload.use_lora = document.getElementById('chkUpscaleUseLora')?.checked === true;
+            if (payload.megapixels >= 8) payload.speed_mode = 'ghostflash';
           } else if (currentCreatorModel === 'upscale_capivara_mass') {
             payload.zip_file = currentUpscaleMode === 'zip'
               ? currentUpscaleZip
