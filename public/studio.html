@@ -10863,6 +10863,16 @@
       window.suggestRandomScenePrompt = suggestRandomScenePrompt;
 
       function selectErosLens(lensType, btn) {
+        if (lensType === 'film') {
+          const filmModel = getLiveCreatorModel('eros_image_krea2_film');
+          if (filmModel) {
+            selectModelFromPicker('eros_image_krea2_film');
+            showToast('Eros-Image Film selecionado.', 2500);
+            return;
+          }
+          showToast('Eros-Image Film ainda não está disponível. Importe o workflow Film e configure o ID.', 5000);
+          return;
+        }
         currentErosLens = lensType;
         currentErosCheckpoint = lensType;
         document.querySelectorAll('.btn-lens').forEach(b => {
