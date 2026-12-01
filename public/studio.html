@@ -8357,6 +8357,8 @@
       let currentUpscaleMode = 'single';
       let currentUpscaleSingle = null;
       let currentUpscaleQuality = 4;
+      let currentRelightImage = null;
+      let currentRelightStyle = 'golden';
       let currentUpscaleZip = null;
       let currentGenerationInstance = null;
       let currentCreatorHiggsFirst = null;
@@ -9012,6 +9014,36 @@
                 <div id="lblUpscaleNote" style="font-size: 0.58rem; color: #64748b; line-height: 1.35;">O lote é processado de uma vez; o resultado volta no canvas e na grade.</div>
               </div>
 
+              <!-- CONTROLES DO RELIGHT -->
+              <div id="boxRelightControls" style="display: none; flex-direction: column; gap: 10px; background: #0a0c12; border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; padding: 12px;">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                  <span style="font-size: 0.72rem; font-weight: 800; color: #fff;">Eros-Image Relight</span>
+                  <span style="font-size: 0.58rem; background: rgba(190,242,100,0.15); color: var(--accent-lime); padding: 2px 6px; border-radius: 4px; font-weight: 800;">ILUMINAÇÃO REALISTA</span>
+                </div>
+                <div>
+                  <div style="font-size: 0.62rem; color: #94a3b8; margin-bottom: 4px;">Foto para relaightar</div>
+                  <input type="file" id="fileRelightImage" accept="image/*" style="display: none;" onchange="handleRelightImageUpload(this.files)">
+                  <label for="fileRelightImage" style="height: 88px; border: 1.5px dashed rgba(190,242,100,0.3); border-radius: 9px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; cursor: pointer; color: #bef264; background: rgba(190,242,100,0.03); overflow: hidden; position: relative;">
+                    <span style="font-size: 1.2rem; line-height: 1;">＋</span>
+                    <span style="font-size: 0.6rem; font-weight: 700;">Adicionar foto</span>
+                    <img id="imgRelightPreview" style="display: none; position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;" alt="">
+                  </label>
+                  <div id="lblRelightStatus" style="font-size: 0.58rem; color: #64748b; margin-top: 4px;">Nenhuma foto selecionada.</div>
+                </div>
+                <div>
+                  <div style="font-size: 0.62rem; color: #94a3b8; margin-bottom: 4px;">Estilo de iluminação</div>
+                  <select id="selRelightStyle" onchange="setRelightStyle(this.value)" style="width: 100%; background: #12141c; border: 1px solid rgba(255,255,255,0.1); color: #fff; padding: 6px 8px; border-radius: 6px; font-size: 0.64rem; outline: none;">
+                    <option value="golden">Golden hour</option>
+                    <option value="studio">Studio soft</option>
+                    <option value="neon">Neon night</option>
+                    <option value="window">Luz natural</option>
+                    <option value="cinematic">Cinematic</option>
+                    <option value="custom">Personalizado</option>
+                  </select>
+                </div>
+                <div style="font-size: 0.58rem; color: #64748b; line-height: 1.35;">A foto mantém rosto, pose, roupa e fundo; só a luz muda.</div>
+              </div>
+
               <!-- CONTROLES ESPECÍFICOS DO KLING IMAGE -->
               <div id="boxGhostMotionImageControls" style="display: none; flex-direction: column; gap: 8px; background: #0a0c12; border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; padding: 10px;">
                 <div style="display: flex; justify-content: space-between; align-items: center;">
@@ -9298,7 +9330,7 @@
 
       function applyCreatorCatalogToPicker(models) {
         const byMode = { image: [], video: [], audio: [] };
-        const hubControls = ['edit', 'pose_extract', 'body_swap', 'outfit_ref', 'upscale'];
+        const hubControls = ['edit', 'pose_extract', 'body_swap', 'outfit_ref', 'upscale', 'relight'];
         (models || []).filter(m => !hubControls.includes(String(m.control || ''))).forEach(m => {
           const mode = m.mode || 'image';
           if (!byMode[mode]) byMode[mode] = [];
@@ -9688,6 +9720,7 @@
           { id: 'tool_editor_pose_refs', name: 'Pose Refs', desc: 'Copiar a pose de 1 a 4 fotos de referência', model: 'eros_image_pose_extract', pinned: false, icon: 'img_edit', section: 'Editor de Foto', uncensored: true },
           { id: 'tool_editor_body_swap', name: 'Body Swap', desc: 'Trocar a mulher da cena pela musa mantendo fundo e pose', model: 'eros_image_body_swap', pinned: false, icon: 'img_edit', section: 'Editor de Foto', uncensored: true },
           { id: 'tool_editor_outfit', name: 'Provador (Outfit Ref)', desc: 'Trocar a roupa da musa por uma foto de referência', model: 'eros_image_outfit_ref', pinned: false, icon: 'img_edit', section: 'Editor de Foto', uncensored: true },
+          { id: 'tool_editor_relight', name: 'Relight', desc: 'Mudar a iluminação mantendo rosto, pose e fundo', model: 'eros_image_relight', pinned: false, icon: 'relight', section: 'Editor de Foto' },
           { id: 'tool_editor_inpaint', name: 'Inpaint de Roupa', desc: 'Trocar roupa por máscara', model: 'eros_image_inpaint', pinned: false, icon: 'img_edit', section: 'Editor de Foto', disabled: true, badge: 'Em breve' },
           { id: 'tool_editor_ref_pose', name: 'Ref Pose (Pinterest)', desc: 'Copiar pose de uma referência', model: 'eros_image_ref_pose', pinned: false, icon: 'img_edit', section: 'Editor de Foto', disabled: true, badge: 'Em breve' },
           { id: 'tool_upscale_4mp', name: 'Upscale 4 MP / 4K', desc: 'Refinar e upscalar com textura real', model: 'eros_image_upscale_4mp', pinned: false, icon: 'upscale', section: 'Upscale', uncensored: true },
@@ -9699,7 +9732,6 @@
           { id: 'tool_img_camera', name: 'Change Camera', desc: 'Ajustar ângulo e lente', model: 'qwen_360', pinned: false, icon: 'camera', section: 'Outros' },
           { id: 'tool_img_mockup', name: 'Mockup Generator', desc: 'Colocar designs em mockups', model: 'eros_image_2k', pinned: false, icon: 'mockup', section: 'Outros' },
           { id: 'tool_img_rmbg', name: 'Remove Background', desc: 'Isolar o sujeito do fundo', model: 'krea_2', pinned: false, icon: 'rmbg', section: 'Outros' },
-          { id: 'tool_img_relight', name: 'Relight', desc: 'Mudar iluminação e atmosfera', model: 'eros_image_2k', pinned: false, icon: 'relight', section: 'Outros' }
         ],
         video: [
           { id: 'tool_vid_gen', name: 'Video Generator', desc: 'Create videos from text prompts', model: 'wan_3_prime', pinned: true, icon: 'vid_gen' },
@@ -10768,6 +10800,43 @@
       }
       window.handleUpscaleSingleUpload = handleUpscaleSingleUpload;
 
+      const RELIGHT_PROMPTS = {
+        golden: 'relight the scene with warm golden hour sunset sunlight coming from the side, realistic soft shadows and natural warm glow on her skin and hair, keep her exact face, pose, clothing and background unchanged',
+        studio: 'relight the scene with soft professional studio lighting, a large diffused key light from the front-left, gentle fill and subtle rim light, realistic skin highlights, keep her exact face, pose, clothing and background unchanged',
+        neon: 'relight the scene with moody neon night lighting, magenta and cyan practical lights from the sides, soft colored reflections on her skin and hair, realistic shadows, keep her exact face, pose, clothing and background unchanged',
+        window: 'relight the scene with soft natural window daylight, diffused overcast light from a large window on the left, gentle shadows, neutral white balance, keep her exact face, pose, clothing and background unchanged',
+        cinematic: 'relight the scene with cinematic warm key light and cool teal rim light, dramatic contrast, soft falloff, realistic skin texture, keep her exact face, pose, clothing and background unchanged'
+      };
+
+      function setRelightStyle(value) {
+        const next = value === 'custom' ? 'custom' : (RELIGHT_PROMPTS[value] ? value : 'golden');
+        currentRelightStyle = next;
+        const sel = document.getElementById('selRelightStyle');
+        if (sel) sel.value = next;
+        if (next !== 'custom') {
+          const promptEl = document.getElementById('txtCreatorPrompt');
+          if (promptEl) promptEl.value = RELIGHT_PROMPTS[next];
+          updateCreatorPromptTip();
+        }
+      }
+      window.setRelightStyle = setRelightStyle;
+
+      async function handleRelightImageUpload(files) {
+        const file = (files || [])[0];
+        if (!file) return;
+        try {
+          currentRelightImage = await ghostCompressImage(file, 1536, 0.92);
+          const img = document.getElementById('imgRelightPreview');
+          if (img) { img.src = currentRelightImage; img.style.display = 'block'; }
+          const status = document.getElementById('lblRelightStatus');
+          if (status) status.innerText = `${file.name} • foto carregada`;
+          showToast('Foto carregada para relight.', 2500);
+        } catch (e) {
+          showToast('Não foi possível processar a foto.', 4000);
+        }
+      }
+      window.handleRelightImageUpload = handleRelightImageUpload;
+
       function readFileAsDataUrl(file) {
         return new Promise((resolve, reject) => {
           const reader = new FileReader();
@@ -10879,7 +10948,8 @@
           'boxAudioControls',
           'boxImageEditControls',
           'boxPoseExtractControls',
-          'boxUpscaleControls'
+          'boxUpscaleControls',
+          'boxRelightControls'
         ];
         allBoxes.forEach(id => {
           const el = document.getElementById(id);
@@ -11001,6 +11071,13 @@
           if (upscaleTitle) upscaleTitle.innerText = isErosUpscale ? 'Eros-Image Upscale 4 MP' : 'GhostEnhancer';
           if (upscaleBadge) upscaleBadge.innerText = isErosUpscale ? 'Eros-Image • 4 MP' : 'Upscale em Massa';
           if (upscaleNote) upscaleNote.innerText = isErosUpscale ? 'Upscale de uma foto com textura real. O LoRA da persona é opcional.' : 'O lote é processado de uma vez; o resultado volta no canvas e na grade.';
+        } else if (model === 'eros_image_relight') {
+          if (boxErosFrame) boxErosFrame.style.display = 'none';
+          if (boxGeneralRefs) boxGeneralRefs.style.display = 'none';
+          if (boxRefsImg) boxRefsImg.style.display = 'none';
+          if (boxRefsVid) boxRefsVid.style.display = 'none';
+          document.getElementById('boxRelightControls')?.style.setProperty('display', 'flex');
+          setRelightStyle(currentRelightStyle);
         } else if (liveControl === 'pose_extract') {
           if (boxErosFrame) boxErosFrame.style.display = 'none';
           if (boxGeneralRefs) boxGeneralRefs.style.display = 'none';
@@ -11450,7 +11527,7 @@
           showToast('Este modelo ainda não está disponível.', 5000);
           return;
         }
-        if (!motionEngine && !staticImageTool && !poseExtractLive && !currentCreatorRefs.length && !['eros_image_2k', 'eros_image_krea2', 'eros_image_krea2_1k', 'eros_image_krea2_film', 'eros_image_lora_pose', 'eros_image_ref_pose', 'eros_image_inpaint', 'eros_image_body_swap', 'eros_image_outfit_ref'].includes(currentCreatorModel)) {
+        if (!motionEngine && !staticImageTool && !poseExtractLive && !currentCreatorRefs.length && !['eros_image_2k', 'eros_image_krea2', 'eros_image_krea2_1k', 'eros_image_krea2_film', 'eros_image_lora_pose', 'eros_image_ref_pose', 'eros_image_inpaint', 'eros_image_body_swap', 'eros_image_outfit_ref', 'eros_image_relight'].includes(currentCreatorModel)) {
           showToast('Adicione pelo menos uma foto de referência da musa.', 5000);
           return;
         }
@@ -11565,6 +11642,10 @@
             return;
           }
         }
+        if (currentCreatorModel === 'eros_image_relight' && !currentRelightImage) {
+          showToast('Envie a foto para relaightar.', 5000);
+          return;
+        }
         const prompt = normalizeCreatorPrompt(document.getElementById('txtCreatorPrompt')?.value || '');
         const multiPromptValues = ['1', '2', '3', '4'].map((i) => normalizeCreatorPrompt(document.getElementById(`txtMultiPrompt${i}`)?.value || ''));
         const activeMultiPrompts = multiPromptValues.filter(Boolean);
@@ -11579,7 +11660,7 @@
             showToast('Escreva pelo menos um prompt de pose.', 4000);
             return;
           }
-        } else if (!prompt && !poseExtractLive && !motionEngine && currentCreatorModel !== 'upscale_capivara_mass' && currentCreatorModel !== 'eros_image_body_swap' && currentCreatorModel !== 'eros_image_outfit_ref' && currentCreatorModel !== 'eros_image_upscale_4mp') {
+        } else if (!prompt && !poseExtractLive && !motionEngine && currentCreatorModel !== 'upscale_capivara_mass' && currentCreatorModel !== 'eros_image_body_swap' && currentCreatorModel !== 'eros_image_outfit_ref' && currentCreatorModel !== 'eros_image_upscale_4mp' && currentCreatorModel !== 'eros_image_relight') {
           showToast('Escreva o prompt da cena.', 4000);
           return;
         }
@@ -11604,6 +11685,8 @@
             statusLbl.innerText = 'Trocando a mulher da cena pela musa...';
           } else if (currentCreatorModel === 'eros_image_outfit_ref') {
             statusLbl.innerText = 'Provando a roupa na musa...';
+          } else if (currentCreatorModel === 'eros_image_relight') {
+            statusLbl.innerText = 'Ajustando a iluminação da foto...';
           } else if (currentCreatorModel === 'upscale_capivara_mass' || currentCreatorModel === 'eros_image_upscale_4mp') {
             statusLbl.innerText = 'Restaurando e upscalando para 4 MP...';
           } else if (motionEngine) {
@@ -11717,6 +11800,11 @@
             payload.muse_image = currentComposerCharacter;
             payload.outfit_image = currentComposerScene;
             payload.use_lora = document.getElementById('chkOutfitUseLora')?.checked === true;
+          }
+          if (currentCreatorModel === 'eros_image_relight') {
+            payload.image = currentRelightImage;
+            payload.prompt = (document.getElementById('txtCreatorPrompt')?.value || '').trim() || RELIGHT_PROMPTS[currentRelightStyle] || RELIGHT_PROMPTS.golden;
+            payload.references = [];
           }
           if (currentCreatorModel === 'eros_image_upscale_4mp') {
             payload.image = currentUpscaleSingle;

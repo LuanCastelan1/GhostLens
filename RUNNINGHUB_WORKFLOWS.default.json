@@ -1692,6 +1692,94 @@
     "requiresReference": false,
     "cost_label": "20 créditos • Upscale 4 MP"
   },
+  "eros_image_relight": {
+    "name": "Eros-Image Relight",
+    "description": "Muda a iluminação da foto mantendo rosto, pose, roupa e fundo.",
+    "mode": "image",
+    "control": "relight",
+    "workflowId": "2127882086982971394",
+    "workflowFile": "02_EDITOR_EROS_IMAGE/PRONTOS ANALISADOS/07_EROS_RELIGHTING_QWEN_2511_v1.json",
+    "instanceType": "plus",
+    "credits": 10,
+    "defaultSpeedMode": "ghostlite",
+    "speedModes": [
+      "ghostflash",
+      "ghostlite"
+    ],
+    "speedModeCredits": {
+      "ghostflash": 10,
+      "ghostlite": 10
+    },
+    "speedInstanceTypes": {
+      "ghostflash": "plus",
+      "ghostlite": "default"
+    },
+    "tags": [
+      "Eros-Image",
+      "Relight",
+      "Iluminação",
+      "Foto"
+    ],
+    "badge": "Eros-Image Relight",
+    "button": "Relaightar Foto",
+    "resultMode": "image",
+    "requiredAssets": [
+      "image"
+    ],
+    "assets": {
+      "image": {
+        "bodyKey": "image",
+        "type": "image"
+      }
+    },
+    "inputs": {
+      "image": {
+        "nodeId": "2",
+        "fieldName": "image",
+        "assetKey": "image",
+        "assetValue": "fileName"
+      },
+      "prompt": {
+        "nodeId": "51007",
+        "fieldName": "prompt",
+        "source": "prompt"
+      },
+      "seed": {
+        "nodeId": "51009",
+        "fieldName": "seed",
+        "type": "number"
+      },
+      "steps": {
+        "nodeId": "51009",
+        "fieldName": "steps",
+        "type": "number",
+        "default": 4
+      },
+      "cfg": {
+        "nodeId": "51009",
+        "fieldName": "cfg",
+        "type": "number",
+        "default": 1
+      },
+      "denoise": {
+        "nodeId": "51009",
+        "fieldName": "denoise",
+        "type": "number",
+        "default": 1
+      },
+      "megapixels": {
+        "nodeId": "51005",
+        "fieldName": "megapixels",
+        "type": "number",
+        "default": 1.05
+      }
+    },
+    "outputNodeIds": [
+      "51011"
+    ],
+    "requiresReference": false,
+    "cost_label": "10 créditos • Relight"
+  },
   "eros_image_inpaint": {
     "name": "Eros-Image Inpaint (Troca de Roupa)",
     "description": "Troca ou remove roupa em área selecionada por máscara, preservando o resto da imagem.",
