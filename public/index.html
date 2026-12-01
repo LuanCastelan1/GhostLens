@@ -8965,12 +8965,24 @@
               <!-- CONTROLES DO GHOSTENHANCER -->
               <div id="boxUpscaleControls" style="display: none; flex-direction: column; gap: 10px; background: #0a0c12; border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; padding: 12px;">
                 <div style="display: flex; justify-content: space-between; align-items: center;">
-                  <span style="font-size: 0.72rem; font-weight: 800; color: #fff;">GhostEnhancer</span>
-                  <span style="font-size: 0.58rem; background: rgba(190,242,100,0.15); color: var(--accent-lime); padding: 2px 6px; border-radius: 4px; font-weight: 800;">SAM 3 + SeedVR2</span>
+                  <span id="lblUpscaleTitle" style="font-size: 0.72rem; font-weight: 800; color: #fff;">GhostEnhancer</span>
+                  <span id="lblUpscaleBadge" style="font-size: 0.58rem; background: rgba(190,242,100,0.15); color: var(--accent-lime); padding: 2px 6px; border-radius: 4px; font-weight: 800;">SAM 3 + SeedVR2</span>
                 </div>
                 <div style="display: flex; gap: 6px;">
                   <button type="button" id="btnUpscaleModeSingle" onclick="setUpscaleMode('single')" style="flex: 1; background: #1e2230; border: 1px solid var(--accent-lime); color: #fff; font-size: 0.62rem; font-weight: 800; padding: 6px 4px; border-radius: 6px; cursor: pointer;">Foto Única</button>
                   <button type="button" id="btnUpscaleModeZip" onclick="setUpscaleMode('zip')" style="flex: 1; background: #12141c; border: 1px solid rgba(255,255,255,0.06); color: #94a3b8; font-size: 0.62rem; font-weight: 700; padding: 6px 4px; border-radius: 6px; cursor: pointer;">Lote VIP (ZIP)</button>
+                </div>
+                <div id="boxUpscaleLoraToggle" style="display: none; align-items: center; justify-content: space-between; gap: 10px; background: rgba(148,163,184,0.06); border: 1px solid rgba(148,163,184,0.12); border-radius: 8px; padding: 8px 10px;">
+                  <div>
+                    <div style="font-size: 0.64rem; font-weight: 800; color: #fff;">Usar LoRA da persona</div>
+                    <div style="font-size: 0.58rem; color: #94a3b8; line-height: 1.3;">Opcional. Com LoRA reforça a identidade da musa; sem LoRA usa só a imagem.</div>
+                  </div>
+                  <label style="position: relative; display: inline-block; width: 34px; height: 18px; flex: 0 0 auto; cursor: pointer; margin: 0;">
+                    <input type="checkbox" id="chkUpscaleUseLora" onchange="updateUpscaleLoraToggle()" style="opacity: 0; width: 0; height: 0;">
+                    <span id="chkUpscaleUseLoraTrack" style="position: absolute; inset: 0; background-color: #334155; border-radius: 18px; transition: .2s;">
+                      <span id="chkUpscaleUseLoraKnob" style="position: absolute; width: 14px; height: 14px; left: 2px; top: 2px; background: #fff; border-radius: 50%; transition: .2s;"></span>
+                    </span>
+                  </label>
                 </div>
                 <div id="boxUpscaleSingle">
                   <input type="file" id="fileUpscaleSingle" accept="image/*" style="display: none;" onchange="handleUpscaleSingleUpload(this.files)">
@@ -8989,7 +9001,7 @@
                   <div id="lblUpscaleZipStatus" style="font-size: 0.58rem; color: #64748b; margin-top: 4px;">Nenhum ZIP selecionado.</div>
                 </div>
                 <div id="gridEnhancerResults" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;"></div>
-                <div style="font-size: 0.58rem; color: #64748b; line-height: 1.35;">O lote é processado de uma vez; o resultado volta no canvas e na grade.</div>
+                <div id="lblUpscaleNote" style="font-size: 0.58rem; color: #64748b; line-height: 1.35;">O lote é processado de uma vez; o resultado volta no canvas e na grade.</div>
               </div>
 
               <!-- CONTROLES ESPECÍFICOS DO KLING IMAGE -->
@@ -10111,6 +10123,7 @@
         refreshErosLoraAdminUI();
         updatePoseLoraNotice();
         updateOutfitLoraDefault();
+        updateUpscaleLoraDefault();
       }
       window.onCreatorMusaChange = onCreatorMusaChange;
 
@@ -10401,6 +10414,26 @@
         updateOutfitLoraToggle();
       }
       window.updateOutfitLoraDefault = updateOutfitLoraDefault;
+
+      function updateUpscaleLoraToggle() {
+        const chk = document.getElementById('chkUpscaleUseLora');
+        const track = document.getElementById('chkUpscaleUseLoraTrack');
+        const knob = document.getElementById('chkUpscaleUseLoraKnob');
+        const on = Boolean(chk && chk.checked);
+        if (track) track.style.background = on ? 'var(--accent-lime)' : '#334155';
+        if (knob) knob.style.left = on ? '18px' : '2px';
+      }
+      window.updateUpscaleLoraToggle = updateUpscaleLoraToggle;
+
+      function updateUpscaleLoraDefault() {
+        const chk = document.getElementById('chkUpscaleUseLora');
+        if (!chk) return;
+        const persona = getCreatorDataForProfile(currentCreatorProfileId) || {};
+        const loraName = String(currentPersonaLoraName || persona.lora_name || persona.lora_file || persona.lora_url || '');
+        chk.checked = loraName.includes('api-lora-');
+        updateUpscaleLoraToggle();
+      }
+      window.updateUpscaleLoraDefault = updateUpscaleLoraDefault;
 
       function isCreatorVideoModel(model) {
         if (!model) return false;
@@ -10864,12 +10897,29 @@
               if (ratio) setCreatorRatio(ratio, null);
             });
           }
-        } else if (model === 'upscale_capivara_mass') {
+        } else if (model === 'upscale_capivara_mass' || model === 'eros_image_upscale_4mp') {
           if (boxErosFrame) boxErosFrame.style.display = 'none';
           if (boxGeneralRefs) boxGeneralRefs.style.display = 'none';
           if (boxRefsImg) boxRefsImg.style.display = 'none';
           if (boxRefsVid) boxRefsVid.style.display = 'none';
           document.getElementById('boxUpscaleControls')?.style.setProperty('display', 'flex');
+          const isErosUpscale = model === 'eros_image_upscale_4mp';
+          const upscaleSingleBtn = document.getElementById('btnUpscaleModeSingle');
+          const upscaleZipBtn = document.getElementById('btnUpscaleModeZip');
+          const upscaleLoraBox = document.getElementById('boxUpscaleLoraToggle');
+          if (upscaleSingleBtn) upscaleSingleBtn.style.display = isErosUpscale ? 'none' : '';
+          if (upscaleZipBtn) upscaleZipBtn.style.display = isErosUpscale ? 'none' : '';
+          if (upscaleLoraBox) upscaleLoraBox.style.display = isErosUpscale ? 'flex' : 'none';
+          if (isErosUpscale) {
+            setUpscaleMode('single');
+            updateUpscaleLoraDefault();
+          }
+          const upscaleTitle = document.getElementById('lblUpscaleTitle');
+          const upscaleBadge = document.getElementById('lblUpscaleBadge');
+          const upscaleNote = document.getElementById('lblUpscaleNote');
+          if (upscaleTitle) upscaleTitle.innerText = isErosUpscale ? 'Eros-Image Upscale 4 MP' : 'GhostEnhancer';
+          if (upscaleBadge) upscaleBadge.innerText = isErosUpscale ? 'Krea2 Turbo • 4 MP' : 'SAM 3 + SeedVR2';
+          if (upscaleNote) upscaleNote.innerText = isErosUpscale ? 'Upscale de uma foto com textura real. O LoRA da persona é opcional.' : 'O lote é processado de uma vez; o resultado volta no canvas e na grade.';
         } else if (liveControl === 'pose_extract') {
           if (boxErosFrame) boxErosFrame.style.display = 'none';
           if (boxGeneralRefs) boxGeneralRefs.style.display = 'none';
@@ -10913,9 +10963,9 @@
         }
 
         const promptContainer = document.getElementById('boxPromptContainer');
-        if (promptContainer) promptContainer.style.display = (model === 'upscale_capivara_mass' || model === 'eros_image_lora_pose' || liveControl === 'pose_extract') ? 'none' : 'block';
+        if (promptContainer) promptContainer.style.display = (model === 'upscale_capivara_mass' || model === 'eros_image_upscale_4mp' || model === 'eros_image_lora_pose' || liveControl === 'pose_extract') ? 'none' : 'block';
         const bottomRow = document.getElementById('boxBottomControlsRow');
-        if (bottomRow) bottomRow.style.display = model === 'upscale_capivara_mass' ? 'none' : 'flex';
+        if (bottomRow) bottomRow.style.display = (model === 'upscale_capivara_mass' || model === 'eros_image_upscale_4mp') ? 'none' : 'flex';
         const btnGen = document.getElementById('lblBtnGenText');
         if (btnGen) btnGen.innerText = meta.button || 'Generate';
         const costLbl = document.getElementById('creatorCostLabel');
@@ -11313,7 +11363,7 @@
           return;
         }
         const motionEngine = MOTION_ENGINES[currentCreatorModel] || null;
-        const staticImageTool = ['image_edit_ph3', 'upscale_capivara_mass'].includes(currentCreatorModel);
+        const staticImageTool = ['image_edit_ph3', 'upscale_capivara_mass', 'eros_image_upscale_4mp'].includes(currentCreatorModel);
         const poseExtractLive = currentCreatorModel === 'eros_image_pose_extract' || (getLiveCreatorModel(currentCreatorModel) || {}).control === 'pose_extract';
         if (!getLiveCreatorModel(currentCreatorModel) && !motionEngine && !staticImageTool) {
           showToast('Este modelo ainda não está disponível.', 5000);
@@ -11416,13 +11466,21 @@
             return;
           }
         }
-        if (currentCreatorModel === 'upscale_capivara_mass') {
+        if (currentCreatorModel === 'upscale_capivara_mass' || currentCreatorModel === 'eros_image_upscale_4mp') {
           if (currentUpscaleMode === 'single' && !currentUpscaleSingle) {
-            showToast('Envie uma foto para o GhostEnhancer.', 5000);
+            showToast('Envie uma foto para o upscale.', 5000);
             return;
           }
           if (currentUpscaleMode === 'zip' && !currentUpscaleZip) {
             showToast('Envie um ZIP para o GhostEnhancer.', 5000);
+            return;
+          }
+        }
+        if (currentCreatorModel === 'eros_image_upscale_4mp' && document.getElementById('chkUpscaleUseLora')?.checked) {
+          const personaUp = getCreatorDataForProfile(currentCreatorProfileId) || {};
+          const loraUp = String(currentPersonaLoraName || personaUp.lora_name || personaUp.lora_file || personaUp.lora_url || '');
+          if (!loraUp.includes('api-lora-')) {
+            showToast('Essa persona não tem LoRA calibrado. Desmarque "Usar LoRA" ou calibre a persona.', 5000);
             return;
           }
         }
@@ -11440,7 +11498,7 @@
             showToast('Escreva pelo menos um prompt de pose.', 4000);
             return;
           }
-        } else if (!prompt && !poseExtractLive && !motionEngine && currentCreatorModel !== 'upscale_capivara_mass' && currentCreatorModel !== 'eros_image_body_swap' && currentCreatorModel !== 'eros_image_outfit_ref') {
+        } else if (!prompt && !poseExtractLive && !motionEngine && currentCreatorModel !== 'upscale_capivara_mass' && currentCreatorModel !== 'eros_image_body_swap' && currentCreatorModel !== 'eros_image_outfit_ref' && currentCreatorModel !== 'eros_image_upscale_4mp') {
           showToast('Escreva o prompt da cena.', 4000);
           return;
         }
@@ -11465,8 +11523,8 @@
             statusLbl.innerText = 'Trocando a mulher da cena pela musa...';
           } else if (currentCreatorModel === 'eros_image_outfit_ref') {
             statusLbl.innerText = 'Provando a roupa na musa...';
-          } else if (currentCreatorModel === 'upscale_capivara_mass') {
-            statusLbl.innerText = 'Restaurando e upscalando no GhostEnhancer...';
+          } else if (currentCreatorModel === 'upscale_capivara_mass' || currentCreatorModel === 'eros_image_upscale_4mp') {
+            statusLbl.innerText = 'Restaurando e upscalando para 4 MP...';
           } else if (motionEngine) {
             statusLbl.innerText = `Renderizando motion com ${motionEngine.badge}...`;
           } else if (poseExtractLive) {
@@ -11579,7 +11637,10 @@
             payload.outfit_image = currentComposerScene;
             payload.use_lora = document.getElementById('chkOutfitUseLora')?.checked === true;
           }
-          if (currentCreatorModel === 'upscale_capivara_mass') {
+          if (currentCreatorModel === 'eros_image_upscale_4mp') {
+            payload.image = currentUpscaleSingle;
+            payload.use_lora = document.getElementById('chkUpscaleUseLora')?.checked === true;
+          } else if (currentCreatorModel === 'upscale_capivara_mass') {
             payload.zip_file = currentUpscaleMode === 'zip'
               ? currentUpscaleZip
               : await createZipFromDataUrl(currentUpscaleSingle, 'ghostlens-upscale.jpg');
@@ -11607,7 +11668,7 @@
             const extraImages = (Array.isArray(final.media) ? final.media : [])
               .filter((m) => m && m.url && m.media_type !== 'video' && m.url !== finalUrl);
             extraImages.forEach((m) => addCreatorHistory(m.url));
-            if (currentCreatorModel === 'upscale_capivara_mass' && final.media) {
+            if ((currentCreatorModel === 'upscale_capivara_mass' || currentCreatorModel === 'eros_image_upscale_4mp') && final.media) {
               renderEnhancerResults(final.media);
             }
             const costEl = document.getElementById('lblGenerationCost');
@@ -11622,7 +11683,7 @@
             if (timeLbl) timeLbl.innerText = `Render: ${((Date.now() - start) / 1000).toFixed(1)}s`;
             const successMsg = currentCreatorModel === 'image_edit_ph3'
               ? 'Cena composta com sucesso!'
-              : currentCreatorModel === 'upscale_capivara_mass'
+              : (currentCreatorModel === 'upscale_capivara_mass' || currentCreatorModel === 'eros_image_upscale_4mp')
                 ? 'Upscale concluído!'
                 : (isVideo ? 'Vídeo gerado com sucesso!' : (extraImages.length ? `${extraImages.length + 1} imagens geradas!` : 'Imagem gerada com sucesso!'));
             showToast(successMsg, 4000);

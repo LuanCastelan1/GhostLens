@@ -1612,6 +1612,96 @@
     "requiresReference": false,
     "cost_label": "25 créditos • Provador por Referência"
   },
+  "eros_image_upscale_4mp": {
+    "name": "Eros-Image Upscale 4 MP",
+    "description": "Refina e upscala a foto para 4 megapixels com Krea2 Turbo, adicionando textura de pele, poros e detalhes sem mudar a composição. LoRA da persona opcional.",
+    "mode": "image",
+    "control": "upscale",
+    "workflowId": "2127863877157720066",
+    "workflowFile": "02_EDITOR_EROS_IMAGE/PRONTOS ANALISADOS/05_EROS_UPSCALE_4K_ULTRA_REALISTA_v1_RH.json",
+    "instanceType": "plus",
+    "credits": 20,
+    "defaultSpeedMode": "ghostlite",
+    "speedModes": [
+      "ghostflash",
+      "ghostlite"
+    ],
+    "speedModeCredits": {
+      "ghostflash": 20,
+      "ghostlite": 12
+    },
+    "speedInstanceTypes": {
+      "ghostflash": "plus",
+      "ghostlite": "default"
+    },
+    "tags": [
+      "Eros-Image",
+      "Upscale 4 MP",
+      "Textura Real",
+      "Refinador"
+    ],
+    "badge": "Eros-Image Upscale 4 MP",
+    "button": "Upscalar para 4 MP",
+    "resultMode": "image",
+    "requiredAssets": [
+      "image"
+    ],
+    "assets": {
+      "image": {
+        "bodyKey": "image",
+        "type": "image"
+      }
+    },
+    "inputs": {
+      "image": {
+        "nodeId": "2",
+        "fieldName": "image",
+        "assetKey": "image",
+        "assetValue": "fileName"
+      },
+      "lora_musa": {
+        "nodeId": "101",
+        "fieldName": "file_name",
+        "weightField": "strength_model",
+        "source": "persona_lora",
+        "defaultWeight": 1.5
+      },
+      "seed": {
+        "nodeId": "48008",
+        "fieldName": "seed",
+        "type": "number"
+      },
+      "steps": {
+        "nodeId": "48008",
+        "fieldName": "steps",
+        "type": "number",
+        "default": 2
+      },
+      "cfg": {
+        "nodeId": "48008",
+        "fieldName": "cfg",
+        "type": "number",
+        "default": 1
+      },
+      "denoise": {
+        "nodeId": "48008",
+        "fieldName": "denoise",
+        "type": "number",
+        "default": 0.18
+      },
+      "megapixels": {
+        "nodeId": "48004",
+        "fieldName": "megapixels",
+        "type": "number",
+        "default": 4
+      }
+    },
+    "outputNodeIds": [
+      "48010"
+    ],
+    "requiresReference": false,
+    "cost_label": "20 créditos • Upscale 4 MP"
+  },
   "eros_image_inpaint": {
     "name": "Eros-Image Inpaint (Troca de Roupa)",
     "description": "Troca ou remove roupa em área selecionada por máscara, preservando o resto da imagem.",

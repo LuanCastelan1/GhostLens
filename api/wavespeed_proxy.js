@@ -499,13 +499,13 @@ module.exports = async (req, res) => {
       const dbLora = String((persona && persona.lora_name) || '');
       const bodyLora = String(body.lora_musa || body.lora_name || '');
       const workflowKey = String(body.workflow_key || body.model || '');
-      // O Provador por Referência tem dois modos:
-      // - "Sem LoRA": identidade vem da foto da musa; ignora qualquer LoRA do navegador.
+      // Workflows com LoRA opcional (Provador e Upscale 4 MP):
+      // - "Sem LoRA": ignora qualquer LoRA do navegador.
       // - "Com LoRA": exige o LoRA de API calibrado da persona.
-      const isOutfitRef = workflowKey === 'eros_image_outfit_ref';
-      const outfitUseLora = body.use_lora === true || body.use_lora === 'true';
-      if (isOutfitRef) {
-        if (!outfitUseLora) {
+      const isOptionalLora = workflowKey === 'eros_image_outfit_ref' || workflowKey === 'eros_image_upscale_4mp';
+      const useOptionalLora = body.use_lora === true || body.use_lora === 'true';
+      if (isOptionalLora) {
+        if (!useOptionalLora) {
           body.lora_musa = '';
           body.lora_name = '';
           body.lora_file = undefined;
