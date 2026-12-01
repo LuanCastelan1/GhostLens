@@ -1780,6 +1780,237 @@
     "requiresReference": false,
     "cost_label": "10 créditos • Relight"
   },
+  "eros_image_face_swap_hot": {
+    "name": "Eros-Image Face Swap Hot",
+    "description": "Troca o rosto com máscara e upscaler interno, mantendo corpo, roupa, pose e fundo.",
+    "mode": "image",
+    "control": "face_swap_hot",
+    "workflowId": "2127894188703698945",
+    "workflowFile": "02_EDITOR_EROS_IMAGE/PRONTOS ANALISADOS/08 - EROS FACESWAP HOT OFICIAL.json",
+    "instanceType": "plus",
+    "credits": 25,
+    "defaultSpeedMode": "ghostflash",
+    "speedModes": [
+      "ghostflash",
+      "ghostlite"
+    ],
+    "speedModeCredits": {
+      "ghostflash": 25,
+      "ghostlite": 15
+    },
+    "speedInstanceTypes": {
+      "ghostflash": "plus",
+      "ghostlite": "default"
+    },
+    "tags": [
+      "Eros-Image",
+      "Face Swap",
+      "Hot",
+      "Sem LoRA"
+    ],
+    "badge": "Eros-Image Face Swap Hot",
+    "button": "Trocar Rosto Hot",
+    "resultMode": "image",
+    "requiredAssets": [
+      "base_image",
+      "face_image"
+    ],
+    "assets": {
+      "base_image": {
+        "bodyKey": "base_image",
+        "type": "image"
+      },
+      "face_image": {
+        "bodyKey": "face_image",
+        "type": "image"
+      }
+    },
+    "inputs": {
+      "base_image": {
+        "nodeId": "22",
+        "fieldName": "image",
+        "assetKey": "base_image",
+        "assetValue": "fileName"
+      },
+      "face_image": {
+        "nodeId": "24",
+        "fieldName": "image",
+        "assetKey": "face_image",
+        "assetValue": "fileName"
+      },
+      "seed": {
+        "nodeId": "2",
+        "fieldName": "noise_seed",
+        "type": "number"
+      },
+      "steps": {
+        "nodeId": "4",
+        "fieldName": "steps",
+        "type": "number",
+        "default": 4
+      }
+    },
+    "outputNodeIds": [
+      "401"
+    ],
+    "requiresReference": false,
+    "hidden": true,
+    "cost_label": "25 créditos • Face Swap Hot"
+  },
+  "eros_image_face_swap_mass": {
+    "name": "Eros-Image Face Swap em Massa",
+    "description": "Troca o rosto da modelo em várias fotos de um ZIP, mantendo corpo, roupa e fundo, e devolve todas + colagem.",
+    "mode": "image",
+    "control": "face_swap_mass",
+    "workflowId": "2127892955860504578",
+    "workflowFile": "02_EDITOR_EROS_IMAGE/PRONTOS ANALISADOS/08 - EROS FACESWAP EM MASSA.json",
+    "instanceType": "plus",
+    "credits": 10,
+    "creditsPerPhoto": 10,
+    "defaultSpeedMode": "ghostlite",
+    "speedModes": [
+      "ghostflash",
+      "ghostlite"
+    ],
+    "speedModeCredits": {
+      "ghostflash": 10,
+      "ghostlite": 10
+    },
+    "speedInstanceTypes": {
+      "ghostflash": "plus",
+      "ghostlite": "default"
+    },
+    "tags": [
+      "Eros-Image",
+      "Face Swap",
+      "Lote ZIP",
+      "Sem LoRA"
+    ],
+    "badge": "Eros-Image Face Swap em Massa",
+    "button": "Trocar Rosto em Lote",
+    "resultMode": "all",
+    "requiredAssets": [
+      "face_image",
+      "zip_file"
+    ],
+    "assets": {
+      "face_image": {
+        "bodyKey": "face_image",
+        "type": "image"
+      },
+      "zip_file": {
+        "bodyKey": "zip_file",
+        "type": "zip"
+      }
+    },
+    "inputs": {
+      "face_image": {
+        "nodeId": "23",
+        "fieldName": "image",
+        "assetKey": "face_image",
+        "assetValue": "fileName"
+      },
+      "zip_file": {
+        "nodeId": "17",
+        "fieldName": "upload",
+        "assetKey": "zip_file",
+        "assetValue": "fileName"
+      },
+      "seed": {
+        "nodeId": "9",
+        "fieldName": "noise_seed",
+        "type": "number"
+      },
+      "steps": {
+        "nodeId": "7",
+        "fieldName": "steps",
+        "type": "number",
+        "default": 4
+      }
+    },
+    "outputNodeIds": [
+      "240",
+      "46"
+    ],
+    "requiresReference": false,
+    "cost_label": "10 créditos por foto"
+  },
+  "eros_image_face_swap": {
+    "name": "Eros-Image Face Swap",
+    "description": "Troca o rosto da modelo na foto base, mantendo corpo, roupa, pose e fundo.",
+    "mode": "image",
+    "control": "face_swap",
+    "workflowId": "2127895431798935554",
+    "workflowFile": "02_EDITOR_EROS_IMAGE/PRONTOS ANALISADOS/08 - EROS FACESWAP OFICIAL.json",
+    "instanceType": "plus",
+    "credits": 15,
+    "defaultSpeedMode": "ghostlite",
+    "speedModes": [
+      "ghostflash",
+      "ghostlite"
+    ],
+    "speedModeCredits": {
+      "ghostflash": 15,
+      "ghostlite": 15
+    },
+    "speedInstanceTypes": {
+      "ghostflash": "plus",
+      "ghostlite": "default"
+    },
+    "tags": [
+      "Eros-Image",
+      "Face Swap",
+      "Rosto",
+      "Sem LoRA"
+    ],
+    "badge": "Eros-Image Face Swap",
+    "button": "Trocar Rosto",
+    "resultMode": "image",
+    "requiredAssets": [
+      "base_image",
+      "face_image"
+    ],
+    "assets": {
+      "base_image": {
+        "bodyKey": "base_image",
+        "type": "image"
+      },
+      "face_image": {
+        "bodyKey": "face_image",
+        "type": "image"
+      }
+    },
+    "inputs": {
+      "base_image": {
+        "nodeId": "17",
+        "fieldName": "image",
+        "assetKey": "base_image",
+        "assetValue": "fileName"
+      },
+      "face_image": {
+        "nodeId": "23",
+        "fieldName": "image",
+        "assetKey": "face_image",
+        "assetValue": "fileName"
+      },
+      "seed": {
+        "nodeId": "9",
+        "fieldName": "noise_seed",
+        "type": "number"
+      },
+      "steps": {
+        "nodeId": "7",
+        "fieldName": "steps",
+        "type": "number",
+        "default": 4
+      }
+    },
+    "outputNodeIds": [
+      "240"
+    ],
+    "requiresReference": false,
+    "cost_label": "15 créditos • Face Swap"
+  },
   "eros_image_inpaint": {
     "name": "Eros-Image Inpaint (Troca de Roupa)",
     "description": "Troca ou remove roupa em área selecionada por máscara, preservando o resto da imagem.",

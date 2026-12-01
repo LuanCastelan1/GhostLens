@@ -8359,6 +8359,9 @@
       let currentUpscaleQuality = 4;
       let currentRelightImage = null;
       let currentRelightStyle = 'golden';
+      let currentFaceSwapFace = null;
+      let currentFaceSwapZip = null;
+      let currentFaceSwapCount = 0;
       let currentUpscaleZip = null;
       let currentGenerationInstance = null;
       let currentCreatorHiggsFirst = null;
@@ -9044,6 +9047,36 @@
                 <div style="font-size: 0.58rem; color: #64748b; line-height: 1.35;">A foto mantém rosto, pose, roupa e fundo; só a luz muda.</div>
               </div>
 
+              <!-- CONTROLES DO FACE SWAP EM MASSA -->
+              <div id="boxFaceSwapMassControls" style="display: none; flex-direction: column; gap: 10px; background: #0a0c12; border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; padding: 12px;">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                  <span style="font-size: 0.72rem; font-weight: 800; color: #fff;">Eros-Image Face Swap em Massa</span>
+                  <span style="font-size: 0.58rem; background: rgba(190,242,100,0.15); color: var(--accent-lime); padding: 2px 6px; border-radius: 4px; font-weight: 800;">LOTE ZIP</span>
+                </div>
+                <div>
+                  <div style="font-size: 0.62rem; color: #94a3b8; margin-bottom: 4px;">Foto do rosto (modelo)</div>
+                  <input type="file" id="fileFaceSwapFace" accept="image/*" style="display: none;" onchange="handleFaceSwapFaceUpload(this.files)">
+                  <label for="fileFaceSwapFace" style="height: 82px; border: 1.5px dashed rgba(56,189,248,0.3); border-radius: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; cursor: pointer; color: #38bdf8; background: rgba(56,189,248,0.03); overflow: hidden; position: relative;">
+                    <span style="font-size: 1.1rem; line-height: 1;">＋</span>
+                    <span style="font-size: 0.6rem; font-weight: 700;">Adicionar rosto</span>
+                    <img id="imgFaceSwapFacePreview" style="display: none; position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;" alt="">
+                  </label>
+                  <div id="lblFaceSwapFaceStatus" style="font-size: 0.58rem; color: #64748b; margin-top: 4px;">Nenhum rosto selecionado.</div>
+                </div>
+                <div>
+                  <div style="font-size: 0.62rem; color: #94a3b8; margin-bottom: 4px;">ZIP com as fotos base</div>
+                  <input type="file" id="fileFaceSwapZip" accept=".zip,application/zip" style="display: none;" onchange="handleFaceSwapZipUpload(this.files)">
+                  <label for="fileFaceSwapZip" style="height: 82px; border: 1.5px dashed rgba(190,242,100,0.3); border-radius: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; cursor: pointer; color: #bef264; background: rgba(190,242,100,0.03); overflow: hidden; position: relative;">
+                    <span style="font-size: 1.1rem; line-height: 1;">＋</span>
+                    <span style="font-size: 0.6rem; font-weight: 700;">Adicionar ZIP</span>
+                  </label>
+                  <div id="lblFaceSwapZipStatus" style="font-size: 0.58rem; color: #64748b; margin-top: 4px;">Nenhum ZIP selecionado.</div>
+                </div>
+                <div id="lblFaceSwapMassCost" style="font-size: 0.62rem; color: var(--accent-lime); font-weight: 700;">10 créditos por foto</div>
+                <div id="gridFaceSwapMassResults" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;"></div>
+                <div style="font-size: 0.58rem; color: #64748b; line-height: 1.35;">Cada foto do ZIP gera uma troca de rosto. O resultado volta como imagens + colagem.</div>
+              </div>
+
               <!-- CONTROLES ESPECÍFICOS DO KLING IMAGE -->
               <div id="boxGhostMotionImageControls" style="display: none; flex-direction: column; gap: 8px; background: #0a0c12; border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; padding: 10px;">
                 <div style="display: flex; justify-content: space-between; align-items: center;">
@@ -9299,7 +9332,7 @@
       function isUncensoredModel(id, control) {
         const ids = new Set(['eros_image_krea2', 'eros_image_krea2_1k', 'eros_image_krea2_film', 'eros_image_krea2_rh', 'eros_image_krea2_1k_rh', 'eros_image_lora_pose', 'eros_image_pose_extract', 'eros_image_body_swap', 'eros_image_outfit_ref', 'eros_image_upscale_4mp']);
         if (ids.has(String(id || ''))) return true;
-        return ['eros', 'edit', 'pose_extract', 'body_swap', 'outfit_ref', 'upscale'].includes(String(control || ''));
+        return ['eros', 'edit', 'pose_extract', 'body_swap', 'outfit_ref', 'upscale', 'face_swap_hot'].includes(String(control || ''));
       }
 
       function creatorPickerModel(m) {
@@ -9324,7 +9357,7 @@
 
       function applyCreatorCatalogToPicker(models) {
         const byMode = { image: [], video: [], audio: [] };
-        const hubControls = ['edit', 'pose_extract', 'body_swap', 'outfit_ref', 'upscale', 'relight'];
+        const hubControls = ['edit', 'pose_extract', 'body_swap', 'outfit_ref', 'upscale', 'relight', 'face_swap', 'face_swap_mass', 'face_swap_hot'];
         (models || []).filter(m => !hubControls.includes(String(m.control || ''))).forEach(m => {
           const mode = m.mode || 'image';
           if (!byMode[mode]) byMode[mode] = [];
@@ -9715,6 +9748,9 @@
           { id: 'tool_editor_body_swap', name: 'Body Swap', desc: 'Trocar a mulher da cena pela musa mantendo fundo e pose', model: 'eros_image_body_swap', pinned: false, icon: 'img_edit', section: 'Editor de Foto', uncensored: true },
           { id: 'tool_editor_outfit', name: 'Provador (Outfit Ref)', desc: 'Trocar a roupa da musa por uma foto de referência', model: 'eros_image_outfit_ref', pinned: false, icon: 'img_edit', section: 'Editor de Foto', uncensored: true },
           { id: 'tool_editor_relight', name: 'Relight', desc: 'Mudar a iluminação mantendo rosto, pose e fundo', model: 'eros_image_relight', pinned: false, icon: 'relight', section: 'Editor de Foto' },
+          { id: 'tool_face_swap', name: 'Face Swap', desc: 'Trocar o rosto mantendo corpo, roupa e fundo', model: 'eros_image_face_swap', pinned: false, icon: 'swap', section: 'Face Swap' },
+          { id: 'tool_face_swap_mass', name: 'Face Swap em Massa', desc: 'Trocar o rosto em várias fotos de um ZIP', model: 'eros_image_face_swap_mass', pinned: false, icon: 'swap', section: 'Face Swap' },
+          { id: 'tool_face_swap_hot', name: 'Face Swap Hot', desc: 'Face swap com upscale e modo hot', model: 'eros_image_face_swap_hot', pinned: false, icon: 'swap', section: 'Face Swap', disabled: true, badge: 'Em breve' },
           { id: 'tool_editor_inpaint', name: 'Inpaint de Roupa', desc: 'Trocar roupa por máscara', model: 'eros_image_inpaint', pinned: false, icon: 'img_edit', section: 'Editor de Foto', disabled: true, badge: 'Em breve' },
           { id: 'tool_editor_ref_pose', name: 'Ref Pose (Pinterest)', desc: 'Copiar pose de uma referência', model: 'eros_image_ref_pose', pinned: false, icon: 'img_edit', section: 'Editor de Foto', disabled: true, badge: 'Em breve' },
           { id: 'tool_upscale_4mp', name: 'Upscale 4 MP / 4K', desc: 'Refinar e upscalar com textura real', model: 'eros_image_upscale_4mp', pinned: false, icon: 'upscale', section: 'Upscale', uncensored: true },
@@ -9753,6 +9789,7 @@
         const icons = {
           img_gen: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><path d="m21 15-5-5L5 21"></path><path d="m19 5 1.5 1.5"></path></svg>',
           img_edit: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="m14 8 2 2-7 7H7v-2l7-7Z"></path></svg>',
+          swap: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 7h10l-3-3m3 3-3 3"></path><path d="M17 17H7l3 3m-3-3 3-3"></path></svg>',
           upscale: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg>',
           cinematic: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="2.18"></rect><line x1="7" y1="2" x2="7" y2="22"></line><line x1="17" y1="2" x2="17" y2="22"></line><line x1="2" y1="12" x2="22" y2="12"></line><line x1="2" y1="7" x2="7" y2="7"></line><line x1="2" y1="17" x2="7" y2="17"></line><line x1="17" y1="17" x2="22" y2="17"></line><line x1="17" y1="7" x2="22" y2="7"></line></svg>',
           variations: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="8" y="8" width="13" height="13" rx="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg>',
@@ -9845,6 +9882,7 @@
         const sectionIcons = {
           'Gerador de Imagens': 'img_gen',
           'Editor de Foto': 'img_edit',
+          'Face Swap': 'swap',
           'Upscale': 'upscale',
           'Outros': 'variations'
         };
@@ -10827,6 +10865,76 @@
       }
       window.handleRelightImageUpload = handleRelightImageUpload;
 
+      function countZipEntriesDataUrl(dataUrl) {
+        try {
+          const base64 = String(dataUrl || '').split(',')[1] || '';
+          const bin = atob(base64);
+          const bytes = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i += 1) bytes[i] = bin.charCodeAt(i);
+          for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65557); i -= 1) {
+            if (bytes[i] === 0x50 && bytes[i + 1] === 0x4b && bytes[i + 2] === 0x05 && bytes[i + 3] === 0x06) {
+              return bytes[i + 10] | (bytes[i + 11] << 8);
+            }
+          }
+        } catch (e) {}
+        return 0;
+      }
+
+      function updateFaceSwapMassCost() {
+        const el = document.getElementById('lblFaceSwapMassCost');
+        if (!el) return;
+        el.innerText = currentFaceSwapCount > 0
+          ? `${currentFaceSwapCount} fotos • ${currentFaceSwapCount * 10} créditos`
+          : '10 créditos por foto';
+      }
+      window.updateFaceSwapMassCost = updateFaceSwapMassCost;
+
+      async function handleFaceSwapFaceUpload(files) {
+        const file = (files || [])[0];
+        if (!file) return;
+        try {
+          currentFaceSwapFace = await ghostCompressImage(file, 1536, 0.92);
+          const img = document.getElementById('imgFaceSwapFacePreview');
+          if (img) { img.src = currentFaceSwapFace; img.style.display = 'block'; }
+          const status = document.getElementById('lblFaceSwapFaceStatus');
+          if (status) status.innerText = `${file.name} • rosto carregado`;
+          showToast('Rosto carregado.', 2500);
+        } catch (e) {
+          showToast('Não foi possível processar o rosto.', 4000);
+        }
+      }
+      window.handleFaceSwapFaceUpload = handleFaceSwapFaceUpload;
+
+      function handleFaceSwapZipUpload(files) {
+        const file = (files || [])[0];
+        if (!file) return;
+        if (file.size > 4 * 1024 * 1024) {
+          showToast('ZIP acima de 4 MB. Use um lote menor por enquanto.', 5000);
+          return;
+        }
+        readFileAsDataUrl(file).then((dataUrl) => {
+          currentFaceSwapZip = dataUrl;
+          currentFaceSwapCount = countZipEntriesDataUrl(dataUrl);
+          const status = document.getElementById('lblFaceSwapZipStatus');
+          if (status) status.innerText = `${file.name} • ${currentFaceSwapCount || '?'} fotos`;
+          updateFaceSwapMassCost();
+          showToast('ZIP carregado.', 2500);
+        }).catch(() => showToast('Não foi possível ler o ZIP.', 4000));
+      }
+      window.handleFaceSwapZipUpload = handleFaceSwapZipUpload;
+
+      function renderFaceSwapMassResults(media) {
+        const grid = document.getElementById('gridFaceSwapMassResults');
+        if (!grid) return;
+        const images = (media || []).filter((m) => m && m.url && m.media_type !== 'video');
+        grid.innerHTML = images.map((m) => `
+          <div onclick="setCreatorPreviewMedia('${m.url}', 'image')" style="height: 82px; border-radius: 7px; overflow: hidden; border: 1px solid rgba(255,255,255,0.08); cursor: pointer; background: #08090d;">
+            <img src="${m.url}" alt="Resultado" style="width: 100%; height: 100%; object-fit: cover; display: block;">
+          </div>
+        `).join('');
+      }
+      window.renderFaceSwapMassResults = renderFaceSwapMassResults;
+
       function readFileAsDataUrl(file) {
         return new Promise((resolve, reject) => {
           const reader = new FileReader();
@@ -10939,7 +11047,8 @@
           'boxImageEditControls',
           'boxPoseExtractControls',
           'boxUpscaleControls',
-          'boxRelightControls'
+          'boxRelightControls',
+          'boxFaceSwapMassControls'
         ];
         allBoxes.forEach(id => {
           const el = document.getElementById(id);
@@ -10954,7 +11063,7 @@
         const boxRefsImg = document.getElementById('boxReferencesImage');
         const boxRefsVid = document.getElementById('boxReferencesVideo');
 
-        if (model === 'image_edit_ph3' || model === 'eros_image_lora_pose' || model === 'eros_image_ref_pose' || model === 'eros_image_inpaint' || model === 'eros_image_body_swap' || model === 'eros_image_outfit_ref') {
+        if (model === 'image_edit_ph3' || model === 'eros_image_lora_pose' || model === 'eros_image_ref_pose' || model === 'eros_image_inpaint' || model === 'eros_image_body_swap' || model === 'eros_image_outfit_ref' || model === 'eros_image_face_swap') {
           if (boxErosFrame) boxErosFrame.style.display = 'none';
           if (boxGeneralRefs) boxGeneralRefs.style.display = 'none';
           if (boxRefsImg) boxRefsImg.style.display = 'none';
@@ -10981,6 +11090,9 @@
             } else if (model === 'eros_image_outfit_ref') {
               sceneLabel.innerText = 'Foto da roupa (referência)';
               charLabel.innerText = 'Foto da musa';
+            } else if (model === 'eros_image_face_swap') {
+              sceneLabel.innerText = 'Foto base (corpo/cena)';
+              charLabel.innerText = 'Foto do rosto (modelo)';
             } else {
               sceneLabel.innerText = 'Adicionar cenário';
               charLabel.innerText = 'Foto da musa';
@@ -11003,6 +11115,8 @@
               promptArea.placeholder = 'O Body Swap usa instruções internas. Você pode deixar o prompt vazio.';
             } else if (model === 'eros_image_outfit_ref') {
               promptArea.placeholder = 'O Provador usa instruções internas. Você pode deixar o prompt vazio.';
+            } else if (model === 'eros_image_face_swap') {
+              promptArea.placeholder = 'O Face Swap usa instruções internas.';
             }
           }
           if (!currentComposerCharacter) {
@@ -11068,6 +11182,13 @@
           if (boxRefsVid) boxRefsVid.style.display = 'none';
           document.getElementById('boxRelightControls')?.style.setProperty('display', 'flex');
           setRelightStyle(currentRelightStyle);
+        } else if (model === 'eros_image_face_swap_mass') {
+          if (boxErosFrame) boxErosFrame.style.display = 'none';
+          if (boxGeneralRefs) boxGeneralRefs.style.display = 'none';
+          if (boxRefsImg) boxRefsImg.style.display = 'none';
+          if (boxRefsVid) boxRefsVid.style.display = 'none';
+          document.getElementById('boxFaceSwapMassControls')?.style.setProperty('display', 'flex');
+          updateFaceSwapMassCost();
         } else if (liveControl === 'pose_extract') {
           if (boxErosFrame) boxErosFrame.style.display = 'none';
           if (boxGeneralRefs) boxGeneralRefs.style.display = 'none';
@@ -11111,7 +11232,7 @@
         }
 
         const promptContainer = document.getElementById('boxPromptContainer');
-        if (promptContainer) promptContainer.style.display = (model === 'upscale_capivara_mass' || model === 'eros_image_upscale_4mp' || model === 'eros_image_lora_pose' || liveControl === 'pose_extract') ? 'none' : 'block';
+        if (promptContainer) promptContainer.style.display = (model === 'upscale_capivara_mass' || model === 'eros_image_upscale_4mp' || model === 'eros_image_lora_pose' || liveControl === 'pose_extract' || model === 'eros_image_face_swap' || model === 'eros_image_face_swap_mass') ? 'none' : 'block';
         const bottomRow = document.getElementById('boxBottomControlsRow');
         if (bottomRow) bottomRow.style.display = (model === 'upscale_capivara_mass' || model === 'eros_image_upscale_4mp') ? 'none' : 'flex';
         const btnGen = document.getElementById('lblBtnGenText');
@@ -11517,7 +11638,7 @@
           showToast('Este modelo ainda não está disponível.', 5000);
           return;
         }
-        if (!motionEngine && !staticImageTool && !poseExtractLive && !currentCreatorRefs.length && !['eros_image_2k', 'eros_image_krea2', 'eros_image_krea2_1k', 'eros_image_krea2_film', 'eros_image_lora_pose', 'eros_image_ref_pose', 'eros_image_inpaint', 'eros_image_body_swap', 'eros_image_outfit_ref', 'eros_image_relight'].includes(currentCreatorModel)) {
+        if (!motionEngine && !staticImageTool && !poseExtractLive && !currentCreatorRefs.length && !['eros_image_2k', 'eros_image_krea2', 'eros_image_krea2_1k', 'eros_image_krea2_film', 'eros_image_lora_pose', 'eros_image_ref_pose', 'eros_image_inpaint', 'eros_image_body_swap', 'eros_image_outfit_ref', 'eros_image_relight', 'eros_image_face_swap', 'eros_image_face_swap_mass'].includes(currentCreatorModel)) {
           showToast('Adicione pelo menos uma foto de referência da musa.', 5000);
           return;
         }
@@ -11636,6 +11757,27 @@
           showToast('Envie a foto para relaightar.', 5000);
           return;
         }
+        if (currentCreatorModel === 'eros_image_face_swap') {
+          if (!currentComposerScene) {
+            showToast('Envie a foto base (corpo/cena).', 5000);
+            return;
+          }
+          if (!currentComposerCharacter && currentCreatorRefs[0]) currentComposerCharacter = currentCreatorRefs[0];
+          if (!currentComposerCharacter) {
+            showToast('Envie a foto do rosto da modelo.', 5000);
+            return;
+          }
+        }
+        if (currentCreatorModel === 'eros_image_face_swap_mass') {
+          if (!currentFaceSwapFace) {
+            showToast('Envie a foto do rosto da modelo.', 5000);
+            return;
+          }
+          if (!currentFaceSwapZip) {
+            showToast('Envie o ZIP com as fotos base.', 5000);
+            return;
+          }
+        }
         const prompt = normalizeCreatorPrompt(document.getElementById('txtCreatorPrompt')?.value || '');
         const multiPromptValues = ['1', '2', '3', '4'].map((i) => normalizeCreatorPrompt(document.getElementById(`txtMultiPrompt${i}`)?.value || ''));
         const activeMultiPrompts = multiPromptValues.filter(Boolean);
@@ -11650,7 +11792,7 @@
             showToast('Escreva pelo menos um prompt de pose.', 4000);
             return;
           }
-        } else if (!prompt && !poseExtractLive && !motionEngine && currentCreatorModel !== 'upscale_capivara_mass' && currentCreatorModel !== 'eros_image_body_swap' && currentCreatorModel !== 'eros_image_outfit_ref' && currentCreatorModel !== 'eros_image_upscale_4mp' && currentCreatorModel !== 'eros_image_relight') {
+        } else if (!prompt && !poseExtractLive && !motionEngine && currentCreatorModel !== 'upscale_capivara_mass' && currentCreatorModel !== 'eros_image_body_swap' && currentCreatorModel !== 'eros_image_outfit_ref' && currentCreatorModel !== 'eros_image_upscale_4mp' && currentCreatorModel !== 'eros_image_relight' && currentCreatorModel !== 'eros_image_face_swap' && currentCreatorModel !== 'eros_image_face_swap_mass') {
           showToast('Escreva o prompt da cena.', 4000);
           return;
         }
@@ -11677,6 +11819,10 @@
             statusLbl.innerText = 'Provando a roupa na musa...';
           } else if (currentCreatorModel === 'eros_image_relight') {
             statusLbl.innerText = 'Ajustando a iluminação da foto...';
+          } else if (currentCreatorModel === 'eros_image_face_swap') {
+            statusLbl.innerText = 'Trocando o rosto da modelo...';
+          } else if (currentCreatorModel === 'eros_image_face_swap_mass') {
+            statusLbl.innerText = 'Trocando o rosto no lote...';
           } else if (currentCreatorModel === 'upscale_capivara_mass' || currentCreatorModel === 'eros_image_upscale_4mp') {
             statusLbl.innerText = 'Restaurando e upscalando para 4 MP...';
           } else if (motionEngine) {
@@ -11786,6 +11932,17 @@
             payload.scene_image = currentComposerScene;
             payload.muse_image = currentComposerCharacter;
           }
+          if (currentCreatorModel === 'eros_image_face_swap') {
+            payload.base_image = currentComposerScene;
+            payload.face_image = currentComposerCharacter;
+            payload.references = [];
+          }
+          if (currentCreatorModel === 'eros_image_face_swap_mass') {
+            payload.face_image = currentFaceSwapFace;
+            payload.zip_file = currentFaceSwapZip;
+            payload.num_photos = currentFaceSwapCount || undefined;
+            payload.references = [];
+          }
           if (currentCreatorModel === 'eros_image_outfit_ref') {
             payload.muse_image = currentComposerCharacter;
             payload.outfit_image = currentComposerScene;
@@ -11831,6 +11988,9 @@
             extraImages.forEach((m) => addCreatorHistory(m.url));
             if ((currentCreatorModel === 'upscale_capivara_mass' || currentCreatorModel === 'eros_image_upscale_4mp') && final.media) {
               renderEnhancerResults(final.media);
+            }
+            if (currentCreatorModel === 'eros_image_face_swap_mass' && final.media) {
+              renderFaceSwapMassResults(final.media);
             }
             const costEl = document.getElementById('lblGenerationCost');
             const coins = final.consume_coins !== undefined && final.consume_coins !== null ? final.consume_coins : final.provider_cost;

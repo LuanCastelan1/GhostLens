@@ -162,10 +162,30 @@ function routeAutoLoraVariant(body) {
   else if (key === 'eros_image_krea2_1k') body.workflow_key = 'eros_image_krea2_1k_rh';
 }
 
+function countZipImages(dataUrl) {
+  try {
+    const match = /^data:[^;]+;base64,(.+)$/i.exec(String(dataUrl || ''));
+    if (!match) return 0;
+    const buf = Buffer.from(match[1], 'base64');
+    for (let i = buf.length - 22; i >= Math.max(0, buf.length - 65557); i -= 1) {
+      if (buf.readUInt32LE(i) === 0x06054b50) {
+        const total = buf.readUInt16LE(i + 10);
+        return Math.max(0, Math.min(50, total));
+      }
+    }
+  } catch {}
+  return 0;
+}
+
 function estimateCreatorCredits(body) {
   const key = String(body.workflow_key || body.model || '').trim();
   const config = getRunningHubCatalog().find((m) => m.id === key);
   if (!config) return 0;
+
+  if (key === 'eros_image_face_swap_mass') {
+    const count = countZipImages(body.zip_file) || Number(body.num_photos) || 1;
+    return (Number(config.creditsPerPhoto) || 10) * Math.max(1, Math.min(50, count));
+  }
 
   if (config.creditsPerPhoto) {
     const count = Math.max(1, Math.min(4, Number(body.num_photos) || 4));
@@ -566,7 +586,7 @@ module.exports = async (req, res) => {
       // Workflows com LoRA opcional (Provador e Upscale 4 MP):
       // - "Sem LoRA": ignora qualquer LoRA do navegador.
       // - "Com LoRA": exige o LoRA de API calibrado da persona.
-      const isOptionalLora = workflowKey === 'eros_image_outfit_ref' || workflowKey === 'eros_image_upscale_4mp' || workflowKey === 'eros_image_relight';
+      const isOptionalLora = workflowKey === 'eros_image_outfit_ref' || workflowKey === 'eros_image_upscale_4mp' || workflowKey === 'eros_image_relight' || workflowKey === 'eros_image_face_swap' || workflowKey === 'eros_image_face_swap_mass' || workflowKey === 'eros_image_face_swap_hot';
       const useOptionalLora = body.use_lora === true || body.use_lora === 'true';
       if (isOptionalLora) {
         if (!useOptionalLora) {
