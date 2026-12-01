@@ -8870,7 +8870,7 @@
                     </select>
                   </div>
                   <div id="poseLoraNotice" style="font-size: 0.6rem; color: #94a3b8; line-height: 1.35; background: rgba(148,163,184,0.08); border: 1px solid rgba(148,163,184,0.12); border-radius: 6px; padding: 6px 8px;">
-                    <strong style="color: #fbbf24;">Sem LoRA.</strong> A semelhança vem da foto base. Potencialize seus resultados com o LoRA da persona (se tiver).
+                    <strong style="color: #fbbf24;">LoRA necessário.</strong> Sem ele, a musa muda de rosto. <button type="button" onclick="openOrderLoraModal()" style="margin-left:6px; background: var(--accent-lime); color: #000; font-weight: 900; font-size: 0.58rem; border: none; padding: 4px 8px; border-radius: 5px; cursor: pointer; white-space: nowrap;">Calibrar LoRA (R$ 49,90)</button>
                   </div>
                   <textarea id="txtMultiPrompt1" rows="2" placeholder="1. De frente para a câmera, mesma pose agachada, pernas juntas..." style="width: 100%; background: #12141c; border: 1px solid rgba(255,255,255,0.1); color: #fff; padding: 6px 8px; border-radius: 6px; font-size: 0.66rem; font-family: inherit; resize: vertical; outline: none;"></textarea>
                   <textarea id="txtMultiPrompt2" rows="2" placeholder="2. Ângulo de cima, câmera alta, mesma roupa e cenário..." style="width: 100%; background: #12141c; border: 1px solid rgba(255,255,255,0.1); color: #fff; padding: 6px 8px; border-radius: 6px; font-size: 0.66rem; font-family: inherit; resize: vertical; outline: none;"></textarea>
@@ -10374,9 +10374,9 @@
         const loraName = String(currentPersonaLoraName || persona.lora_name || persona.lora_file || persona.lora_url || '');
         const hasLora = loraName.includes('api-lora-');
         if (hasLora) {
-          el.innerHTML = '<strong style="color: var(--accent-lime);">LoRA ativo.</strong> A identidade da persona será potencializada em todos os ângulos.';
+          el.innerHTML = '<strong style="color: var(--accent-lime);">LoRA ativo.</strong> A identidade da persona será preservada nos ângulos.';
         } else {
-          el.innerHTML = '<strong style="color: #fbbf24;">Sem LoRA.</strong> A semelhança vem da foto base. Potencialize seus resultados com o LoRA da persona (se tiver).';
+          el.innerHTML = '<strong style="color: #fbbf24;">LoRA necessário.</strong> Sem ele, a musa muda de rosto. <button type="button" onclick="openOrderLoraModal()" style="margin-left:6px; background: var(--accent-lime); color: #000; font-weight: 900; font-size: 0.58rem; border: none; padding: 4px 8px; border-radius: 5px; cursor: pointer; white-space: nowrap;">Calibrar LoRA (R$ 49,90)</button>';
         }
       }
       window.updatePoseLoraNotice = updatePoseLoraNotice;
