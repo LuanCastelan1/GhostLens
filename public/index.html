@@ -8299,6 +8299,7 @@
       let currentPoseRefs = [null, null, null, null];
       let currentPoseMode = 1;
       let currentPoseCount = 4;
+      let currentMultiPromptCount = 4;
       let currentCreatorVideoDuration = 5;
       let currentPersonaLoraName = '';
       const CREATOR_VIDEO_CREDITS_PER_SECOND = 35;
@@ -8859,7 +8860,15 @@
                   </div>
                 </div>
                 <div id="boxMultiPromptControls" style="display: none; flex-direction: column; gap: 6px;">
-                  <div style="font-size: 0.62rem; font-weight: 800; color: var(--accent-lime); text-transform: uppercase;">4 Prompts • 4 Ângulos na mesma foto</div>
+                  <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+                    <div style="font-size: 0.62rem; font-weight: 800; color: var(--accent-lime); text-transform: uppercase;">Poses na mesma foto</div>
+                    <select id="selMultiPromptCount" onchange="setMultiPromptCount(this.value)" style="background: #12141c; border: 1px solid rgba(255,255,255,0.1); color: #fff; padding: 4px 8px; border-radius: 6px; font-size: 0.62rem; outline: none;">
+                      <option value="1">1 pose</option>
+                      <option value="2">2 poses</option>
+                      <option value="3">3 poses</option>
+                      <option value="4" selected>4 poses</option>
+                    </select>
+                  </div>
                   <textarea id="txtMultiPrompt1" rows="2" placeholder="1. De frente para a câmera, mesma pose agachada, pernas juntas..." style="width: 100%; background: #12141c; border: 1px solid rgba(255,255,255,0.1); color: #fff; padding: 6px 8px; border-radius: 6px; font-size: 0.66rem; font-family: inherit; resize: vertical; outline: none;"></textarea>
                   <textarea id="txtMultiPrompt2" rows="2" placeholder="2. Ângulo de cima, câmera alta, mesma roupa e cenário..." style="width: 100%; background: #12141c; border: 1px solid rgba(255,255,255,0.1); color: #fff; padding: 6px 8px; border-radius: 6px; font-size: 0.66rem; font-family: inherit; resize: vertical; outline: none;"></textarea>
                   <textarea id="txtMultiPrompt3" rows="2" placeholder="3. Em pé, encostada na cama, mesmo quarto..." style="width: 100%; background: #12141c; border: 1px solid rgba(255,255,255,0.1); color: #fff; padding: 6px 8px; border-radius: 6px; font-size: 0.66rem; font-family: inherit; resize: vertical; outline: none;"></textarea>
@@ -10320,6 +10329,25 @@
       }
       window.setPoseCount = setPoseCount;
 
+      function updateLoraPoseCost() {
+        if (currentCreatorModel !== 'eros_image_lora_pose') return;
+        const el = document.getElementById('creatorCostLabel');
+        if (el) el.innerText = `${15 * currentMultiPromptCount} créditos • ${currentMultiPromptCount} ${currentMultiPromptCount === 1 ? 'pose' : 'poses'}`;
+      }
+      window.updateLoraPoseCost = updateLoraPoseCost;
+
+      function setMultiPromptCount(value) {
+        currentMultiPromptCount = Math.max(1, Math.min(4, Number(value) || 4));
+        const sel = document.getElementById('selMultiPromptCount');
+        if (sel) sel.value = String(currentMultiPromptCount);
+        for (let i = 1; i <= 4; i += 1) {
+          const area = document.getElementById(`txtMultiPrompt${i}`);
+          if (area) area.style.display = i <= currentMultiPromptCount ? 'block' : 'none';
+        }
+        updateLoraPoseCost();
+      }
+      window.setMultiPromptCount = setMultiPromptCount;
+
       function isCreatorVideoModel(model) {
         if (!model) return false;
         if (MOTION_ENGINES[model]) return true;
@@ -10816,6 +10844,7 @@
         const costLbl = document.getElementById('creatorCostLabel');
         if (costLbl) costLbl.innerText = meta.cost || '(c) 80 - 120';
         if (liveControl === 'pose_extract') updatePoseExtractCost();
+        if (model === 'eros_image_lora_pose') { setMultiPromptCount(currentMultiPromptCount); updateLoraPoseCost(); }
         updateCreatorDurationCost();
         const canvasBadge = document.getElementById('lblCanvasModelBadge');
         if (canvasBadge) canvasBadge.innerText = meta.badge || model;
@@ -11294,8 +11323,14 @@
         const multiPromptValues = ['1', '2', '3', '4'].map((i) => normalizeCreatorPrompt(document.getElementById(`txtMultiPrompt${i}`)?.value || ''));
         const activeMultiPrompts = multiPromptValues.filter(Boolean);
         if (currentCreatorModel === 'eros_image_lora_pose') {
+          for (let i = 0; i < currentMultiPromptCount; i += 1) {
+            if (!multiPromptValues[i]) {
+              showToast(`Escreva o prompt da pose ${i + 1}.`, 4000);
+              return;
+            }
+          }
           if (!activeMultiPrompts.length) {
-            showToast('Escreva pelo menos um dos 4 prompts de ângulo.', 4000);
+            showToast('Escreva pelo menos um prompt de pose.', 4000);
             return;
           }
         } else if (!prompt && !poseExtractLive && !motionEngine && currentCreatorModel !== 'upscale_capivara_mass') {
@@ -11374,7 +11409,8 @@
             prompt: fullPrompt,
             prompts: currentCreatorModel === 'eros_image_lora_pose' ? fullPrompts : undefined,
             aspect_ratio: currentCreatorAspectRatio,
-            batch_size: currentCreatorModel === 'eros_image_lora_pose' ? currentCreatorBatchCount : undefined,
+            batch_size: undefined,
+            num_photos: currentCreatorModel === 'eros_image_lora_pose' ? currentMultiPromptCount : undefined,
             references: currentCreatorRefs,
             persona_id: currentCreatorProfileId,
             persona_name: currentCreatorMusa,

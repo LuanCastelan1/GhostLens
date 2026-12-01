@@ -167,6 +167,11 @@ function estimateCreatorCredits(body) {
   const config = getRunningHubCatalog().find((m) => m.id === key);
   if (!config) return 0;
 
+  if (config.creditsPerPhoto) {
+    const count = Math.max(1, Math.min(4, Number(body.num_photos) || 4));
+    return (Number(config.creditsPerPhoto) || 0) * count;
+  }
+
   if (config.control === 'pose_extract') {
     const count = Math.max(1, Math.min(4, Number(body.num_photos) || 4));
     return (Number(config.credits) || 20) * count;

@@ -1040,14 +1040,14 @@
     "cost_label": "15 créditos • Editor NSFW"
   },
   "eros_image_lora_pose": {
-    "name": "Eros-Image Pose Editor (4 Ângulos)",
-    "description": "Edita a mesma foto da musa com 4 prompts diferentes em uma única tarefa: frente, ângulo de cima, em pé, selfie por cima do ombro etc. Preserva rosto, pele, derme e ambiente com o LoRA da persona.",
+    "name": "Eros-Image Pose Editor (1-4 Poses)",
+    "description": "Edita a foto da musa com 1 a 4 poses diferentes por prompt, preservando roupa, fundo, rosto e derme.",
     "mode": "image",
     "control": "edit",
     "workflowId": "",
-    "workflowFile": "02_EDITOR_EROS_IMAGE/02_EROS_IMAGE_LORA_POSE_PROMPT.json",
+    "workflowFile": "02_EDITOR_EROS_IMAGE/PRONTOS ANALIZADOS/02_EROS_IMAGE_LORA_POSE_RH_4X.json",
     "instanceType": "plus",
-    "credits": 40,
+    "credits": 15,
     "defaultSpeedMode": "ghostlite",
     "speedModes": [
       "ghostflash",
@@ -1089,11 +1089,10 @@
       },
       "lora_musa": {
         "nodeId": "101",
-        "fieldName": "lora_name",
+        "fieldName": "file_name",
         "weightField": "strength_model",
         "source": "persona_lora",
-        "defaultWeight": 1.0,
-        "default": "phone_photography_2025_krea2.safetensors"
+        "defaultWeight": 1.5
       },
       "prompt_1": {
         "nodeId": "41052",
@@ -1156,7 +1155,15 @@
       "44057"
     ],
     "requiresReference": false,
-    "cost_label": "40 créditos • 4 ângulos"
+    "cost_label": "15 créditos por pose",
+    "workflowIdsByCount": {
+      "1": "",
+      "2": "",
+      "3": "",
+      "4": ""
+    },
+    "creditsPerPhoto": 15,
+    "countVariants": true
   },
   "eros_image_ref_pose": {
     "name": "Eros-Image Ref Pose (Pinterest + Musa)",
