@@ -207,6 +207,11 @@ function estimateCreatorCredits(body) {
     return megapixels >= 8 ? 30 : (Number(config.credits) || 20);
   }
 
+  if (key === 'eros_image_inpaint_flux3') {
+    const megapixels = Number(body.megapixels) || 2;
+    return megapixels >= 4 ? 30 : 20;
+  }
+
   return Number(config.credits) || 0;
 }
 
@@ -586,7 +591,7 @@ module.exports = async (req, res) => {
       // Workflows com LoRA opcional (Provador e Upscale 4 MP):
       // - "Sem LoRA": ignora qualquer LoRA do navegador.
       // - "Com LoRA": exige o LoRA de API calibrado da persona.
-      const isOptionalLora = workflowKey === 'eros_image_outfit_ref' || workflowKey === 'eros_image_upscale_4mp' || workflowKey === 'eros_image_relight' || workflowKey === 'eros_image_face_swap' || workflowKey === 'eros_image_face_swap_mass' || workflowKey === 'eros_image_face_swap_hot';
+      const isOptionalLora = workflowKey === 'eros_image_outfit_ref' || workflowKey === 'eros_image_upscale_4mp' || workflowKey === 'eros_image_relight' || workflowKey === 'eros_image_face_swap' || workflowKey === 'eros_image_face_swap_mass' || workflowKey === 'eros_image_face_swap_hot' || workflowKey === 'eros_image_inpaint_flux3';
       const useOptionalLora = body.use_lora === true || body.use_lora === 'true';
       if (isOptionalLora) {
         if (!useOptionalLora) {

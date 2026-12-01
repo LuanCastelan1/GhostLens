@@ -1780,6 +1780,96 @@
     "requiresReference": false,
     "cost_label": "10 créditos • Relight"
   },
+  "eros_image_inpaint_flux3": {
+    "name": "Eros-Image Inpaint de Roupa",
+    "description": "Troca a roupa da musa por texto, mantendo rosto, pose, cabelo, pele e fundo.",
+    "mode": "image",
+    "control": "inpaint",
+    "workflowId": "2127898108876378114",
+    "workflowFile": "02_EDITOR_EROS_IMAGE/PRONTOS ANALISADOS/22_EROS_FLUX 3 IMPAINTING O MELHOR_v1..json",
+    "instanceType": "plus",
+    "credits": 20,
+    "defaultSpeedMode": "ghostlite",
+    "speedModes": [
+      "ghostflash",
+      "ghostlite"
+    ],
+    "speedModeCredits": {
+      "ghostflash": 30,
+      "ghostlite": 20
+    },
+    "speedInstanceTypes": {
+      "ghostflash": "plus",
+      "ghostlite": "default"
+    },
+    "tags": [
+      "Eros-Image",
+      "Inpaint",
+      "Troca de Roupa",
+      "Texto"
+    ],
+    "badge": "Eros-Image Inpaint",
+    "button": "Trocar Roupa por Texto",
+    "resultMode": "image",
+    "requiredAssets": [
+      "image"
+    ],
+    "assets": {
+      "image": {
+        "bodyKey": "image",
+        "type": "image"
+      }
+    },
+    "inputs": {
+      "image": {
+        "nodeId": "11",
+        "fieldName": "image",
+        "assetKey": "image",
+        "assetValue": "fileName"
+      },
+      "prompt": {
+        "nodeId": "45",
+        "fieldName": "prompt",
+        "source": "prompt"
+      },
+      "megapixels": {
+        "nodeId": "17",
+        "fieldName": "resolution.megapixels",
+        "type": "number",
+        "default": 2
+      },
+      "width": {
+        "nodeId": "33",
+        "fieldName": "width",
+        "type": "number"
+      },
+      "height": {
+        "nodeId": "33",
+        "fieldName": "height",
+        "type": "number"
+      },
+      "editor_state": {
+        "nodeId": "33",
+        "fieldName": "editor_state"
+      },
+      "seed": {
+        "nodeId": "7",
+        "fieldName": "seed",
+        "type": "number"
+      },
+      "steps": {
+        "nodeId": "7",
+        "fieldName": "steps",
+        "type": "number",
+        "default": 8
+      }
+    },
+    "outputNodeIds": [
+      "9"
+    ],
+    "requiresReference": false,
+    "cost_label": "20 créditos • 2K / 30 créditos • 4K"
+  },
   "eros_image_face_swap_hot": {
     "name": "Eros-Image Face Swap Hot",
     "description": "Troca o rosto com máscara e upscaler interno, mantendo corpo, roupa, pose e fundo.",

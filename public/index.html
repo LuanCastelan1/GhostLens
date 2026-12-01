@@ -8362,6 +8362,11 @@
       let currentFaceSwapFace = null;
       let currentFaceSwapZip = null;
       let currentFaceSwapCount = 0;
+      let currentInpaintImage = null;
+      let currentInpaintWidth = 768;
+      let currentInpaintHeight = 1344;
+      let currentInpaintQuality = 2;
+      let currentInpaintEditorState = '';
       let currentUpscaleZip = null;
       let currentGenerationInstance = null;
       let currentCreatorHiggsFirst = null;
@@ -9047,6 +9052,37 @@
                 <div style="font-size: 0.58rem; color: #64748b; line-height: 1.35;">A foto mantém rosto, pose, roupa e fundo; só a luz muda.</div>
               </div>
 
+              <!-- CONTROLES DO INPAINT DE ROUPA -->
+              <div id="boxInpaintControls" style="display: none; flex-direction: column; gap: 10px; background: #0a0c12; border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; padding: 12px;">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                  <span style="font-size: 0.72rem; font-weight: 800; color: #fff;">Eros-Image Inpaint de Roupa</span>
+                  <span style="font-size: 0.58rem; background: rgba(190,242,100,0.15); color: var(--accent-lime); padding: 2px 6px; border-radius: 4px; font-weight: 800;">TROCA POR TEXTO</span>
+                </div>
+                <div>
+                  <div style="font-size: 0.62rem; color: #94a3b8; margin-bottom: 4px;">Foto da musa</div>
+                  <input type="file" id="fileInpaintImage" accept="image/*" style="display: none;" onchange="handleInpaintImageUpload(this.files)">
+                  <label for="fileInpaintImage" style="height: 88px; border: 1.5px dashed rgba(190,242,100,0.3); border-radius: 9px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; cursor: pointer; color: #bef264; background: rgba(190,242,100,0.03); overflow: hidden; position: relative;">
+                    <span style="font-size: 1.2rem; line-height: 1;">＋</span>
+                    <span style="font-size: 0.6rem; font-weight: 700;">Adicionar foto</span>
+                    <img id="imgInpaintPreview" style="display: none; position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;" alt="">
+                  </label>
+                  <div id="lblInpaintStatus" style="font-size: 0.58rem; color: #64748b; margin-top: 4px;">Nenhuma foto selecionada.</div>
+                </div>
+                <div>
+                  <div style="font-size: 0.62rem; color: #94a3b8; margin-bottom: 4px;">Qualidade</div>
+                  <select id="selInpaintQuality" onchange="updateInpaintCost()" style="width: 100%; background: #12141c; border: 1px solid rgba(255,255,255,0.1); color: #fff; padding: 6px 8px; border-radius: 6px; font-size: 0.64rem; outline: none;">
+                    <option value="2" selected>2K (2 MP) • 20 créditos</option>
+                    <option value="4">4K (4 MP) • 30 créditos</option>
+                  </select>
+                </div>
+                <div>
+                  <div style="font-size: 0.62rem; color: #94a3b8; margin-bottom: 4px;">Roupa desejada</div>
+                  <textarea id="txtInpaintOutfit" rows="3" placeholder="Ex: vestido preto justo, jeans + cropped branco, biquíni..." style="width: 100%; background: #12141c; border: 1px solid rgba(255,255,255,0.1); color: #fff; padding: 7px 9px; border-radius: 6px; font-size: 0.66rem; font-family: inherit; resize: vertical; outline: none;"></textarea>
+                </div>
+                <div id="lblInpaintCost" style="font-size: 0.62rem; color: var(--accent-lime); font-weight: 700;">2K • 20 créditos</div>
+                <div style="font-size: 0.58rem; color: #64748b; line-height: 1.35;">Mantém rosto, pose, cabelo, pele e fundo; troca só a roupa.</div>
+              </div>
+
               <!-- CONTROLES DO FACE SWAP EM MASSA -->
               <div id="boxFaceSwapMassControls" style="display: none; flex-direction: column; gap: 10px; background: #0a0c12; border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; padding: 12px;">
                 <div style="display: flex; justify-content: space-between; align-items: center;">
@@ -9357,7 +9393,7 @@
 
       function applyCreatorCatalogToPicker(models) {
         const byMode = { image: [], video: [], audio: [] };
-        const hubControls = ['edit', 'pose_extract', 'body_swap', 'outfit_ref', 'upscale', 'relight', 'face_swap', 'face_swap_mass', 'face_swap_hot'];
+        const hubControls = ['edit', 'pose_extract', 'body_swap', 'outfit_ref', 'upscale', 'relight', 'face_swap', 'face_swap_mass', 'face_swap_hot', 'inpaint'];
         (models || []).filter(m => !hubControls.includes(String(m.control || ''))).forEach(m => {
           const mode = m.mode || 'image';
           if (!byMode[mode]) byMode[mode] = [];
@@ -9751,7 +9787,7 @@
           { id: 'tool_face_swap', name: 'Face Swap', desc: 'Trocar o rosto mantendo corpo, roupa e fundo', model: 'eros_image_face_swap', pinned: false, icon: 'swap', section: 'Face Swap' },
           { id: 'tool_face_swap_mass', name: 'Face Swap em Massa', desc: 'Trocar o rosto em várias fotos de um ZIP', model: 'eros_image_face_swap_mass', pinned: false, icon: 'swap', section: 'Face Swap' },
           { id: 'tool_face_swap_hot', name: 'Face Swap Hot', desc: 'Face swap com upscale e modo hot', model: 'eros_image_face_swap_hot', pinned: false, icon: 'swap', section: 'Face Swap', disabled: true, badge: 'Em breve' },
-          { id: 'tool_editor_inpaint', name: 'Inpaint de Roupa', desc: 'Trocar roupa por máscara', model: 'eros_image_inpaint', pinned: false, icon: 'img_edit', section: 'Editor de Foto', disabled: true, badge: 'Em breve' },
+          { id: 'tool_editor_inpaint', name: 'Inpaint de Roupa', desc: 'Trocar a roupa por texto mantendo rosto, pose e fundo', model: 'eros_image_inpaint_flux3', pinned: false, icon: 'img_edit', section: 'Editor de Foto' },
           { id: 'tool_editor_ref_pose', name: 'Ref Pose (Pinterest)', desc: 'Copiar pose de uma referência', model: 'eros_image_ref_pose', pinned: false, icon: 'img_edit', section: 'Editor de Foto', disabled: true, badge: 'Em breve' },
           { id: 'tool_upscale_4mp', name: 'Upscale 4 MP / 4K', desc: 'Refinar e upscalar com textura real', model: 'eros_image_upscale_4mp', pinned: false, icon: 'upscale', section: 'Upscale', uncensored: true },
           { id: 'tool_upscale_highres', name: 'Upscale 6K / 8K', desc: 'Upscale de alta resolução para 6K/8K', model: '', pinned: false, icon: 'upscale', section: 'Upscale', disabled: true, badge: 'Em breve' },
@@ -10935,6 +10971,63 @@
       }
       window.renderFaceSwapMassResults = renderFaceSwapMassResults;
 
+      function buildInpaintEditorState(width, height) {
+        const w = Math.max(1, Number(width) || 768);
+        const h = Math.max(1, Number(height) || 1344);
+        const box = {
+          metadata: { palette: [], text: '', type: 'obj', desc: 'the outfit and clothing area' },
+          x: Math.round(w * 0.0833),
+          y: Math.round(h * 0.238),
+          width: Math.round(w * 0.8333),
+          height: Math.round(h * 0.6696)
+        };
+        return JSON.stringify({ __value__: [box] });
+      }
+      window.buildInpaintEditorState = buildInpaintEditorState;
+
+      function buildInpaintPrompt(outfit) {
+        const text = String(outfit || '').trim() || 'a fitted black mini dress with natural creases and subtle sheen';
+        return `Inpainted clothing edit of the exact same woman in the exact same pose and framing: replace only the outfit inside <obj_1> with ${text}. Preserve her exact face, eyes, expression, hair, skin texture, hands, lighting, and background unchanged, with realistic fabric contact and shadows.`;
+      }
+      window.buildInpaintPrompt = buildInpaintPrompt;
+
+      function getInpaintImageDimensions(dataUrl) {
+        return new Promise((resolve) => {
+          const img = new Image();
+          img.onload = () => resolve({ width: img.naturalWidth, height: img.naturalHeight });
+          img.onerror = () => resolve({ width: 768, height: 1344 });
+          img.src = dataUrl;
+        });
+      }
+
+      async function handleInpaintImageUpload(files) {
+        const file = (files || [])[0];
+        if (!file) return;
+        try {
+          currentInpaintImage = await ghostCompressImage(file, 1536, 0.92);
+          const dims = await getInpaintImageDimensions(currentInpaintImage);
+          currentInpaintWidth = dims.width;
+          currentInpaintHeight = dims.height;
+          currentInpaintEditorState = buildInpaintEditorState(dims.width, dims.height);
+          const img = document.getElementById('imgInpaintPreview');
+          if (img) { img.src = currentInpaintImage; img.style.display = 'block'; }
+          const status = document.getElementById('lblInpaintStatus');
+          if (status) status.innerText = `${file.name} • ${dims.width}×${dims.height}`;
+          showToast('Foto carregada para inpaint.', 2500);
+        } catch (e) {
+          showToast('Não foi possível processar a foto.', 4000);
+        }
+      }
+      window.handleInpaintImageUpload = handleInpaintImageUpload;
+
+      function updateInpaintCost() {
+        const sel = document.getElementById('selInpaintQuality');
+        currentInpaintQuality = Number(sel?.value) || 2;
+        const el = document.getElementById('lblInpaintCost');
+        if (el) el.innerText = currentInpaintQuality >= 4 ? '4K • 30 créditos' : '2K • 20 créditos';
+      }
+      window.updateInpaintCost = updateInpaintCost;
+
       function readFileAsDataUrl(file) {
         return new Promise((resolve, reject) => {
           const reader = new FileReader();
@@ -11048,7 +11141,8 @@
           'boxPoseExtractControls',
           'boxUpscaleControls',
           'boxRelightControls',
-          'boxFaceSwapMassControls'
+          'boxFaceSwapMassControls',
+          'boxInpaintControls'
         ];
         allBoxes.forEach(id => {
           const el = document.getElementById(id);
@@ -11189,6 +11283,13 @@
           if (boxRefsVid) boxRefsVid.style.display = 'none';
           document.getElementById('boxFaceSwapMassControls')?.style.setProperty('display', 'flex');
           updateFaceSwapMassCost();
+        } else if (model === 'eros_image_inpaint_flux3') {
+          if (boxErosFrame) boxErosFrame.style.display = 'none';
+          if (boxGeneralRefs) boxGeneralRefs.style.display = 'none';
+          if (boxRefsImg) boxRefsImg.style.display = 'none';
+          if (boxRefsVid) boxRefsVid.style.display = 'none';
+          document.getElementById('boxInpaintControls')?.style.setProperty('display', 'flex');
+          updateInpaintCost();
         } else if (liveControl === 'pose_extract') {
           if (boxErosFrame) boxErosFrame.style.display = 'none';
           if (boxGeneralRefs) boxGeneralRefs.style.display = 'none';
@@ -11232,7 +11333,7 @@
         }
 
         const promptContainer = document.getElementById('boxPromptContainer');
-        if (promptContainer) promptContainer.style.display = (model === 'upscale_capivara_mass' || model === 'eros_image_upscale_4mp' || model === 'eros_image_lora_pose' || liveControl === 'pose_extract' || model === 'eros_image_face_swap' || model === 'eros_image_face_swap_mass') ? 'none' : 'block';
+        if (promptContainer) promptContainer.style.display = (model === 'upscale_capivara_mass' || model === 'eros_image_upscale_4mp' || model === 'eros_image_lora_pose' || liveControl === 'pose_extract' || model === 'eros_image_face_swap' || model === 'eros_image_face_swap_mass' || model === 'eros_image_inpaint_flux3') ? 'none' : 'block';
         const bottomRow = document.getElementById('boxBottomControlsRow');
         if (bottomRow) bottomRow.style.display = (model === 'upscale_capivara_mass' || model === 'eros_image_upscale_4mp') ? 'none' : 'flex';
         const btnGen = document.getElementById('lblBtnGenText');
@@ -11638,7 +11739,7 @@
           showToast('Este modelo ainda não está disponível.', 5000);
           return;
         }
-        if (!motionEngine && !staticImageTool && !poseExtractLive && !currentCreatorRefs.length && !['eros_image_2k', 'eros_image_krea2', 'eros_image_krea2_1k', 'eros_image_krea2_film', 'eros_image_lora_pose', 'eros_image_ref_pose', 'eros_image_inpaint', 'eros_image_body_swap', 'eros_image_outfit_ref', 'eros_image_relight', 'eros_image_face_swap', 'eros_image_face_swap_mass'].includes(currentCreatorModel)) {
+        if (!motionEngine && !staticImageTool && !poseExtractLive && !currentCreatorRefs.length && !['eros_image_2k', 'eros_image_krea2', 'eros_image_krea2_1k', 'eros_image_krea2_film', 'eros_image_lora_pose', 'eros_image_ref_pose', 'eros_image_inpaint', 'eros_image_body_swap', 'eros_image_outfit_ref', 'eros_image_relight', 'eros_image_face_swap', 'eros_image_face_swap_mass', 'eros_image_inpaint_flux3'].includes(currentCreatorModel)) {
           showToast('Adicione pelo menos uma foto de referência da musa.', 5000);
           return;
         }
@@ -11778,6 +11879,10 @@
             return;
           }
         }
+        if (currentCreatorModel === 'eros_image_inpaint_flux3' && !currentInpaintImage) {
+          showToast('Envie a foto da musa para o inpaint.', 5000);
+          return;
+        }
         const prompt = normalizeCreatorPrompt(document.getElementById('txtCreatorPrompt')?.value || '');
         const multiPromptValues = ['1', '2', '3', '4'].map((i) => normalizeCreatorPrompt(document.getElementById(`txtMultiPrompt${i}`)?.value || ''));
         const activeMultiPrompts = multiPromptValues.filter(Boolean);
@@ -11792,7 +11897,7 @@
             showToast('Escreva pelo menos um prompt de pose.', 4000);
             return;
           }
-        } else if (!prompt && !poseExtractLive && !motionEngine && currentCreatorModel !== 'upscale_capivara_mass' && currentCreatorModel !== 'eros_image_body_swap' && currentCreatorModel !== 'eros_image_outfit_ref' && currentCreatorModel !== 'eros_image_upscale_4mp' && currentCreatorModel !== 'eros_image_relight' && currentCreatorModel !== 'eros_image_face_swap' && currentCreatorModel !== 'eros_image_face_swap_mass') {
+        } else if (!prompt && !poseExtractLive && !motionEngine && currentCreatorModel !== 'upscale_capivara_mass' && currentCreatorModel !== 'eros_image_body_swap' && currentCreatorModel !== 'eros_image_outfit_ref' && currentCreatorModel !== 'eros_image_upscale_4mp' && currentCreatorModel !== 'eros_image_relight' && currentCreatorModel !== 'eros_image_face_swap' && currentCreatorModel !== 'eros_image_face_swap_mass' && currentCreatorModel !== 'eros_image_inpaint_flux3') {
           showToast('Escreva o prompt da cena.', 4000);
           return;
         }
@@ -11823,6 +11928,8 @@
             statusLbl.innerText = 'Trocando o rosto da modelo...';
           } else if (currentCreatorModel === 'eros_image_face_swap_mass') {
             statusLbl.innerText = 'Trocando o rosto no lote...';
+          } else if (currentCreatorModel === 'eros_image_inpaint_flux3') {
+            statusLbl.innerText = 'Editando a roupa da musa...';
           } else if (currentCreatorModel === 'upscale_capivara_mass' || currentCreatorModel === 'eros_image_upscale_4mp') {
             statusLbl.innerText = 'Restaurando e upscalando para 4 MP...';
           } else if (motionEngine) {
@@ -11942,6 +12049,17 @@
             payload.zip_file = currentFaceSwapZip;
             payload.num_photos = currentFaceSwapCount || undefined;
             payload.references = [];
+          }
+          if (currentCreatorModel === 'eros_image_inpaint_flux3') {
+            const outfit = document.getElementById('txtInpaintOutfit')?.value || '';
+            payload.image = currentInpaintImage;
+            payload.prompt = buildInpaintPrompt(outfit);
+            payload.megapixels = currentInpaintQuality;
+            payload.width = currentInpaintWidth;
+            payload.height = currentInpaintHeight;
+            payload.editor_state = currentInpaintEditorState || buildInpaintEditorState(currentInpaintWidth, currentInpaintHeight);
+            payload.references = [];
+            if (currentInpaintQuality >= 4) payload.speed_mode = 'ghostflash';
           }
           if (currentCreatorModel === 'eros_image_outfit_ref') {
             payload.muse_image = currentComposerCharacter;
