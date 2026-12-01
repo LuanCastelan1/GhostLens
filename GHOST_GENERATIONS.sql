@@ -21,6 +21,7 @@ create table if not exists public.ghost_generations (
   task_id text,
   status text not null default 'processing',
   credits_charged numeric(12, 2) not null default 0,
+  price_brl numeric(12, 2) generated always as (credits_charged * 0.01) stored,
   provider_coins numeric(14, 4),
   provider_cost_usd numeric(14, 6),
   charged_point numeric(14, 4),
@@ -55,3 +56,23 @@ grant all on public.ghost_generations to service_role;
 
 comment on table public.ghost_generations is
   'Log de gerações do GhostLens: créditos cobrados, custo/tempo do provedor e status.';
+
+-- Exemplos de consulta para a tabela de preços/margem:
+-- select workflow_key,
+--        count(*) as geracoes,
+--        sum(credits_charged) as creditos,
+--        sum(price_brl) as receita_brl,
+--        sum(provider_cost_usd) as custo_usd,
+--        avg(task_cost_time) as tempo_medio_seg
+--   from public.ghost_generations
+--  where status = 'success'
+--  group by workflow_key
+--  order by creditos desc;
+--
+-- select date_trunc('day', created_at) as dia,
+--        sum(price_brl) as receita_brl,
+--        sum(provider_cost_usd) as custo_usd
+--   from public.ghost_generations
+--  where status = 'success'
+--  group by 1
+--  order by 1 desc;
