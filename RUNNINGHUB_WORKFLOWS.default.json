@@ -1500,14 +1500,14 @@
     "description": "Extrai a pose de 1 a 4 fotos de referência com QwenVL e aplica na musa, mantendo roupa, fundo e identidade. Modos: só pose, pose + acessórios, pose + roupa completa.",
     "mode": "image",
     "control": "pose_extract",
-    "workflowId": "",
+    "workflowId": "2127817947754729474",
     "workflowIdsByCount": {
-      "1": "",
-      "2": "",
-      "3": "",
-      "4": ""
+      "1": "2127657190742888449",
+      "2": "2127816812309336065",
+      "3": "2127817263051378689",
+      "4": "2127817947754729474"
     },
-    "workflowFile": "02_EDITOR_EROS_IMAGE/02_EROS_SAAS_4X_POSE_EXTRACTOR_4X.json",
+    "workflowFile": "02_EDITOR_EROS_IMAGE/PRONTOS ANALISADOS/02_EROS_SAAS_4X_POSE_EXTRACTOR_4X_RH.json",
     "instanceType": "plus",
     "credits": 20,
     "defaultSpeedMode": "ghostlite",
@@ -1575,19 +1575,22 @@
         "nodeId": "42034",
         "fieldName": "image",
         "assetKey": "pose_2",
-        "assetValue": "fileName"
+        "assetValue": "fileName",
+        "minPhotos": 2
       },
       "pose_3": {
         "nodeId": "43034",
         "fieldName": "image",
         "assetKey": "pose_3",
-        "assetValue": "fileName"
+        "assetValue": "fileName",
+        "minPhotos": 3
       },
       "pose_4": {
         "nodeId": "44034",
         "fieldName": "image",
         "assetKey": "pose_4",
-        "assetValue": "fileName"
+        "assetValue": "fileName",
+        "minPhotos": 4
       },
       "pose_mode": {
         "nodeId": "501",
@@ -1625,11 +1628,10 @@
       },
       "lora_musa": {
         "nodeId": "101",
-        "fieldName": "lora_name",
+        "fieldName": "file_name",
         "weightField": "strength_model",
         "source": "persona_lora",
-        "defaultWeight": 1.5,
-        "default": "LENINHA - EROS-IMAGE KREA 2.safetensors"
+        "defaultWeight": 1.5
       }
     },
     "outputNodeIds": [
