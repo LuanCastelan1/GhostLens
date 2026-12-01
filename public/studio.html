@@ -6828,6 +6828,21 @@
       return { prompt: text };
     }
 
+    function updateCreatorPromptTip() {
+      const el = document.getElementById('creatorPromptTip');
+      if (!el) return;
+      const raw = document.getElementById('txtCreatorPrompt')?.value || '';
+      const text = normalizeCreatorPrompt(raw);
+      if (text.length > 700) {
+        el.innerText = '⚠️ Prompt muito longo: isso pode distorcer a identidade do LoRA. Prefira cena, pose, roupa, luz e câmera.';
+        el.style.color = '#fbbf24';
+      } else {
+        el.innerText = 'Dica: prompts muito longos podem distorcer a identidade do LoRA. Prefira cena, pose, roupa, luz e câmera.';
+        el.style.color = '#64748b';
+      }
+    }
+    window.updateCreatorPromptTip = updateCreatorPromptTip;
+
     function normalizeCreatorPrompt(raw) {
       let text = String(raw || '').trim();
       if (!text) return '';
@@ -9058,8 +9073,9 @@
                     <button type="button" onclick="suggestRandomScenePrompt()" style="background: transparent; border: none; color: #94a3b8; font-size: 0.62rem; font-weight: 700; cursor: pointer; padding: 0;">Sugerir Cena</button>
                   </div>
                 </div>
-                <textarea id="txtCreatorPrompt" rows="3" placeholder="Describe your image, try @ for references or / for templates" style="width: 100%; background: #0c0e14; border: 1px solid rgba(255,255,255,0.09); color: #fff; padding: 9px 11px; border-radius: 9px; font-size: 0.74rem; font-family: inherit; resize: vertical; outline: none;"></textarea>
+                <textarea id="txtCreatorPrompt" rows="3" oninput="updateCreatorPromptTip()" placeholder="Describe your image, try @ for references or / for templates" style="width: 100%; background: #0c0e14; border: 1px solid rgba(255,255,255,0.09); color: #fff; padding: 9px 11px; border-radius: 9px; font-size: 0.74rem; font-family: inherit; resize: vertical; outline: none;"></textarea>
 
+                <div id="creatorPromptTip" style="font-size: 0.58rem; color: #64748b; line-height: 1.35; margin-top: 5px;">Dica: prompts muito longos podem distorcer a identidade do LoRA. Prefira cena, pose, roupa, luz e câmera.</div>
                 <div id="boxAiPromptToggle" style="display: flex; align-items: center; justify-content: space-between; margin-top: 6px; padding: 2px 2px;">
                   <div style="display: flex; align-items: center; gap: 6px;">
                     <label style="position: relative; display: inline-block; width: 30px; height: 16px; margin: 0; cursor: pointer;">

@@ -989,7 +989,7 @@
     "name": "Eros-Image Film (35mm Analog)",
     "mode": "image",
     "control": "eros",
-    "workflowId": "",
+    "workflowId": "2127614540750131201",
     "workflowFile": "01_KREA2_FILM_CHECKPOINT_EROS_IMAGE_RH.json",
     "instanceType": "plus",
     "credits": 20,
