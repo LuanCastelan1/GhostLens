@@ -32,3 +32,6 @@ temp_media/
 
 # Workflows organizados para importar no RunningHub
 /workflows_runninghub/
+
+# Plano interno (não versionar)
+/PLANO_GHOSTLENS.md

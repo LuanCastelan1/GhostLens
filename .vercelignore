@@ -24,3 +24,6 @@ __pycache__
 
 # Workflows privados organizados (não vão para o deploy)
 /workflows_runninghub
+
+# Plano interno (não publicar)
+/PLANO_GHOSTLENS.md
