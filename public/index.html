@@ -9209,7 +9209,8 @@
           const el = document.getElementById('lblRunningHubUsage');
           if (el && data.remain_coins !== undefined && data.remain_coins !== null) {
             const coins = Number(data.remain_coins);
-            el.innerText = `RunningHub: ${Number.isFinite(coins) ? coins.toLocaleString('pt-BR') : data.remain_coins} coins • ${data.current_tasks || 0} tarefas`;
+            const displayAmount = Number.isFinite(coins) && coins > 0 ? coins.toLocaleString('pt-BR') : (data.remain_money !== undefined && data.remain_money !== null ? Number(data.remain_money).toFixed(2) : '0');
+            el.innerText = `Eros-Image: ${displayAmount} • ${data.current_tasks || 0} tarefas`;
           }
         } catch (e) {}
       }
@@ -9305,7 +9306,7 @@
           const nameEl = document.getElementById('lblSelectedModelName');
           if (nameEl) nameEl.innerText = 'Nenhum modelo conectado';
           const tagEl = document.getElementById('lblSelectedModelTag');
-          if (tagEl) tagEl.innerText = 'Configure USEAPI ou RunningHub';
+          if (tagEl) tagEl.innerText = 'Configure o motor de imagem';
         }
         const hasMotionEngine = Object.keys(MOTION_ENGINES).length > 0;
         const canGenerate = liveModels.length > 0 || hasMotionEngine;
@@ -11120,7 +11121,7 @@
         const staticImageTool = ['image_edit_ph3', 'upscale_capivara_mass'].includes(currentCreatorModel);
         const poseExtractLive = currentCreatorModel === 'eros_image_pose_extract' || (getLiveCreatorModel(currentCreatorModel) || {}).control === 'pose_extract';
         if (!getLiveCreatorModel(currentCreatorModel) && !motionEngine && !staticImageTool) {
-          showToast('Este modelo ainda não está conectado. Configure USEAPI_TOKEN ou RunningHub.', 5000);
+          showToast('Este modelo ainda não está disponível.', 5000);
           return;
         }
         if (!motionEngine && !staticImageTool && !poseExtractLive && !currentCreatorRefs.length && !['eros_image_2k', 'eros_image_krea2', 'eros_image_krea2_1k', 'eros_image_krea2_film', 'eros_image_lora_pose', 'eros_image_ref_pose', 'eros_image_inpaint'].includes(currentCreatorModel)) {
@@ -11232,9 +11233,11 @@
           } else if (motionEngine) {
             statusLbl.innerText = `Renderizando motion com ${motionEngine.badge}...`;
           } else if (poseExtractLive) {
-            statusLbl.innerText = 'Extraindo poses com QwenVL e aplicando na musa...';
+            statusLbl.innerText = 'Eros-Image analisando as poses e aplicando na musa...';
           } else if (currentCreatorModel === 'eros_image_lora_pose') {
             statusLbl.innerText = 'Editando 4 ângulos com o LoRA da musa...';
+          } else if (['eros_image_krea2', 'eros_image_krea2_1k', 'eros_image_krea2_rh', 'eros_image_krea2_1k_rh'].includes(currentCreatorModel)) {
+            statusLbl.innerText = 'Eros-Image está gerando sua imagem...';
           } else if (currentCreatorModel === 'eros_image_2k') {
             statusLbl.innerText = `Renderizando no motor Eros-Image™ 2K (${currentErosCheckpoint.toUpperCase()})...`;
           } else if (currentCreatorModel === 'seedream_5') {
@@ -11348,7 +11351,7 @@
           }
           if (data.status === 'processing' && data.task_id) {
             if (data.instance_type) currentGenerationInstance = data.instance_type;
-            if (statusLbl) statusLbl.innerText = 'Workflow enviado. Aguardando o RunningHub...';
+            if (statusLbl) statusLbl.innerText = 'Eros-Image está gerando sua imagem...';
             const final = await pollCreatorTask(data.task_id);
             const finalUrl = final.image_url || final.video_url || (final.media_urls && final.media_urls[0]) || '';
             if (!finalUrl) throw new Error('O workflow não retornou mídia.');
