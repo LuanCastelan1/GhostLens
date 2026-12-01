@@ -1568,6 +1568,77 @@
     "requiresReference": false,
     "cost_label": "20 créditos • Upscale 4 MP"
   },
+  "eros_image_upscale_skin": {
+    "name": "Eros-Image Upscale Skin 4K",
+    "description": "Refina e upscala a foto em 4 MP com textura de pele real, poros, fios naturais e sem aspecto plástico.",
+    "mode": "image",
+    "control": "upscale",
+    "workflowId": "2127904580055273473",
+    "workflowFile": "02_EDITOR_EROS_IMAGE/PRONTOS ANALISADOS/25_EROS_UPSCALE_FLUX2_KLEIN_CLEAN_v1.json",
+    "instanceType": "plus",
+    "credits": 25,
+    "defaultSpeedMode": "ghostflash",
+    "speedModes": [
+      "ghostflash",
+      "ghostlite"
+    ],
+    "speedModeCredits": {
+      "ghostflash": 25,
+      "ghostlite": 15
+    },
+    "speedInstanceTypes": {
+      "ghostflash": "plus",
+      "ghostlite": "default"
+    },
+    "tags": [
+      "Eros-Image",
+      "Upscale 4K",
+      "Textura de Pele",
+      "Skin"
+    ],
+    "badge": "Eros-Image Upscale Skin",
+    "button": "Upscalar com Skin 4K",
+    "resultMode": "image",
+    "requiredAssets": [
+      "image"
+    ],
+    "assets": {
+      "image": {
+        "bodyKey": "image",
+        "type": "image"
+      }
+    },
+    "inputs": {
+      "image": {
+        "nodeId": "1",
+        "fieldName": "image",
+        "assetKey": "image",
+        "assetValue": "fileName"
+      },
+      "seed": {
+        "nodeId": "12",
+        "fieldName": "noise_seed",
+        "type": "number"
+      },
+      "steps": {
+        "nodeId": "15",
+        "fieldName": "steps",
+        "type": "number",
+        "default": 2
+      },
+      "megapixels": {
+        "nodeId": "2",
+        "fieldName": "megapixels",
+        "type": "number",
+        "default": 4
+      }
+    },
+    "outputNodeIds": [
+      "21"
+    ],
+    "requiresReference": false,
+    "cost_label": "25 créditos • Upscale Skin 4K"
+  },
   "eros_image_relight": {
     "name": "Eros-Image Relight",
     "description": "Muda a iluminação da foto mantendo rosto, pose, roupa e fundo.",
