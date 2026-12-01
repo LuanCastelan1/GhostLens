@@ -750,7 +750,7 @@
     ]
   },
   "eros_image_krea2_1k": {
-    "name": "Eros-Image Fast (1K)",
+    "name": "Eros-Image Fast (1K Plus)",
     "mode": "image",
     "control": "eros",
     "workflowId": "",
@@ -775,7 +775,7 @@
       "1K Fast",
       "Econômico"
     ],
-    "badge": "Eros-Image 1K Fast",
+    "badge": "Eros-Image 1K Plus",
     "button": "Gerar com Eros-Image 1K",
     "resultMode": "image",
     "inputs": {
@@ -848,14 +848,14 @@
         "nodeId": "102",
         "fieldName": "megapixels",
         "type": "number",
-        "default": 1.0
+        "default": 1.44
       }
     },
     "outputNodeIds": [
       "29"
     ],
     "requiresReference": false,
-    "cost_label": "10 créditos • 1K Rápido"
+    "cost_label": "10 créditos • 1K Plus"
   },
   "eros_image_krea2_film": {
     "name": "Eros-Image Film (35mm Analog)",
@@ -1618,7 +1618,7 @@
     "hidden": true
   },
   "eros_image_krea2_1k_rh": {
-    "name": "Eros-Image Fast (1K Auto LoRA)",
+    "name": "Eros-Image Fast (1K Plus Auto LoRA)",
     "mode": "image",
     "control": "eros",
     "workflowId": "2120639352781967362",
@@ -1643,7 +1643,7 @@
       "Dual LoRA",
       "Fotorrealismo 2K"
     ],
-    "badge": "Eros-Image 1K Auto",
+    "badge": "Eros-Image 1K Plus",
     "button": "Gerar com Eros-Image 2K",
     "resultMode": "image",
     "inputs": {
@@ -1716,14 +1716,14 @@
         "nodeId": "102",
         "fieldName": "megapixels",
         "type": "number",
-        "default": 1.0
+        "default": 1.44
       }
     },
     "outputNodeIds": [
       "29"
     ],
     "requiresReference": false,
-    "cost_label": "10 créditos • 1K Auto LoRA",
+    "cost_label": "10 créditos • 1K Plus",
     "hidden": true
   }
 }
