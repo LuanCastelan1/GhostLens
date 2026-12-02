@@ -8306,17 +8306,17 @@
       let currentCreatorDna = {};
       const MOTION_ENGINES = {
         motion_shinjutsu_h3: {
-          name: 'GhostGenjutsu Shinjutsu Pro',
-          badge: 'GhostGenjutsu Shinjutsu',
-          button: 'Gerar Motion com Shinjutsu',
-          desc: 'Character swap avançado com Control LoRA e depth interno.',
+          name: 'GhostGenjutsu Motion Pro',
+          badge: 'GhostGenjutsu Motion Pro',
+          button: 'Gerar Motion Pro',
+          desc: 'Character swap avançado com controle de profundidade.',
           credits: { ghostflash: 120, ghostlite: 70 },
           mode: 'swap'
         },
         motion_scail2_12gb: {
-          name: 'GhostGenjutsu SCAIL-2 Long (12GB)',
-          badge: 'SCAIL-2 Long 12GB',
-          button: 'Clonar Vídeo com SCAIL-2',
+          name: 'GhostGenjutsu Motion Long',
+          badge: 'Motion Long',
+          button: 'Clonar Vídeo com Motion Long',
           desc: 'Character swap leve para danças longas sem degradação.',
           credits: { ghostflash: 80, ghostlite: 40 },
           mode: 'swap'
@@ -8532,6 +8532,9 @@
               <button type="button" id="tabModeAudio" onclick="setStudioMode('audio')" style="padding: 7px 18px; border-radius: 9999px; font-weight: 700; font-size: 0.78rem; cursor: pointer; border: none; background: transparent; color: #94a3b8; transition: 0.2s;">
                 Audio
               </button>
+              <button type="button" id="tabModeMotion" onclick="setStudioMode('motion')" style="padding: 7px 18px; border-radius: 9999px; font-weight: 700; font-size: 0.78rem; cursor: pointer; border: none; background: transparent; color: #94a3b8; transition: 0.2s;">
+                Motion Control
+              </button>
               <button type="button" id="tabModeSpaces" onclick="injectMediaToPhoneGallery()" style="padding: 7px 18px; border-radius: 9999px; font-weight: 700; font-size: 0.78rem; cursor: pointer; border: none; background: transparent; color: #94a3b8; transition: 0.2s;">
                 Spaces
               </button>
@@ -8565,6 +8568,7 @@
                   <button type="button" id="drawerTabImage" onclick="setStudioMode('image'); renderFlyoutToolsList();" style="padding: 4px 10px; border-radius: 9999px; font-size: 0.68rem; font-weight: 800; border: none; cursor: pointer; background: #272a30; color: #fff;">Image</button>
                   <button type="button" id="drawerTabVideo" onclick="setStudioMode('video'); renderFlyoutToolsList();" style="padding: 4px 10px; border-radius: 9999px; font-size: 0.68rem; font-weight: 700; border: none; cursor: pointer; background: transparent; color: #94a3b8;">Video</button>
                   <button type="button" id="drawerTabAudio" onclick="setStudioMode('audio'); renderFlyoutToolsList();" style="padding: 4px 10px; border-radius: 9999px; font-size: 0.68rem; font-weight: 700; border: none; cursor: pointer; background: transparent; color: #94a3b8;">Audio</button>
+                  <button type="button" id="drawerTabMotion" onclick="setStudioMode('motion'); renderFlyoutToolsList();" style="padding: 4px 10px; border-radius: 9999px; font-size: 0.68rem; font-weight: 700; border: none; cursor: pointer; background: transparent; color: #94a3b8;">Motion</button>
                 </div>
                 <button type="button" onclick="closeFlyoutToolsDrawer()" style="background: rgba(255,255,255,0.05); border: none; color: #94a3b8; width: 26px; height: 26px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 0.85rem;">✕</button>
               </div>
@@ -8759,7 +8763,7 @@
                 <div>
                   <label style="font-size: 0.6rem; font-weight: 800; color: #64748b; display: block; margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.4px;">Motor</label>
                   <select id="selMotionEngine" onchange="onMotionEngineChange(this.value)" style="width: 100%; background: #12141c; border: 1px solid rgba(255,255,255,0.08); color: #fff; padding: 7px 8px; border-radius: 7px; font-size: 0.72rem; font-weight: 700; outline: none;">
-                    <option value="motion_scail2_12gb">GhostGenjutsu SCAIL-2 Long (12GB)</option>
+                    <option value="motion_scail2_12gb">GhostGenjutsu Motion Long</option>
                     <option value="controlmotion_wan">GhostGenjutsu Control (+18)</option>
                   </select>
                   <div id="lblMotionEngineDesc" style="font-size: 0.6rem; color: #94a3b8; line-height: 1.35; margin-top: 4px;">Character swap leve para danças longas sem degradação.</div>
@@ -9145,6 +9149,7 @@
                   <span style="font-size: 0.68rem; font-weight: 800; color: #fff;">GhostGenjutsu Motion</span>
                   <span style="font-size: 0.58rem; background: rgba(190,242,100,0.15); color: var(--accent-lime); padding: 2px 6px; border-radius: 4px; font-weight: 800;">Pose Lock</span>
                 </div>
+                <div id="lblMotionStatus" style="font-size: 0.58rem; color: #fbbf24; line-height: 1.35;">Motion Control em configuração. O motor será ativado após os testes do workflow.</div>
 
                 <div style="display: flex; gap: 6px;">
                   <button type="button" id="btnMotionGhostFlash" onclick="setMotionSpeedMode('ghostflash')" style="flex: 1; background: #1e2230; border: 1px solid var(--accent-lime); color: #fff; font-size: 0.62rem; font-weight: 800; padding: 6px 4px; border-radius: 6px; cursor: pointer;">GhostFlash</button>
@@ -9163,7 +9168,7 @@
                 <input type="text" id="txtCreatorNegativePrompt" placeholder="Negative prompt (opcional)" style="width: 100%; background: #12141c; border: 1px solid rgba(255,255,255,0.07); color: #fff; padding: 6px 8px; border-radius: 6px; font-size: 0.68rem; outline: none;">
 
                 <div id="boxMotionScailExtra" style="display: none; flex-direction: column; gap: 6px; border-top: 1px solid rgba(255,255,255,0.06); padding-top: 8px;">
-                  <div style="font-size: 0.58rem; font-weight: 800; color: #64748b; text-transform: uppercase; letter-spacing: 0.4px;">SCAIL-2 Options</div>
+                  <div style="font-size: 0.58rem; font-weight: 800; color: #64748b; text-transform: uppercase; letter-spacing: 0.4px;">Motion Long Options</div>
                   <input type="text" id="txtMotionWhoInClip" placeholder="Quem está no clipe (ex: homem de camiseta vermelha)" style="width: 100%; background: #12141c; border: 1px solid rgba(255,255,255,0.07); color: #fff; padding: 6px 8px; border-radius: 6px; font-size: 0.66rem; outline: none;">
                   <input type="text" id="txtMotionWhatCharacter" placeholder="O que é seu personagem (ex: mulher)" style="width: 100%; background: #12141c; border: 1px solid rgba(255,255,255,0.07); color: #fff; padding: 6px 8px; border-radius: 6px; font-size: 0.66rem; outline: none;">
                   <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px;">
@@ -9712,6 +9717,25 @@
             ]
           }
         },
+        motion: {
+          featured: [
+            { id: 'motion_scail2_12gb', name: 'Motion Long', provider: 'GhostMotion', tags: ['Vídeo guia', 'Swap', 'Vídeos longos'], cost: '80 / 40', badge: 'Motion Long', button: 'Clonar Vídeo' },
+            { id: 'motion_shinjutsu_h3', name: 'Motion Pro', provider: 'GhostMotion', tags: ['Vídeo guia', 'Profundidade', 'Swap'], cost: '120 / 70', badge: 'Motion Pro', button: 'Gerar Motion Pro' },
+            { id: 'controlmotion_wan', name: 'Motion Control +18', provider: 'GhostMotion', tags: ['Vídeo guia', 'Segmentação', 'Swap'], cost: '100 / 60', badge: 'Motion Control', button: 'Clonar Vídeo' },
+            { id: 'motion_minimax_action', name: 'Ação Livre', provider: 'GhostMotion', tags: ['Foto + prompt', 'Ação', 'Sem vídeo guia'], cost: '120 / 70', badge: 'Ação Livre', button: 'Gerar Ação' },
+            { id: 'video_wan_prompt', name: 'Motion por Prompt', provider: 'GhostMotion', tags: ['Foto + prompt', 'Vídeo'], cost: '80 / 40', badge: 'Motion por Prompt', button: 'Gerar Vídeo' }
+          ],
+          recent: [],
+          allProviders: {
+            'GhostMotion': [
+              { id: 'motion_scail2_12gb', name: 'Motion Long', tags: ['Vídeo guia', 'Swap'], cost: '80 / 40' },
+              { id: 'motion_shinjutsu_h3', name: 'Motion Pro', tags: ['Profundidade', 'Swap'], cost: '120 / 70' },
+              { id: 'controlmotion_wan', name: 'Motion Control +18', tags: ['Segmentação', 'Swap'], cost: '100 / 60' },
+              { id: 'motion_minimax_action', name: 'Ação Livre', tags: ['Foto + prompt'], cost: '120 / 70' },
+              { id: 'video_wan_prompt', name: 'Motion por Prompt', tags: ['Foto + prompt'], cost: '80 / 40' }
+            ]
+          }
+        },
         audio: {
           featured: [
             { id: 'voice_clone_musa', name: 'Voice Generator', provider: 'Eros Voice', tags: ['Voice Clone', 'Alta Fidelidade'], cost: '40 - 80', badge: 'Voice Generator', button: 'Sintetizar Voz' },
@@ -9823,6 +9847,13 @@
           { id: 'tool_aud_clone', name: 'Voice Cloning', desc: 'Clone any voice with AI', model: 'voice_clone_musa', pinned: false, icon: 'clone' },
           { id: 'tool_aud_changer', name: 'Voice Changer', desc: 'Transform voice characteristics', model: 'voice_clone_musa', pinned: false, icon: 'changer' },
           { id: 'tool_aud_isolation', name: 'Audio Isolation', desc: 'Remove background noise from audio', model: 'voice_clone_musa', pinned: false, icon: 'isolation' }
+        ],
+        motion: [
+          { id: 'tool_motion_long', name: 'Motion Long', desc: 'Clonar o movimento de um vídeo guia na musa', model: 'motion_scail2_12gb', pinned: true, icon: 'vid_gen', section: 'Motion Control' },
+          { id: 'tool_motion_pro', name: 'Motion Pro', desc: 'Swap avançado com controle de profundidade', model: 'motion_shinjutsu_h3', pinned: false, icon: 'vid_gen', section: 'Motion Control' },
+          { id: 'tool_motion_control', name: 'Motion Control +18', desc: 'Swap com segmentação corporal', model: 'controlmotion_wan', pinned: false, icon: 'vid_gen', section: 'Motion Control' },
+          { id: 'tool_motion_action', name: 'Ação Livre', desc: 'Ação a partir da foto e do prompt', model: 'motion_minimax_action', pinned: false, icon: 'vid_gen', section: 'Motion Control' },
+          { id: 'tool_motion_prompt', name: 'Motion por Prompt', desc: 'Vídeo a partir da foto e do prompt, sem vídeo guia', model: 'video_wan_prompt', pinned: false, icon: 'vid_gen', section: 'Motion Control' }
         ]
       };
 
@@ -9858,7 +9889,7 @@
       }
 
       function scrollStudioNav(direction) {
-        const modes = ['image', 'video', 'audio'];
+        const modes = ['image', 'video', 'audio', 'motion'];
         let idx = modes.indexOf(currentStudioMode);
         if (direction === 'left') {
           idx = (idx - 1 + modes.length) % modes.length;
@@ -9914,10 +9945,11 @@
         const tabImg = document.getElementById('drawerTabImage');
         const tabVid = document.getElementById('drawerTabVideo');
         const tabAud = document.getElementById('drawerTabAudio');
-        [tabImg, tabVid, tabAud].forEach(b => {
+        const tabMtn = document.getElementById('drawerTabMotion');
+        [tabImg, tabVid, tabAud, tabMtn].forEach(b => {
           if (b) { b.style.background = 'transparent'; b.style.color = '#94a3b8'; }
         });
-        const activeTab = mode === 'image' ? tabImg : (mode === 'video' ? tabVid : tabAud);
+        const activeTab = mode === 'image' ? tabImg : (mode === 'video' ? tabVid : (mode === 'motion' ? tabMtn : tabAud));
         if (activeTab) { activeTab.style.background = '#272a30'; activeTab.style.color = '#fff'; }
 
         const tools = CREATOR_SUBTOOLS_CATALOG[mode] || [];
@@ -9926,13 +9958,14 @@
           'Editor de Foto': 'img_edit',
           'Face Swap': 'swap',
           'Upscale': 'upscale',
-          'Outros': 'variations'
+          'Outros': 'variations',
+          'Motion Control': 'vid_gen'
         };
         let lastSection = '';
         let html = '';
         for (const t of tools) {
           const section = t.section || 'Outros';
-          if (mode === 'image' && section !== lastSection) {
+          if ((mode === 'image' || mode === 'motion') && section !== lastSection) {
             const icon = getSubtoolSvgIcon(sectionIcons[section] || 'img_gen');
             html += `<div style="display:flex;align-items:center;gap:8px;margin:12px 2px 5px;color:#94a3b8;font-size:0.58rem;font-weight:900;letter-spacing:0.08em;text-transform:uppercase;"><span style="display:flex;color:var(--accent-lime);">${icon}</span><span>${ghostEsc(section)}</span><span style="flex:1;height:1px;background:rgba(255,255,255,0.07);"></span></div>`;
             lastSection = section;
@@ -10172,8 +10205,9 @@
         const tabImage = document.getElementById('tabModeImage');
         const tabVideo = document.getElementById('tabModeVideo');
         const tabAudio = document.getElementById('tabModeAudio');
+        const tabMotion = document.getElementById('tabModeMotion');
 
-        [tabImage, tabVideo, tabAudio].forEach(t => {
+        [tabImage, tabVideo, tabAudio, tabMotion].forEach(t => {
           if (t) {
             t.style.background = 'transparent';
             t.style.color = '#94a3b8';
@@ -10181,7 +10215,7 @@
           }
         });
 
-        const activeTab = mode === 'image' ? tabImage : (mode === 'video' ? tabVideo : tabAudio);
+        const activeTab = mode === 'image' ? tabImage : (mode === 'video' ? tabVideo : (mode === 'motion' ? tabMotion : tabAudio));
         if (activeTab) {
           activeTab.style.background = '#272a30';
           activeTab.style.color = '#fff';
@@ -10215,6 +10249,13 @@
           if (promptHeader) promptHeader.innerText = 'VOICE SCRIPT';
           if (promptTxt) promptTxt.placeholder = 'Digite o texto que a musa irá falar no áudio...';
           selectModelFromPicker('voice_clone_musa');
+        } else if (mode === 'motion') {
+          if (boxPrompt) boxPrompt.style.display = 'block';
+          if (boxBottom) boxBottom.style.display = 'flex';
+          if (titleEl) titleEl.innerText = 'Motion Control';
+          if (promptHeader) promptHeader.innerText = 'MOTION';
+          if (promptTxt) promptTxt.placeholder = 'Descreva a ação ou use um vídeo guia para clonar o movimento...';
+          selectModelFromPicker('motion_scail2_12gb');
         }
       }
       window.setStudioMode = setStudioMode;
@@ -10299,7 +10340,7 @@
         currentMotionMode = mode === 'action' ? 'action' : 'swap';
         const list = currentMotionMode === 'action'
           ? ['motion_minimax_action', 'video_wan_prompt']
-          : ['motion_scail2_12gb', 'controlmotion_wan'];
+          : ['motion_scail2_12gb', 'motion_shinjutsu_h3', 'controlmotion_wan'];
         const sel = document.getElementById('selMotionEngine');
         if (sel) {
           sel.innerHTML = list.map((id) => `<option value="${id}">${MOTION_ENGINES[id].name}</option>`).join('');
@@ -10823,9 +10864,10 @@
       window.saveErosLoraName = saveErosLoraName;
 
       function updateCreatorDurationCost() {
+        const durationVideo = isCreatorVideoModel(currentCreatorModel) && !MOTION_ENGINES[currentCreatorModel];
         const box = document.getElementById('boxCreatorVideoDuration');
-        if (box) box.style.display = isCreatorVideoModel(currentCreatorModel) ? 'inline-flex' : 'none';
-        if (!isCreatorVideoModel(currentCreatorModel)) return;
+        if (box) box.style.display = durationVideo ? 'inline-flex' : 'none';
+        if (!durationVideo) return;
         const seconds = Number(document.getElementById('selCreatorVideoDuration')?.value || 5);
         currentCreatorVideoDuration = seconds;
         const el = document.getElementById('creatorCostLabel');
@@ -11144,6 +11186,13 @@
           if (scailExtra) scailExtra.style.display = model === 'motion_scail2_12gb' ? 'flex' : 'none';
           const depthBox = document.getElementById('boxMotionDepth');
           if (depthBox) depthBox.style.display = 'none';
+          const motionStatus = document.getElementById('lblMotionStatus');
+          if (motionStatus) {
+            const motionLive = Boolean(getLiveCreatorModel(model));
+            motionStatus.innerText = motionLive ? 'Motor ativo. Pronto para gerar com o vídeo guia.' : 'Motion Control em configuração. O motor será ativado após os testes do workflow.';
+            motionStatus.style.color = motionLive ? 'var(--accent-lime)' : '#fbbf24';
+          }
+          setMotionSpeedMode(currentMotionSpeedMode);
         }
         const headerName = document.getElementById('lblSelectedModelName');
         if (headerName) headerName.innerText = meta.badge || model;
@@ -11348,6 +11397,10 @@
             if (boxGeneralRefs) boxGeneralRefs.style.display = 'block';
             if (boxRefsImg) boxRefsImg.style.display = 'grid';
             if (boxRefsVid) boxRefsVid.style.display = 'none';
+          } else if (currentStudioMode === 'motion') {
+            if (boxGeneralRefs) boxGeneralRefs.style.display = 'block';
+            if (boxRefsImg) boxRefsImg.style.display = 'none';
+            if (boxRefsVid) boxRefsVid.style.display = 'flex';
           } else {
             if (boxGeneralRefs) boxGeneralRefs.style.display = 'none';
           }
@@ -11767,6 +11820,10 @@
           return;
         }
         const motionEngine = MOTION_ENGINES[currentCreatorModel] || null;
+        if (motionEngine && !getLiveCreatorModel(currentCreatorModel)) {
+          showToast('Motion Control em configuração. O motor será ativado após os testes do workflow.', 5000);
+          return;
+        }
         const staticImageTool = ['image_edit_ph3', 'upscale_capivara_mass', 'eros_image_upscale_4mp', 'eros_image_upscale_skin'].includes(currentCreatorModel);
         const poseExtractLive = currentCreatorModel === 'eros_image_pose_extract' || (getLiveCreatorModel(currentCreatorModel) || {}).control === 'pose_extract';
         if (!getLiveCreatorModel(currentCreatorModel) && !motionEngine && !staticImageTool) {
