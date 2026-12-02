@@ -11751,7 +11751,8 @@
 
       async function pollCreatorTask(taskId) {
         const token = await getSupabaseAccessToken();
-        for (let attempt = 0; attempt < 40; attempt++) {
+        const maxAttempts = isCreatorVideoModel(currentCreatorModel) ? 240 : 100;
+        for (let attempt = 0; attempt < maxAttempts; attempt++) {
           await new Promise(resolve => setTimeout(resolve, 3000));
           const res = await fetch('https://www.ghostlens.cloud/api/wavespeed_proxy', {
             method: 'POST',
