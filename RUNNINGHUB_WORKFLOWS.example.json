@@ -2587,6 +2587,171 @@
     "requiresReference": false,
     "cost_label": "35 créditos/segundo"
   },
+  "ghost_video_prime": {
+    "name": "Vídeo Prime",
+    "description": "Vídeo vertical 9:16 com áudio a partir de uma foto. O vídeo começa exatamente na imagem enviada.",
+    "mode": "video",
+    "control": "video",
+    "workflowId": "2127993708397547522",
+    "instanceType": "plus",
+    "credits": 35,
+    "creditsPerSecond": 35,
+    "defaultSpeedMode": "ghostflash",
+    "speedModes": [
+      "ghostflash",
+      "ghostlite"
+    ],
+    "speedModeCredits": {
+      "ghostflash": 35,
+      "ghostlite": 35
+    },
+    "speedInstanceTypes": {
+      "ghostflash": "plus",
+      "ghostlite": "default"
+    },
+    "tags": [
+      "Vídeo",
+      "Imagem para Vídeo",
+      "Áudio",
+      "9:16"
+    ],
+    "badge": "Vídeo Prime",
+    "button": "Gerar Vídeo Prime",
+    "resultMode": "video",
+    "requiredAssets": [
+      "reference_image"
+    ],
+    "assets": {
+      "reference_image": {
+        "bodyKey": "reference_image",
+        "type": "image"
+      }
+    },
+    "inputs": {
+      "reference_image": {
+        "nodeId": "148",
+        "fieldName": "image",
+        "assetKey": "reference_image",
+        "assetValue": "fileName"
+      },
+      "prompt": {
+        "nodeId": "220",
+        "fieldName": "value",
+        "source": "prompt",
+        "default": "@Image 1: photorealistic vertical 9:16 handheld smartphone video starting from the exact woman, framing, outfit and room shown in @Image 1. She looks into the lens with a soft confident smile, shifts her weight naturally and slowly moves one hand through her hair. Subtle breathing, realistic skin texture, smooth natural motion, authentic smartphone video texture. Quiet indoor room tone, no background music."
+      },
+      "duration_seconds": {
+        "nodeId": "167",
+        "fieldName": "value",
+        "type": "number"
+      },
+      "seed": {
+        "nodeId": "191",
+        "fieldName": "noise_seed",
+        "type": "number"
+      }
+    },
+    "extraNodes": [
+      {
+        "nodeId": "219",
+        "fieldName": "megapixels",
+        "fieldValue": 1.0
+      }
+    ],
+    "outputNodeIds": [
+      "193"
+    ],
+    "requiresReference": false,
+    "cost_label": "35 créditos/segundo"
+  },
+  "ghost_video_transition": {
+    "name": "Transição UGC",
+    "description": "Vídeo 9:16 com áudio que começa no primeiro frame e termina no frame final. Ideal para troca de roupa e transições UGC.",
+    "mode": "video",
+    "control": "video",
+    "workflowId": "2127904763961757697",
+    "instanceType": "plus",
+    "credits": 35,
+    "creditsPerSecond": 35,
+    "defaultSpeedMode": "ghostflash",
+    "speedModes": [
+      "ghostflash",
+      "ghostlite"
+    ],
+    "speedModeCredits": {
+      "ghostflash": 35,
+      "ghostlite": 35
+    },
+    "speedInstanceTypes": {
+      "ghostflash": "plus",
+      "ghostlite": "default"
+    },
+    "tags": [
+      "Vídeo",
+      "Transição",
+      "UGC",
+      "9:16"
+    ],
+    "badge": "Transição UGC",
+    "button": "Gerar Transição",
+    "resultMode": "video",
+    "requiredAssets": [
+      "reference_image",
+      "end_image"
+    ],
+    "assets": {
+      "reference_image": {
+        "bodyKey": "reference_image",
+        "type": "image"
+      },
+      "end_image": {
+        "bodyKey": "end_image",
+        "type": "image"
+      }
+    },
+    "inputs": {
+      "reference_image": {
+        "nodeId": "148",
+        "fieldName": "image",
+        "assetKey": "reference_image",
+        "assetValue": "fileName"
+      },
+      "end_image": {
+        "nodeId": "147",
+        "fieldName": "image",
+        "assetKey": "end_image",
+        "assetValue": "fileName"
+      },
+      "prompt": {
+        "nodeId": "220",
+        "fieldName": "value",
+        "source": "prompt",
+        "default": "@Image 1: photorealistic vertical 9:16 handheld smartphone video starting from the exact woman, framing and room shown in @Image 1. In one seamless continuous take, she moves naturally and the scene transitions smoothly until the final frame matches @Image 2 exactly. Preserve the same woman, skin texture and lighting throughout. Authentic smartphone video texture, smooth natural motion. Quiet indoor room tone, no background music."
+      },
+      "duration_seconds": {
+        "nodeId": "167",
+        "fieldName": "value",
+        "type": "number"
+      },
+      "seed": {
+        "nodeId": "191",
+        "fieldName": "noise_seed",
+        "type": "number"
+      }
+    },
+    "extraNodes": [
+      {
+        "nodeId": "219",
+        "fieldName": "megapixels",
+        "fieldValue": 1.0
+      }
+    ],
+    "outputNodeIds": [
+      "193"
+    ],
+    "requiresReference": false,
+    "cost_label": "35 créditos/segundo"
+  },
   "ghost_video_hd": {
     "name": "Vídeo HD",
     "description": "Gera um vídeo vertical 9:16 com áudio a partir de uma foto e um prompt.",
@@ -2666,6 +2831,13 @@
       "19"
     ],
     "requiresReference": false,
-    "cost_label": "35 créditos/segundo"
+    "cost_label": "35 créditos/segundo",
+    "extraNodes": [
+      {
+        "nodeId": "19",
+        "fieldName": "no_preview",
+        "fieldValue": false
+      }
+    ]
   }
 }
