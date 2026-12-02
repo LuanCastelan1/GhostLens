@@ -9184,9 +9184,11 @@
               <!-- CONTROLES DO IMAGE TO VIDEO -->
               <div id="boxImageToVideoControls" style="display: none; flex-direction: column; gap: 8px; background: #0a0c12; border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; padding: 10px;">
                 <div style="display: flex; justify-content: space-between; align-items: center;">
-                  <span style="font-size: 0.68rem; font-weight: 800; color: #fff;">Animação Realista</span>
-                  <span style="font-size: 0.58rem; background: rgba(192,132,252,0.15); color: #c084fc; padding: 2px 6px; border-radius: 4px; font-weight: 800;">Vídeo</span>
+                  <span style="font-size: 0.68rem; font-weight: 800; color: #fff;">Gerador de Vídeo</span>
+                  <span style="font-size: 0.58rem; background: rgba(192,132,252,0.15); color: #c084fc; padding: 2px 6px; border-radius: 4px; font-weight: 800;">Vídeo + Áudio</span>
                 </div>
+                <div style="font-size: 0.58rem; color: #94a3b8; line-height: 1.35;">Foto + prompt. Duração 5/10/15s. O áudio é gerado junto; o Fast usa 2 steps e o HD usa 4.</div>
+                <button type="button" onclick="fillVideoPromptTemplate()" style="background: rgba(190,242,100,0.12); border: 1px solid rgba(190,242,100,0.3); color: var(--accent-lime); font-size: 0.62rem; font-weight: 800; padding: 5px 9px; border-radius: 6px; cursor: pointer; align-self: flex-start;">Preencher template do prompt</button>
               </div>
 
               <!-- CONTROLES DO GHOSTVIEW 360 -->
@@ -9801,7 +9803,8 @@
           { id: 'tool_img_rmbg', name: 'Remove Background', desc: 'Isolar o sujeito do fundo', model: 'krea_2', pinned: false, icon: 'rmbg', section: 'Outros' },
         ],
         video: [
-          { id: 'tool_vid_gen', name: 'Video Generator', desc: 'Create videos from text prompts', model: 'wan_3_prime', pinned: true, icon: 'vid_gen' },
+          { id: 'tool_vid_gen', name: 'Vídeo Fast', desc: 'Foto + prompt → vídeo 9:16 com áudio', model: 'ghost_video_fast', pinned: true, icon: 'vid_gen' },
+          { id: 'tool_vid_hd', name: 'Vídeo HD', desc: 'Mais qualidade e movimento em 9:16', model: 'ghost_video_hd', pinned: true, icon: 'vid_gen' },
           { id: 'tool_vid_clip_editor', name: 'Clip Editor', desc: 'Trim, cut, and edit video clips', model: 'wan_3_prime', pinned: false, icon: 'clip_edit' },
           { id: 'tool_vid_upscaler', name: 'Video Upscaler', desc: 'Enhance video resolution', model: 'wan_3_prime', pinned: false, icon: 'upscale' },
           { id: 'tool_vid_modify', name: 'Modify video', desc: 'Modify your video with AI', model: 'kling_4_video', pinned: false, icon: 'modify_vid' },
@@ -10202,7 +10205,7 @@
           if (titleEl) titleEl.innerText = 'Video Generator';
           if (promptHeader) promptHeader.innerText = 'SHOT (+)';
           if (promptTxt) promptTxt.placeholder = 'Describe your video—try @ to add references';
-          selectModelFromPicker('wan_3_prime');
+          selectModelFromPicker('ghost_video_fast');
         } else if (mode === 'audio') {
           if (boxPrompt) boxPrompt.style.display = 'block';
           if (boxBottom) boxBottom.style.display = 'flex';
@@ -10828,6 +10831,16 @@
       }
       window.updateCreatorDurationCost = updateCreatorDurationCost;
 
+      function fillVideoPromptTemplate() {
+        const seconds = Number(document.getElementById('selCreatorVideoDuration')?.value || 5);
+        const promptEl = document.getElementById('txtCreatorPrompt');
+        if (!promptEl) return;
+        promptEl.value = `subject_definitions:\n<Subject 1> The exact woman shown in <Picture 1>. Preserve her exact face, hair, skin texture, body proportions and identity.\n\nintegrated_multimodal_description:\nA ${seconds}-second photorealistic vertical 9:16 handheld smartphone video of <Subject 1> [descreva a cena, ação, câmera, roupa e ambiente].\n\noverall_soundscape:\nQuiet natural room tone. No speech, no background music.`;
+        promptEl.focus();
+        updateCreatorPromptTip();
+      }
+      window.fillVideoPromptTemplate = fillVideoPromptTemplate;
+
       function setUpscaleMode(mode) {
         currentUpscaleMode = mode === 'zip' ? 'zip' : 'single';
         const single = document.getElementById('boxUpscaleSingle');
@@ -11313,9 +11326,10 @@
           if (boxErosFrame) boxErosFrame.style.display = 'none';
 
           if (currentStudioMode === 'video') {
+            const isH3Video = ['ghost_video_fast', 'ghost_video_hd'].includes(model);
             if (boxGeneralRefs) boxGeneralRefs.style.display = 'block';
-            if (boxRefsVid) boxRefsVid.style.display = 'flex';
-            if (boxRefsImg) boxRefsImg.style.display = 'none';
+            if (boxRefsVid) boxRefsVid.style.display = isH3Video ? 'none' : 'flex';
+            if (boxRefsImg) boxRefsImg.style.display = isH3Video ? 'grid' : 'none';
           } else if (currentStudioMode === 'image') {
             if (boxGeneralRefs) boxGeneralRefs.style.display = 'block';
             if (boxRefsImg) boxRefsImg.style.display = 'grid';
@@ -12065,6 +12079,15 @@
             payload.editor_state = currentInpaintEditorState || buildInpaintEditorState(currentInpaintWidth, currentInpaintHeight);
             payload.references = [];
             if (currentInpaintQuality >= 4) payload.speed_mode = 'ghostflash';
+          }
+          if (['ghost_video_fast', 'ghost_video_hd'].includes(currentCreatorModel)) {
+            payload.prompt = normalizeCreatorPrompt(document.getElementById('txtCreatorPrompt')?.value || '');
+            payload.reference_image = currentCreatorRefs[0];
+            payload.references = [];
+            payload.width = 768;
+            payload.height = 1344;
+            payload.duration = String(currentCreatorVideoDuration);
+            payload.duration_seconds = currentCreatorVideoDuration;
           }
           if (currentCreatorModel === 'eros_image_outfit_ref') {
             payload.muse_image = currentComposerCharacter;

@@ -2505,5 +2505,167 @@
     "requiresReference": false,
     "cost_label": "10 créditos • 1K Plus",
     "hidden": true
+  },
+  "ghost_video_fast": {
+    "name": "Vídeo Fast",
+    "description": "Gera um vídeo vertical 9:16 com áudio a partir de uma foto e um prompt.",
+    "mode": "video",
+    "control": "video",
+    "workflowId": "2127987099545980930",
+    "workflowFile": "02_EDITOR_EROS_IMAGE/PRONTOS ANALISADOS/RH_WF_MINIMAX_H3_FAST.json",
+    "instanceType": "plus",
+    "credits": 35,
+    "defaultSpeedMode": "ghostflash",
+    "speedModes": [
+      "ghostflash",
+      "ghostlite"
+    ],
+    "speedModeCredits": {
+      "ghostflash": 35,
+      "ghostlite": 35
+    },
+    "speedInstanceTypes": {
+      "ghostflash": "plus",
+      "ghostlite": "default"
+    },
+    "tags": [
+      "Vídeo",
+      "Imagem para Vídeo",
+      "Áudio",
+      "9:16"
+    ],
+    "badge": "Vídeo Fast",
+    "button": "Gerar Vídeo Fast",
+    "resultMode": "video",
+    "requiredAssets": [
+      "reference_image"
+    ],
+    "assets": {
+      "reference_image": {
+        "bodyKey": "reference_image",
+        "type": "image"
+      }
+    },
+    "inputs": {
+      "reference_image": {
+        "nodeId": "6",
+        "fieldName": "image",
+        "assetKey": "reference_image",
+        "assetValue": "fileName"
+      },
+      "prompt": {
+        "nodeId": "9",
+        "fieldName": "value",
+        "source": "prompt"
+      },
+      "duration_seconds": {
+        "nodeId": "7",
+        "fieldName": "value",
+        "type": "number"
+      },
+      "width": {
+        "nodeId": "10",
+        "fieldName": "width",
+        "type": "number",
+        "default": 768
+      },
+      "height": {
+        "nodeId": "10",
+        "fieldName": "height",
+        "type": "number",
+        "default": 1344
+      },
+      "seed": {
+        "nodeId": "12",
+        "fieldName": "noise_seed",
+        "type": "number"
+      }
+    },
+    "outputNodeIds": [
+      "19"
+    ],
+    "requiresReference": false,
+    "cost_label": "35 créditos/segundo"
+  },
+  "ghost_video_hd": {
+    "name": "Vídeo HD",
+    "description": "Gera um vídeo vertical 9:16 com áudio a partir de uma foto e um prompt.",
+    "mode": "video",
+    "control": "video",
+    "workflowId": "2127987163262816257",
+    "workflowFile": "02_EDITOR_EROS_IMAGE/PRONTOS ANALISADOS/RH_WF_MINIMAX_H3_HD.json",
+    "instanceType": "plus",
+    "credits": 35,
+    "defaultSpeedMode": "ghostflash",
+    "speedModes": [
+      "ghostflash",
+      "ghostlite"
+    ],
+    "speedModeCredits": {
+      "ghostflash": 35,
+      "ghostlite": 35
+    },
+    "speedInstanceTypes": {
+      "ghostflash": "plus",
+      "ghostlite": "default"
+    },
+    "tags": [
+      "Vídeo",
+      "Imagem para Vídeo",
+      "Áudio",
+      "9:16"
+    ],
+    "badge": "Vídeo HD",
+    "button": "Gerar Vídeo HD",
+    "resultMode": "video",
+    "requiredAssets": [
+      "reference_image"
+    ],
+    "assets": {
+      "reference_image": {
+        "bodyKey": "reference_image",
+        "type": "image"
+      }
+    },
+    "inputs": {
+      "reference_image": {
+        "nodeId": "6",
+        "fieldName": "image",
+        "assetKey": "reference_image",
+        "assetValue": "fileName"
+      },
+      "prompt": {
+        "nodeId": "9",
+        "fieldName": "value",
+        "source": "prompt"
+      },
+      "duration_seconds": {
+        "nodeId": "7",
+        "fieldName": "value",
+        "type": "number"
+      },
+      "width": {
+        "nodeId": "10",
+        "fieldName": "width",
+        "type": "number",
+        "default": 768
+      },
+      "height": {
+        "nodeId": "10",
+        "fieldName": "height",
+        "type": "number",
+        "default": 1344
+      },
+      "seed": {
+        "nodeId": "12",
+        "fieldName": "noise_seed",
+        "type": "number"
+      }
+    },
+    "outputNodeIds": [
+      "19"
+    ],
+    "requiresReference": false,
+    "cost_label": "35 créditos/segundo"
   }
 }
