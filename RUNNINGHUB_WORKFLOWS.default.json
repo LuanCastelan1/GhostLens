@@ -803,14 +803,14 @@
     "requiresReference": false,
     "cost_label": "35 créditos/segundo",
     "name": "Transição Flash",
-    "description": "Vídeo 9:16 com áudio em 864×1632 que começa no primeiro frame e termina no frame final.",
+    "description": "Vídeo 9:16 com áudio em 1152×2016 que começa no primeiro frame e termina no frame final.",
     "workflowId": "2128189152234659842",
     "tags": [
       "Vídeo",
       "Transição",
       "UGC",
       "9:16",
-      "864×1632"
+      "1152×2016"
     ],
     "badge": "Transição Flash",
     "button": "Gerar Transição Flash",
@@ -856,7 +856,7 @@
         "nodeId": "113",
         "fieldName": "megapixels",
         "type": "number",
-        "default": 0.6
+        "default": 1.0
       },
       "seed": {
         "nodeId": "13",

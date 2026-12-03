@@ -31,3 +31,7 @@ __pycache__
 /IDEIAS GHOSTLENS
 
 /lora_upload_result.json
+
+# Índice interno e vídeos de teste (não publicar)
+/VIDEO_WORKFLOW_INDEX.md
+/test_outputs

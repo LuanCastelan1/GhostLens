@@ -39,3 +39,6 @@ temp_media/
 /IDEIAS GHOSTLENS
 
 /lora_upload_result.json
+
+# Artefatos de teste (não versionar)
+/test_outputs/
