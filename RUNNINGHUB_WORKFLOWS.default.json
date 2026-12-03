@@ -703,6 +703,171 @@
     "requiresReference": false,
     "cost_label": "35 créditos/segundo"
   },
+  "ghost_video_h3_fast": {
+    "mode": "video",
+    "control": "video",
+    "instanceType": "plus",
+    "credits": 35,
+    "creditsPerSecond": 35,
+    "defaultSpeedMode": "ghostflash",
+    "speedModes": [
+      "ghostflash",
+      "ghostlite"
+    ],
+    "speedModeCredits": {
+      "ghostflash": 35,
+      "ghostlite": 35
+    },
+    "speedInstanceTypes": {
+      "ghostflash": "plus",
+      "ghostlite": "default"
+    },
+    "resultMode": "video",
+    "requiresReference": false,
+    "cost_label": "35 créditos/segundo",
+    "name": "Vídeo Flash",
+    "description": "Vídeo vertical 9:16 com áudio em 864×1632 a partir de uma foto. Começa exatamente na imagem enviada.",
+    "workflowId": "2128307194450354178",
+    "tags": [
+      "Vídeo",
+      "Imagem para Vídeo",
+      "Áudio",
+      "9:16",
+      "864×1632"
+    ],
+    "badge": "Vídeo Flash",
+    "button": "Gerar Vídeo Flash",
+    "requiredAssets": [
+      "reference_image"
+    ],
+    "assets": {
+      "reference_image": {
+        "bodyKey": "reference_image",
+        "type": "image"
+      }
+    },
+    "inputs": {
+      "reference_image": {
+        "nodeId": "8",
+        "fieldName": "image",
+        "assetKey": "reference_image",
+        "assetValue": "fileName"
+      },
+      "prompt": {
+        "nodeId": "7",
+        "fieldName": "prompt",
+        "source": "prompt",
+        "default": "integrated_multimodal_description:\n\n[Shot 1] A continuous vertical 9:16 handheld smartphone video starting directly from the exact woman, outfit, pose and environment shown in the first frame. She smiles subtly toward the camera, shifts her posture naturally and runs one hand through her hair. Maintain her facial identity, skin texture, hairstyle, body proportions and exact outfit throughout the clip. Authentic smartphone footage, soft natural lighting, gentle handheld micro-shake. Natural quiet indoor room ambience, no background music."
+      },
+      "duration_seconds": {
+        "nodeId": "55",
+        "fieldName": "value",
+        "type": "number"
+      },
+      "megapixels": {
+        "nodeId": "113",
+        "fieldName": "megapixels",
+        "type": "number",
+        "default": 0.6
+      },
+      "seed": {
+        "nodeId": "13",
+        "fieldName": "noise_seed",
+        "type": "number"
+      }
+    },
+    "outputNodeIds": [
+      "91"
+    ]
+  },
+  "ghost_video_h3_transition": {
+    "mode": "video",
+    "control": "video",
+    "instanceType": "plus",
+    "credits": 35,
+    "creditsPerSecond": 35,
+    "defaultSpeedMode": "ghostflash",
+    "speedModes": [
+      "ghostflash",
+      "ghostlite"
+    ],
+    "speedModeCredits": {
+      "ghostflash": 35,
+      "ghostlite": 35
+    },
+    "speedInstanceTypes": {
+      "ghostflash": "plus",
+      "ghostlite": "default"
+    },
+    "resultMode": "video",
+    "requiresReference": false,
+    "cost_label": "35 créditos/segundo",
+    "name": "Transição Flash",
+    "description": "Vídeo 9:16 com áudio em 864×1632 que começa no primeiro frame e termina no frame final.",
+    "workflowId": "2128189152234659842",
+    "tags": [
+      "Vídeo",
+      "Transição",
+      "UGC",
+      "9:16",
+      "864×1632"
+    ],
+    "badge": "Transição Flash",
+    "button": "Gerar Transição Flash",
+    "requiredAssets": [
+      "reference_image",
+      "end_image"
+    ],
+    "assets": {
+      "reference_image": {
+        "bodyKey": "reference_image",
+        "type": "image"
+      },
+      "end_image": {
+        "bodyKey": "end_image",
+        "type": "image"
+      }
+    },
+    "inputs": {
+      "reference_image": {
+        "nodeId": "8",
+        "fieldName": "image",
+        "assetKey": "reference_image",
+        "assetValue": "fileName"
+      },
+      "end_image": {
+        "nodeId": "22",
+        "fieldName": "image",
+        "assetKey": "end_image",
+        "assetValue": "fileName"
+      },
+      "prompt": {
+        "nodeId": "7",
+        "fieldName": "prompt",
+        "source": "prompt",
+        "default": "integrated_multimodal_description:\n\n[Shot 1] A continuous vertical 9:16 handheld smartphone video starting from the exact first frame. The woman moves naturally and the scene transitions smoothly until the final frame matches the second image exactly. Preserve the same woman, skin texture, body proportions and lighting throughout. Authentic smartphone video texture, smooth natural motion. Quiet indoor room tone, no background music."
+      },
+      "duration_seconds": {
+        "nodeId": "55",
+        "fieldName": "value",
+        "type": "number"
+      },
+      "megapixels": {
+        "nodeId": "113",
+        "fieldName": "megapixels",
+        "type": "number",
+        "default": 0.6
+      },
+      "seed": {
+        "nodeId": "13",
+        "fieldName": "noise_seed",
+        "type": "number"
+      }
+    },
+    "outputNodeIds": [
+      "91"
+    ]
+  },
   "motion_shinjutsu_h3": {
     "name": "GhostGenjutsu Shinjutsu Pro",
     "mode": "video",

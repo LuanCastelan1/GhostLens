@@ -9837,6 +9837,8 @@
           { id: 'tool_vid_hd', name: 'Vídeo HD', desc: 'Mais qualidade e movimento em 9:16', model: 'ghost_video_hd', pinned: true, icon: 'vid_gen' },
           { id: 'tool_vid_prime', name: 'Vídeo Prime', desc: 'Vídeo 9:16 com áudio começando exatamente na sua foto', model: 'ghost_video_prime', pinned: true, icon: 'vid_gen' },
           { id: 'tool_vid_transition', name: 'Transição UGC', desc: 'Primeiro frame + frame final em vídeo 9:16 com áudio', model: 'ghost_video_transition', pinned: true, icon: 'vid_gen' },
+          { id: 'tool_vid_flash', name: 'Vídeo Flash', desc: 'Vídeo 9:16 em 864×1632 começando exatamente na foto', model: 'ghost_video_h3_fast', pinned: true, icon: 'vid_gen' },
+          { id: 'tool_vid_transition_flash', name: 'Transição Flash', desc: 'Primeiro frame + frame final em 864×1632', model: 'ghost_video_h3_transition', pinned: true, icon: 'vid_gen' },
           { id: 'tool_vid_clip_editor', name: 'Clip Editor', desc: 'Trim, cut, and edit video clips', model: 'wan_3_prime', pinned: false, icon: 'clip_edit' },
           { id: 'tool_vid_upscaler', name: 'Video Upscaler', desc: 'Enhance video resolution', model: 'wan_3_prime', pinned: false, icon: 'upscale' },
           { id: 'tool_vid_modify', name: 'Modify video', desc: 'Modify your video with AI', model: 'kling_4_video', pinned: false, icon: 'modify_vid' },
@@ -10669,7 +10671,7 @@
         if (MOTION_ENGINES[model]) return true;
         const live = getLiveCreatorModel(model);
         if (live && (live.mode === 'video' || live.control === 'video' || live.control === 'motion')) return true;
-        return ['wan_3_prime', 'minimax_h3', 'minimax_h3_max', 'seedance_25', 'seedance_20', 'kling_4_video', 'kling_3_video', 'grok_15_video', 'ltx_25_video', 'flux_3_video', 'veo_31', 'veo_31_lite', 'auto_video', 'ghost_video_prime', 'ghost_video_transition'].includes(model) || currentStudioMode === 'video';
+        return ['wan_3_prime', 'minimax_h3', 'minimax_h3_max', 'seedance_25', 'seedance_20', 'kling_4_video', 'kling_3_video', 'grok_15_video', 'ltx_25_video', 'flux_3_video', 'veo_31', 'veo_31_lite', 'auto_video', 'ghost_video_prime', 'ghost_video_transition', 'ghost_video_h3_fast', 'ghost_video_h3_transition'].includes(model) || currentStudioMode === 'video';
       }
       window.isCreatorVideoModel = isCreatorVideoModel;
 
@@ -10893,6 +10895,10 @@
           promptEl.value = `@Image 1: photorealistic vertical 9:16 handheld smartphone video starting from the exact woman, framing, outfit and room shown in @Image 1. She looks into the lens with a soft confident smile, shifts her weight naturally and [descreva a ação, câmera e ambiente]. Subtle breathing, realistic skin texture, smooth natural motion, authentic smartphone video texture. Quiet indoor room tone, no background music.`;
         } else if (currentCreatorModel === 'ghost_video_transition') {
           promptEl.value = `@Image 1: photorealistic vertical 9:16 handheld smartphone video starting with the woman, outfit, framing and room shown in @Image 1. In one seamless continuous take, [descreva a transição ou ação] until the final frame matches @Image 2 exactly. Preserve the same woman, skin texture and lighting throughout. Authentic smartphone video texture, smooth natural motion. Quiet indoor room tone, no background music.`;
+        } else if (currentCreatorModel === 'ghost_video_h3_fast') {
+          promptEl.value = `integrated_multimodal_description:\n\n[Shot 1] A continuous vertical 9:16 handheld smartphone video starting directly from the exact woman, outfit, pose and environment shown in the first frame. She smiles subtly toward the camera, shifts her posture naturally and [descreva a ação, câmera e ambiente]. Maintain her facial identity, skin texture, hairstyle, body proportions and exact outfit throughout the clip. Authentic smartphone footage, soft natural lighting, gentle handheld micro-shake. Natural quiet indoor room ambience, no background music.`;
+        } else if (currentCreatorModel === 'ghost_video_h3_transition') {
+          promptEl.value = `integrated_multimodal_description:\n\n[Shot 1] A continuous vertical 9:16 handheld smartphone video starting from the exact first frame. The woman moves naturally and the scene transitions smoothly [descreva a transição] until the final frame matches the second image exactly. Preserve the same woman, skin texture, body proportions and lighting throughout. Authentic smartphone video texture, smooth natural motion. Quiet indoor room tone, no background music.`;
         } else {
           promptEl.value = `subject_definitions:\n<Subject 1> The exact woman shown in <Picture 1>. Preserve her exact face, hair, skin texture, body proportions and identity.\n\nintegrated_multimodal_description:\nA ${seconds}-second photorealistic vertical 9:16 handheld smartphone video of <Subject 1> [descreva a cena, ação, câmera, roupa e ambiente].\n\noverall_soundscape:\nQuiet natural room tone. No speech, no background music.`;
         }
@@ -11393,7 +11399,7 @@
           if (boxErosFrame) boxErosFrame.style.display = 'none';
 
           if (currentStudioMode === 'video') {
-            const usesImageRefs = ['ghost_video_fast', 'ghost_video_hd', 'ghost_video_prime', 'ghost_video_transition'].includes(model);
+            const usesImageRefs = ['ghost_video_fast', 'ghost_video_hd', 'ghost_video_prime', 'ghost_video_transition', 'ghost_video_h3_fast', 'ghost_video_h3_transition'].includes(model);
             if (boxGeneralRefs) boxGeneralRefs.style.display = 'block';
             if (boxRefsVid) boxRefsVid.style.display = usesImageRefs ? 'none' : 'flex';
             if (boxRefsImg) boxRefsImg.style.display = usesImageRefs ? 'grid' : 'none';
@@ -11401,6 +11407,8 @@
             if (videoHint) {
               if (model === 'ghost_video_prime') videoHint.innerText = 'Envie 1 foto. O vídeo começa exatamente nela e termina livremente.';
               else if (model === 'ghost_video_transition') videoHint.innerText = 'Envie 2 fotos na ordem: 1ª = primeiro frame; 2ª = frame final.';
+              else if (model === 'ghost_video_h3_fast') videoHint.innerText = 'Envie 1 foto. O vídeo começa exatamente nela em 864×1632.';
+              else if (model === 'ghost_video_h3_transition') videoHint.innerText = 'Envie 2 fotos na ordem: 1ª = primeiro frame; 2ª = frame final. Saída em 864×1632.';
               else videoHint.innerText = 'Foto + prompt. Duração 5/10/15s. O áudio é gerado junto.';
             }
           } else if (currentStudioMode === 'image') {
@@ -11984,7 +11992,7 @@
           showToast('Envie a foto da musa para o inpaint.', 5000);
           return;
         }
-        if (currentCreatorModel === 'ghost_video_transition' && currentCreatorRefs.length < 2) {
+        if (['ghost_video_transition', 'ghost_video_h3_transition'].includes(currentCreatorModel) && currentCreatorRefs.length < 2) {
           showToast('Envie 2 fotos na ordem: primeiro frame e frame final.', 5000);
           return;
         }
@@ -12183,6 +12191,21 @@
             payload.duration_seconds = currentCreatorVideoDuration;
           }
           if (currentCreatorModel === 'ghost_video_transition') {
+            payload.prompt = normalizeCreatorPrompt(document.getElementById('txtCreatorPrompt')?.value || '');
+            payload.reference_image = currentCreatorRefs[0];
+            payload.end_image = currentCreatorRefs[1];
+            payload.references = [];
+            payload.duration = String(currentCreatorVideoDuration);
+            payload.duration_seconds = currentCreatorVideoDuration;
+          }
+          if (currentCreatorModel === 'ghost_video_h3_fast') {
+            payload.prompt = normalizeCreatorPrompt(document.getElementById('txtCreatorPrompt')?.value || '');
+            payload.reference_image = currentCreatorRefs[0];
+            payload.references = [];
+            payload.duration = String(currentCreatorVideoDuration);
+            payload.duration_seconds = currentCreatorVideoDuration;
+          }
+          if (currentCreatorModel === 'ghost_video_h3_transition') {
             payload.prompt = normalizeCreatorPrompt(document.getElementById('txtCreatorPrompt')?.value || '');
             payload.reference_image = currentCreatorRefs[0];
             payload.end_image = currentCreatorRefs[1];
