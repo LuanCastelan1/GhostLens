@@ -2,6 +2,8 @@
 
 Use este mapa para não perder qual workflow gerou cada vídeo. Os arquivos estão em `~/Downloads/` e nas subpastas de `~/Downloads/VIDEOS_TESTE_GHOSTLENS/`.
 
+**Nova organização por workflow:** `test_outputs/WORKFLOW_TESTS/` — uma pasta por ID, com `generations/`, `INFO.md`, `INDEX.md` e `workflows.csv`.
+
 | Vídeo | Workflow ID | Modelo | Duração | Resolução |
 |---|---|---:|---:|---|
 | `video_fast_test.mp4` | `2127987099545980930` | Vídeo Fast | 5s | 768×1344 |
