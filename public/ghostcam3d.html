@@ -1,0 +1,992 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GhostCam 3D — Explorar Cenário & Tirar Fotos</title>
+  <style>
+    :root {
+      --bg: #07070b;
+      --panel: rgba(18, 18, 26, 0.88);
+      --border: rgba(255, 255, 255, 0.1);
+      --accent: #ec4899;
+      --accent2: #f59e0b;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Header */
+    .topbar {
+      height: 54px;
+      padding: 0 16px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(12, 12, 18, 0.95);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: 0.3px;
+    }
+    .badge {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      color: #fff;
+      text-transform: uppercase;
+    }
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn {
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text);
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s;
+    }
+    .btn:hover { background: rgba(255, 255, 255, 0.12); border-color: rgba(255,255,255,0.25); }
+    .btn-primary {
+      background: linear-gradient(135deg, #db2777, #9333ea);
+      border-color: transparent;
+      color: #fff;
+    }
+    .btn-primary:hover { filter: brightness(1.1); }
+    .btn-snap {
+      background: linear-gradient(135deg, #ec4899, #f59e0b);
+      border-color: transparent;
+      color: #fff;
+      padding: 9px 16px;
+      font-size: 13px;
+      box-shadow: 0 4px 20px rgba(236, 72, 153, 0.35);
+    }
+
+    /* Main layout */
+    .workspace {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 270px 1fr 290px;
+      min-height: 0;
+    }
+    @media (max-width: 980px) {
+      .workspace { grid-template-columns: 1fr; grid-template-rows: auto 1fr auto; }
+    }
+
+    .sidebar {
+      background: var(--panel);
+      border-right: 1px solid var(--border);
+      padding: 14px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .sidebar-right {
+      border-right: none;
+      border-left: 1px solid var(--border);
+    }
+    .section-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .control-group {
+      background: rgba(255,255,255,0.03);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .slider-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-bottom: 10px;
+    }
+    .slider-row:last-child { margin-bottom: 0; }
+    .slider-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: #e5e7eb;
+    }
+    .slider-label span:last-child { color: var(--accent2); font-weight: 600; }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .preset-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .preset-btn {
+      font-size: 11px;
+      padding: 7px 8px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.04);
+      color: var(--text);
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.15s;
+    }
+    .preset-btn:hover { background: rgba(236,72,153,0.18); border-color: var(--accent); }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      padding: 4px 0;
+    }
+    .ratio-pills {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 5px;
+    }
+    .ratio-pill {
+      padding: 6px 4px;
+      font-size: 11px;
+      font-weight: 600;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.04);
+      color: var(--muted);
+      cursor: pointer;
+      text-align: center;
+    }
+    .ratio-pill.active {
+      background: rgba(236,72,153,0.22);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    /* Viewport */
+    .viewport-wrap {
+      position: relative;
+      background: radial-gradient(circle at center, #141422 0%, #050508 100%);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #glCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: grab;
+    }
+    #glCanvas:active { cursor: grabbing; }
+
+    /* Framing guide */
+    .frame-guide {
+      position: absolute;
+      pointer-events: none;
+      border: 1.5px dashed rgba(255, 255, 255, 0.45);
+      box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.35);
+      border-radius: 6px;
+      transition: width 0.2s, height 0.2s;
+    }
+    .frame-tag {
+      position: absolute;
+      top: -22px;
+      left: 0;
+      font-size: 10px;
+      font-weight: 700;
+      color: rgba(255,255,255,0.8);
+      background: rgba(0,0,0,0.65);
+      padding: 2px 7px;
+      border-radius: 4px;
+    }
+
+    /* Empty state / Dropzone */
+    .empty-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      background: rgba(7, 7, 11, 0.88);
+      z-index: 10;
+      padding: 24px;
+      text-align: center;
+    }
+    .drop-card {
+      max-width: 420px;
+      border: 2px dashed rgba(236, 72, 153, 0.45);
+      background: rgba(255,255,255,0.03);
+      border-radius: 16px;
+      padding: 32px 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+    .drop-card h2 { font-size: 18px; }
+    .drop-card p { font-size: 13px; color: var(--muted); line-height: 1.5; }
+
+    /* Status pill */
+    .status-pill {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      z-index: 6;
+      background: rgba(10, 10, 16, 0.82);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(8px);
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 11px;
+      color: #e5e7eb;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: #10b981;
+    }
+    .dot.busy { background: #f59e0b; animation: pulse 1s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.35} }
+
+    /* Bottom HUD controls */
+    .hud-bottom {
+      position: absolute;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 6;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(12, 12, 18, 0.85);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(10px);
+      padding: 8px 12px;
+      border-radius: 14px;
+    }
+    .hud-hint {
+      font-size: 11px;
+      color: var(--muted);
+      padding: 0 6px;
+      white-space: nowrap;
+    }
+
+    /* Takes list */
+    .takes-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      overflow-y: auto;
+      flex: 1;
+    }
+    .take-card {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .take-card img {
+      width: 100%;
+      max-height: 220px;
+      object-fit: cover;
+      background: #000;
+    }
+    .take-meta {
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .take-angle {
+      font-size: 11px;
+      color: var(--accent2);
+      font-weight: 600;
+    }
+    .take-actions {
+      display: flex;
+      gap: 6px;
+    }
+    .take-actions .btn { flex: 1; justify-content: center; padding: 6px 8px; font-size: 11px; }
+    .empty-takes {
+      text-align: center;
+      color: var(--muted);
+      font-size: 12px;
+      padding: 24px 10px;
+      border: 1px dashed var(--border);
+      border-radius: 10px;
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span>🎥 GhostCam 3D</span>
+      <span class="badge">Modo Foto</span>
+    </div>
+    <div class="top-actions">
+      <input type="file" id="fileInput" accept="image/*" style="display:none" />
+      <button class="btn" id="btnUpload">📁 Subir Foto</button>
+      <button class="btn" id="btnResetCam">🎯 Resetar Câmera</button>
+      <button class="btn btn-snap" id="btnCapture">📸 Tirar Foto deste Ângulo</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- Left Controls -->
+    <aside class="sidebar">
+      <div>
+        <div class="section-title">Ângulos Rápidos</div>
+        <div class="preset-grid">
+          <button class="preset-btn" data-preset="front">Frente</button>
+          <button class="preset-btn" data-preset="low">Baixo (Low)</button>
+          <button class="preset-btn" data-preset="high">Alto (High)</button>
+          <button class="preset-btn" data-preset="left">Esquerda 35°</button>
+          <button class="preset-btn" data-preset="right">Direita 35°</button>
+          <button class="preset-btn" data-preset="closeup">Close-Up</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <div class="section-title">Ajustes 3D & Lente</div>
+        <div class="slider-row">
+          <div class="slider-label"><span>Profundidade 3D</span><span id="valDepth">0.55</span></div>
+          <input type="range" id="rngDepth" min="0.05" max="1.6" step="0.05" value="0.55" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-label"><span>Lente (FOV)</span><span id="valFov">45°</span></div>
+          <input type="range" id="rngFov" min="22" max="85" step="1" value="45" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-label"><span>Suavizar Bordas</span><span id="valSmooth">2</span></div>
+          <input type="range" id="rngSmooth" min="0" max="6" step="1" value="2" />
+        </div>
+      </div>
+
+      <div class="control-group">
+        <div class="section-title">Foto Espelho & Visual</div>
+        <label class="toggle-row">
+          <span>Cúpula Espelho 360°</span>
+          <input type="checkbox" id="chkMirrorDome" checked />
+        </label>
+        <label class="toggle-row">
+          <span>Ver Mapa de Profundidade</span>
+          <input type="checkbox" id="chkShowDepth" />
+        </label>
+      </div>
+
+      <div class="control-group">
+        <div class="section-title">Proporção do Clique</div>
+        <div class="ratio-pills" id="ratioPills">
+          <button class="ratio-pill active" data-ratio="3:4">3:4</button>
+          <button class="ratio-pill" data-ratio="9:16">9:16</button>
+          <button class="ratio-pill" data-ratio="1:1">1:1</button>
+          <button class="ratio-pill" data-ratio="full">Livre</button>
+        </div>
+      </div>
+
+      <div style="font-size:11px; color:var(--muted); line-height:1.45;">
+        <b>Controles:</b><br>
+        • Arrastar: girar câmera<br>
+        • Scroll: zoom<br>
+        • Botão direito: mover lateral<br>
+        • Teclas <b>W A S D</b> / <b>Q E</b>: andar no espaço
+      </div>
+    </aside>
+
+    <!-- 3D Viewport -->
+    <section class="viewport-wrap" id="viewportWrap">
+      <div class="status-pill" id="statusPill">
+        <span class="dot" id="statusDot"></span>
+        <span id="statusText">Aguardando foto...</span>
+      </div>
+
+      <canvas id="glCanvas"></canvas>
+
+      <div class="frame-guide" id="frameGuide" style="display:none;">
+        <span class="frame-tag" id="frameTag">3:4</span>
+      </div>
+
+      <div class="hud-bottom" id="hudBottom" style="display:none;">
+        <button class="btn" id="btnMoveLeft" title="Mover esquerda">⬅️</button>
+        <button class="btn" id="btnMoveUp" title="Subir câmera">⬆️</button>
+        <button class="btn" id="btnMoveDown" title="Descer câmera">⬇️</button>
+        <button class="btn" id="btnMoveRight" title="Mover direita">➡️</button>
+        <span class="hud-hint" id="angleHint">front view</span>
+      </div>
+
+      <div class="empty-overlay" id="emptyOverlay">
+        <div class="drop-card" id="dropZone">
+          <div style="font-size:36px;">🌐📸</div>
+          <h2>Entre dentro da Foto em 3D</h2>
+          <p>
+            Suba qualquer foto de cenário ou ensaio. A IA calcula a profundidade 3D direto no seu navegador, aplica a foto em uma malha navegável + cúpula espelho, e você tira fotos de novos ângulos!
+          </p>
+          <button class="btn btn-primary" id="btnOverlayUpload">📁 Escolher Foto</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Takes Tray -->
+    <aside class="sidebar sidebar-right">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <div class="section-title" style="margin:0;">Takes Capturados (<span id="takesCount">0</span>)</div>
+        <button class="btn" id="btnClearTakes" style="padding:4px 8px; font-size:11px;">Limpar</button>
+      </div>
+      <div class="takes-list" id="takesList">
+        <div class="empty-takes">
+          Navegue pela cena 3D e clique em<br><b>"📸 Tirar Foto deste Ângulo"</b>.<br><br>
+          Depois você pode baixar ou enviar direto para o <b>Eros-Image</b> finalizar em 2K/4K com a sua Musa!
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <script type="module">
+    import * as THREE from 'https://esm.sh/three@0.170.0';
+    import { OrbitControls } from 'https://esm.sh/three@0.170.0/examples/jsm/controls/OrbitControls.js';
+
+    const canvas = document.getElementById('glCanvas');
+    const viewportWrap = document.getElementById('viewportWrap');
+    const emptyOverlay = document.getElementById('emptyOverlay');
+    const frameGuide = document.getElementById('frameGuide');
+    const frameTag = document.getElementById('frameTag');
+    const hudBottom = document.getElementById('hudBottom');
+    const statusDot = document.getElementById('statusDot');
+    const statusText = document.getElementById('statusText');
+    const angleHint = document.getElementById('angleHint');
+    const takesList = document.getElementById('takesList');
+    const takesCount = document.getElementById('takesCount');
+
+    // Three.js core
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x06060a);
+
+    const camera = new THREE.PerspectiveCamera(45, 1, 0.05, 50);
+    camera.position.set(0, 0, 2.2);
+
+    const controls = new OrbitControls(camera, canvas);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.07;
+    controls.minDistance = 0.35;
+    controls.maxDistance = 6.0;
+    controls.target.set(0, 0, 0);
+
+    // State
+    let currentImageEl = null;
+    let colorTexture = null;
+    let depthTexture = null;
+    let rawDepthCanvas = null;
+    let photoMesh = null;
+    let mirrorDome = null;
+    let depthPipeline = null;
+    let activeRatio = '3:4';
+    let capturedTakes = [];
+
+    function setStatus(text, busy = false) {
+      statusText.textContent = text;
+      statusDot.classList.toggle('busy', busy);
+    }
+
+    function resizeRenderer() {
+      const w = viewportWrap.clientWidth;
+      const h = viewportWrap.clientHeight;
+      if (!w || !h) return;
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      updateFrameGuide();
+    }
+    window.addEventListener('resize', resizeRenderer);
+    resizeRenderer();
+
+    function updateFrameGuide() {
+      if (!currentImageEl || activeRatio === 'full') {
+        frameGuide.style.display = 'none';
+        return;
+      }
+      const vw = viewportWrap.clientWidth;
+      const vh = viewportWrap.clientHeight;
+      const [rw, rh] = activeRatio.split(':').map(Number);
+      const targetAspect = rw / rh;
+      const pad = 0.84;
+      let gw, gh;
+      if (vw / vh > targetAspect) {
+        gh = vh * pad;
+        gw = gh * targetAspect;
+      } else {
+        gw = vw * pad;
+        gh = gw / targetAspect;
+      }
+      frameGuide.style.display = 'block';
+      frameGuide.style.width = `${Math.round(gw)}px`;
+      frameGuide.style.height = `${Math.round(gh)}px`;
+      frameTag.textContent = activeRatio;
+    }
+
+    // Create fallback luminance depth canvas immediately so user can orbit while AI runs
+    function createFallbackDepth(img) {
+      const c = document.createElement('canvas');
+      c.width = 256;
+      c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.drawImage(img, 0, 0, 256, 256);
+      const imgData = ctx.getImageData(0, 0, 256, 256);
+      const d = imgData.data;
+      for (let y = 0; y < 256; y++) {
+        // Subtle vertical perspective gradient (bottom closer than top) + soft luminance
+        const vGrad = (y / 255) * 90;
+        for (let x = 0; x < 256; x++) {
+          const i = (y * 256 + x) * 4;
+          const lum = d[i] * 0.299 + d[i+1] * 0.587 + d[i+2] * 0.114;
+          const val = Math.min(255, Math.max(0, Math.round(vGrad + lum * 0.55)));
+          d[i] = d[i+1] = d[i+2] = val;
+        }
+      }
+      ctx.putImageData(imgData, 0, 0);
+      return c;
+    }
+
+    // Smooth canvas with box/gaussian CSS filter
+    function getSmoothedDepthTexture(sourceCanvas, blurPx) {
+      const c = document.createElement('canvas');
+      c.width = sourceCanvas.width;
+      c.height = sourceCanvas.height;
+      const ctx = c.getContext('2d');
+      if (blurPx > 0) ctx.filter = `blur(${blurPx}px)`;
+      ctx.drawImage(sourceCanvas, 0, 0);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.NoColorSpace;
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    function buildMirrorDomeTexture(img) {
+      const c = document.createElement('canvas');
+      c.width = 1024;
+      c.height = 512;
+      const ctx = c.getContext('2d');
+      ctx.filter = 'blur(18px) brightness(0.65)';
+      // Left-right mirrored tile so 360 edges blend seamlessly
+      ctx.drawImage(img, 0, 0, 512, 512);
+      ctx.save();
+      ctx.translate(1024, 0);
+      ctx.scale(-1, 1);
+      ctx.drawImage(img, 0, 0, 512, 512);
+      ctx.restore();
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function buildSceneFromImage(img, depthCanvas) {
+      currentImageEl = img;
+      rawDepthCanvas = depthCanvas;
+      emptyOverlay.style.display = 'none';
+      hudBottom.style.display = 'flex';
+
+      const aspect = img.width / img.height;
+      const planeH = 2.0;
+      const planeW = planeH * aspect;
+
+      if (photoMesh) { scene.remove(photoMesh); photoMesh.geometry.dispose(); photoMesh.material.dispose(); }
+      if (mirrorDome) { scene.remove(mirrorDome); mirrorDome.geometry.dispose(); mirrorDome.material.dispose(); }
+
+      colorTexture = new THREE.Texture(img);
+      colorTexture.colorSpace = THREE.SRGBColorSpace;
+      colorTexture.needsUpdate = true;
+
+      const smoothVal = Number(document.getElementById('rngSmooth').value);
+      depthTexture = getSmoothedDepthTexture(depthCanvas, smoothVal);
+
+      const depthScale = Number(document.getElementById('rngDepth').value);
+      const showDepth = document.getElementById('chkShowDepth').checked;
+
+      const geo = new THREE.PlaneGeometry(planeW, planeH, 240, 240);
+      const mat = new THREE.MeshBasicMaterial({
+        map: showDepth ? depthTexture : colorTexture,
+        displacementMap: depthTexture,
+        displacementScale: depthScale,
+        displacementBias: -depthScale * 0.45,
+        side: THREE.DoubleSide
+      });
+
+      photoMesh = new THREE.Mesh(geo, mat);
+      scene.add(photoMesh);
+
+      // Mirror Dome 360
+      const domeGeo = new THREE.SphereGeometry(9, 48, 32);
+      const domeMat = new THREE.MeshBasicMaterial({
+        map: buildMirrorDomeTexture(img),
+        side: THREE.BackSide
+      });
+      mirrorDome = new THREE.Mesh(domeGeo, domeMat);
+      mirrorDome.visible = document.getElementById('chkMirrorDome').checked;
+      scene.add(mirrorDome);
+
+      resetCamera();
+      updateFrameGuide();
+    }
+
+    async function runNeuralDepth(img) {
+      try {
+        setStatus('Carregando IA de Profundidade 3D no navegador...', true);
+        const { pipeline, env } = await import('https://esm.sh/@huggingface/transformers@3.1.2');
+        env.allowLocalModels = false;
+
+        if (!depthPipeline) {
+          let device = 'wasm';
+          if (navigator.gpu) {
+            try {
+              const adapter = await navigator.gpu.requestAdapter();
+              if (adapter) device = 'webgpu';
+            } catch {}
+          }
+          depthPipeline = await pipeline('depth-estimation', 'onnx-community/depth-anything-v2-small', { device });
+        }
+
+        setStatus('Calculando mapa de profundidade 3D da foto...', true);
+        // Resize temp canvas to max 512px for fast inference
+        const maxDim = 512;
+        const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+        const tc = document.createElement('canvas');
+        tc.width = Math.round(img.width * scale);
+        tc.height = Math.round(img.height * scale);
+        tc.getContext('2d').drawImage(img, 0, 0, tc.width, tc.height);
+
+        const result = await depthPipeline(tc.toDataURL('image/jpeg', 0.92));
+        const depthImg = result.depth; // RawImage
+        const dc = document.createElement('canvas');
+        dc.width = depthImg.width;
+        dc.height = depthImg.height;
+        const dctx = dc.getContext('2d');
+        const imageData = dctx.createImageData(dc.width, dc.height);
+        const src = depthImg.data;
+        for (let i = 0; i < dc.width * dc.height; i++) {
+          const v = src[i];
+          imageData.data[i * 4] = v;
+          imageData.data[i * 4 + 1] = v;
+          imageData.data[i * 4 + 2] = v;
+          imageData.data[i * 4 + 3] = 255;
+        }
+        dctx.putImageData(imageData, 0, 0);
+
+        rawDepthCanvas = dc;
+        const smoothVal = Number(document.getElementById('rngSmooth').value);
+        depthTexture = getSmoothedDepthTexture(dc, smoothVal);
+        if (photoMesh) {
+          photoMesh.material.displacementMap = depthTexture;
+          if (document.getElementById('chkShowDepth').checked) {
+            photoMesh.material.map = depthTexture;
+          }
+          photoMesh.material.needsUpdate = true;
+        }
+        setStatus('3D Neural pronto! Navegue e tire fotos.', false);
+      } catch (err) {
+        console.warn('Fallback depth em uso:', err);
+        setStatus('Modo 3D ativo (profundidade rápida).', false);
+      }
+    }
+
+    function loadImageFile(file) {
+      if (!file) return;
+      const url = URL.createObjectURL(file);
+      loadImageUrl(url, true);
+    }
+
+    function loadImageUrl(url, revoke = false) {
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        const fallbackDepth = createFallbackDepth(img);
+        buildSceneFromImage(img, fallbackDepth);
+        setStatus('Preview 3D ativo — refinando profundidade IA...', true);
+        runNeuralDepth(img);
+        if (revoke) URL.revokeObjectURL(url);
+      };
+      img.src = url;
+    }
+
+    function resetCamera() {
+      camera.position.set(0, 0, 2.15);
+      controls.target.set(0, 0, 0);
+      controls.update();
+    }
+
+    function describeCurrentAngle() {
+      const offset = camera.position.clone().sub(controls.target);
+      const dist = offset.length();
+      const az = Math.atan2(offset.x, offset.z) * (180 / Math.PI); // +right, -left
+      const el = Math.atan2(offset.y, Math.sqrt(offset.x * offset.x + offset.z * offset.z)) * (180 / Math.PI);
+
+      const parts = [];
+      if (el < -12) parts.push('low-angle shot looking up');
+      else if (el > 14) parts.push('high-angle shot looking down');
+      else parts.push('eye-level shot');
+
+      if (az > 18) parts.push(`three-quarter view from the right (${Math.round(az)}deg)`);
+      else if (az < -18) parts.push(`three-quarter view from the left (${Math.round(Math.abs(az))}deg)`);
+      else parts.push('front view');
+
+      if (dist < 1.35) parts.push('close-up framing');
+      else if (dist > 2.85) parts.push('wide full-scene framing');
+
+      return parts.join(', ');
+    }
+
+    // Presets
+    const PRESETS = {
+      front:   { pos: [0, 0, 2.15], target: [0, 0, 0] },
+      low:     { pos: [0, -0.75, 1.85], target: [0, 0.1, 0] },
+      high:    { pos: [0, 0.85, 1.85], target: [0, -0.05, 0] },
+      left:    { pos: [-1.15, 0.05, 1.75], target: [0, 0, 0] },
+      right:   { pos: [1.15, 0.05, 1.75], target: [0, 0, 0] },
+      closeup: { pos: [0, 0.12, 1.05], target: [0, 0.1, 0] },
+    };
+
+    document.querySelectorAll('.preset-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const p = PRESETS[btn.dataset.preset];
+        if (!p) return;
+        camera.position.set(...p.pos);
+        controls.target.set(...p.target);
+        controls.update();
+      });
+    });
+
+    // Sliders & toggles
+    document.getElementById('rngDepth').addEventListener('input', e => {
+      const v = Number(e.target.value);
+      document.getElementById('valDepth').textContent = v.toFixed(2);
+      if (photoMesh) {
+        photoMesh.material.displacementScale = v;
+        photoMesh.material.displacementBias = -v * 0.45;
+      }
+    });
+
+    document.getElementById('rngFov').addEventListener('input', e => {
+      const v = Number(e.target.value);
+      document.getElementById('valFov').textContent = `${v}°`;
+      camera.fov = v;
+      camera.updateProjectionMatrix();
+    });
+
+    document.getElementById('rngSmooth').addEventListener('input', e => {
+      const v = Number(e.target.value);
+      document.getElementById('valSmooth').textContent = v;
+      if (rawDepthCanvas && photoMesh) {
+        depthTexture = getSmoothedDepthTexture(rawDepthCanvas, v);
+        photoMesh.material.displacementMap = depthTexture;
+        if (document.getElementById('chkShowDepth').checked) photoMesh.material.map = depthTexture;
+        photoMesh.material.needsUpdate = true;
+      }
+    });
+
+    document.getElementById('chkMirrorDome').addEventListener('change', e => {
+      if (mirrorDome) mirrorDome.visible = e.target.checked;
+    });
+
+    document.getElementById('chkShowDepth').addEventListener('change', e => {
+      if (photoMesh) {
+        photoMesh.material.map = e.target.checked ? depthTexture : colorTexture;
+        photoMesh.material.needsUpdate = true;
+      }
+    });
+
+    document.querySelectorAll('.ratio-pill').forEach(pill => {
+      pill.addEventListener('click', () => {
+        document.querySelectorAll('.ratio-pill').forEach(p => p.classList.remove('active'));
+        pill.classList.add('active');
+        activeRatio = pill.dataset.ratio;
+        updateFrameGuide();
+      });
+    });
+
+    // HUD movement
+    function nudgeCamera(dx, dy) {
+      camera.position.x += dx;
+      camera.position.y += dy;
+      controls.target.x += dx * 0.35;
+      controls.target.y += dy * 0.35;
+      controls.update();
+    }
+    document.getElementById('btnMoveLeft').onclick = () => nudgeCamera(-0.18, 0);
+    document.getElementById('btnMoveRight').onclick = () => nudgeCamera(0.18, 0);
+    document.getElementById('btnMoveUp').onclick = () => nudgeCamera(0, 0.18);
+    document.getElementById('btnMoveDown').onclick = () => nudgeCamera(0, -0.18);
+
+    // Keyboard WASD / QE
+    const keys = {};
+    window.addEventListener('keydown', e => { keys[e.key.toLowerCase()] = true; });
+    window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
+
+    function handleKeyboard() {
+      const speed = 0.035;
+      const forward = new THREE.Vector3();
+      camera.getWorldDirection(forward);
+      const right = new THREE.Vector3().crossVectors(forward, camera.up).normalize();
+      if (keys['w'] || keys['arrowup']) { camera.position.addScaledVector(forward, speed); controls.target.addScaledVector(forward, speed); }
+      if (keys['s'] || keys['arrowdown']) { camera.position.addScaledVector(forward, -speed); controls.target.addScaledVector(forward, -speed); }
+      if (keys['a'] || keys['arrowleft']) { camera.position.addScaledVector(right, -speed); controls.target.addScaledVector(right, -speed); }
+      if (keys['d'] || keys['arrowright']) { camera.position.addScaledVector(right, speed); controls.target.addScaledVector(right, speed); }
+      if (keys['e']) { camera.position.y += speed; controls.target.y += speed; }
+      if (keys['q']) { camera.position.y -= speed; controls.target.y -= speed; }
+    }
+
+    // Capture current 3D angle
+    function captureTake() {
+      if (!currentImageEl) return;
+      renderer.render(scene, camera);
+
+      const cw = canvas.width;
+      const ch = canvas.height;
+      let sx = 0, sy = 0, sw = cw, sh = ch;
+
+      if (activeRatio !== 'full') {
+        const [rw, rh] = activeRatio.split(':').map(Number);
+        const targetAspect = rw / rh;
+        const pad = 0.84;
+        if (cw / ch > targetAspect) {
+          sh = ch * pad;
+          sw = sh * targetAspect;
+        } else {
+          sw = cw * pad;
+          sh = sw / targetAspect;
+        }
+        sx = (cw - sw) / 2;
+        sy = (ch - sh) / 2;
+      }
+
+      const out = document.createElement('canvas');
+      out.width = Math.round(sw);
+      out.height = Math.round(sh);
+      out.getContext('2d').drawImage(canvas, sx, sy, sw, sh, 0, 0, out.width, out.height);
+
+      const dataUrl = out.toDataURL('image/png');
+      const angleDesc = describeCurrentAngle();
+      capturedTakes.unshift({ id: Date.now(), dataUrl, angleDesc, ratio: activeRatio });
+      renderTakes();
+    }
+
+    function renderTakes() {
+      takesCount.textContent = capturedTakes.length;
+      if (!capturedTakes.length) {
+        takesList.innerHTML = `<div class="empty-takes">Navegue pela cena 3D e clique em<br><b>"📸 Tirar Foto deste Ângulo"</b>.<br><br>Depois você pode baixar ou enviar direto para o <b>Eros-Image</b> finalizar em 2K/4K com a sua Musa!</div>`;
+        return;
+      }
+      takesList.innerHTML = '';
+      capturedTakes.forEach((take, idx) => {
+        const card = document.createElement('div');
+        card.className = 'take-card';
+        card.innerHTML = `
+          <img src="${take.dataUrl}" alt="Take ${idx+1}" />
+          <div class="take-meta">
+            <div class="take-angle">Take #${capturedTakes.length - idx} • ${take.angleDesc}</div>
+            <div class="take-actions">
+              <button class="btn" data-dl="${take.id}">⬇️ Baixar</button>
+              <button class="btn btn-primary" data-send="${take.id}">✨ Usar no Eros-Image</button>
+            </div>
+          </div>
+        `;
+        card.querySelector('[data-dl]').onclick = () => {
+          const a = document.createElement('a');
+          a.href = take.dataUrl;
+          a.download = `ghostcam3d_take_${take.id}.png`;
+          a.click();
+        };
+        card.querySelector('[data-send]').onclick = () => {
+          if (window.parent && window.parent !== window) {
+            window.parent.postMessage({
+              type: 'GHOSTCAM3D_SEND_TAKE',
+              dataUrl: take.dataUrl,
+              angleDesc: take.angleDesc,
+              ratio: take.ratio
+            }, '*');
+          } else {
+            navigator.clipboard?.writeText(take.angleDesc);
+            alert('Prompt do ângulo copiado! Baixe a foto e envie no Eros-Image: ' + take.angleDesc);
+          }
+        };
+        takesList.appendChild(card);
+      });
+    }
+
+    document.getElementById('btnCapture').onclick = captureTake;
+    document.getElementById('btnResetCam').onclick = resetCamera;
+    document.getElementById('btnClearTakes').onclick = () => { capturedTakes = []; renderTakes(); };
+
+    const fileInput = document.getElementById('fileInput');
+    document.getElementById('btnUpload').onclick = () => fileInput.click();
+    document.getElementById('btnOverlayUpload').onclick = () => fileInput.click();
+    fileInput.onchange = e => loadImageFile(e.target.files[0]);
+
+    // Drag and drop
+    viewportWrap.addEventListener('dragover', e => e.preventDefault());
+    viewportWrap.addEventListener('drop', e => {
+      e.preventDefault();
+      if (e.dataTransfer.files?.length) loadImageFile(e.dataTransfer.files[0]);
+    });
+
+    // Listen to parent studio.html if it sends an initial image
+    window.addEventListener('message', e => {
+      if (e.data?.type === 'GHOSTCAM3D_LOAD_IMAGE' && e.data.url) {
+        loadImageUrl(e.data.url, false);
+      }
+    });
+
+    // Render loop
+    function animate() {
+      requestAnimationFrame(animate);
+      handleKeyboard();
+      controls.update();
+      if (currentImageEl) angleHint.textContent = describeCurrentAngle();
+      renderer.render(scene, camera);
+    }
+    animate();
+  </script>
+</body>
+</html>
+

@@ -9810,6 +9810,7 @@
           { id: 'tool_img_gen', name: 'Gerador de Imagens', desc: 'Gerar imagens a partir de texto', model: 'eros_image_krea2', pinned: true, icon: 'img_gen', section: 'Gerador de Imagens', uncensored: true },
           { id: 'tool_img_composer', name: 'GhostComposer', desc: 'Inserir a musa em um cenário real', model: 'image_edit_ph3', pinned: false, icon: 'img_edit', section: 'Gerador de Imagens' },
           { id: 'tool_ghost_director', name: 'GhostDirector (Carrossel)', desc: 'Gerar 4 poses coerentes da mesma cena com IA', model: 'eros_image_krea2', isNew: true, pinned: true, icon: 'cinematic', section: 'Gerador de Imagens' },
+          { id: 'tool_ghostcam_3d', name: 'GhostCam 3D (Foto)', desc: 'Entrar na foto em 3D e tirar novos ângulos', model: 'eros_image_pose_extract', isNew: true, pinned: true, icon: 'camera', section: 'Editor de Foto' },
           { id: 'tool_ghost_pose', name: 'GhostPose (Copiador)', desc: 'Copiar pose/cena do Pinterest mantendo a musa', model: 'faceswap_duhot', pinned: false, icon: 'img_edit', section: 'Editor de Foto', disabled: true, badge: 'Em breve' },
           { id: 'tool_editor_pose', name: 'Pose Editor (1-4)', desc: 'Editar a musa com 1 a 4 prompts de pose', model: 'eros_image_lora_pose', pinned: false, icon: 'img_edit', section: 'Editor de Foto', uncensored: true },
           { id: 'tool_editor_pose_refs', name: 'Pose Refs', desc: 'Copiar a pose de 1 a 4 fotos de referência', model: 'eros_image_pose_extract', pinned: false, icon: 'img_edit', section: 'Editor de Foto', uncensored: true },
@@ -10011,6 +10012,10 @@
         closeFlyoutToolsDrawer();
         if (toolId === 'tool_ghost_director') {
           openGhostDirectorModal();
+          return;
+        }
+        if (toolId === 'tool_ghostcam_3d') {
+          openGhostCam3DModal();
           return;
         }
         if (!defaultModel) {
@@ -16665,6 +16670,58 @@
       await executeGhostCreatorGen();
     }
     window.generateAllDirectorShots = generateAllDirectorShots;
+
+    function openGhostCam3DModal() {
+      let modal = document.getElementById('modalGhostCam3D');
+      if (!modal) {
+        modal = document.createElement('div');
+        modal.id = 'modalGhostCam3D';
+        modal.style.cssText = 'display:flex;position:fixed;inset:0;background:rgba(0,0,0,0.9);z-index:10008;flex-direction:column;backdrop-filter:blur(12px);';
+        modal.innerHTML = `
+          <div style="height:44px;padding:0 16px;display:flex;align-items:center;justify-content:space-between;background:#0d0d14;border-bottom:1px solid rgba(255,255,255,0.1);">
+            <span style="font-size:13px;font-weight:700;color:#fff;">🎥 GhostCam 3D — Explorar Cenário & Tirar Fotos</span>
+            <button onclick="closeGhostCam3DModal()" style="background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);color:#fff;padding:5px 12px;border-radius:8px;cursor:pointer;font-size:12px;font-weight:600;">✕ Fechar</button>
+          </div>
+          <iframe id="iframeGhostCam3D" src="/ghostcam3d.html" style="flex:1;width:100%;border:0;background:#07070b;"></iframe>
+        `;
+        document.body.appendChild(modal);
+      } else {
+        modal.style.display = 'flex';
+      }
+    }
+    window.openGhostCam3DModal = openGhostCam3DModal;
+
+    function closeGhostCam3DModal() {
+      const modal = document.getElementById('modalGhostCam3D');
+      if (modal) modal.style.display = 'none';
+    }
+    window.closeGhostCam3DModal = closeGhostCam3DModal;
+
+    window.addEventListener('message', async (ev) => {
+      if (!ev.data || ev.data.type !== 'GHOSTCAM3D_SEND_TAKE') return;
+      try {
+        const res = await fetch(ev.data.dataUrl);
+        const blob = await res.blob();
+        const file = new File([blob], `ghostcam3d_${Date.now()}.png`, { type: 'image/png' });
+        if (typeof handleCreatorRefFiles === 'function') {
+          await handleCreatorRefFiles([file]);
+        }
+        const txt = document.getElementById('txtCreatorPrompt');
+        if (txt) {
+          const angle = ev.data.angleDesc || 'front view';
+          txt.value = `Raw candid iPhone photograph matching this exact camera angle and scene layout (${angle}), keeping her exact face, body, outfit, lighting and room consistent, authentic skin micro-pores, no digital smoothing`;
+        }
+        if (typeof selectModelFromPicker === 'function') {
+          selectModelFromPicker('eros_image_pose_extract');
+        }
+        closeGhostCam3DModal();
+        if (typeof showToast === 'function') {
+          showToast('Take 3D carregado no Eros-Image Pose Refs!', 3500);
+        }
+      } catch (err) {
+        console.error('Erro ao receber take do GhostCam 3D:', err);
+      }
+    });
   </script>
 </body>
 
