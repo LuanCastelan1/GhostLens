@@ -187,11 +187,11 @@
   <header class="topbar">
     <div class="brand">
       <span>🎥 GhostCam 3D</span>
-      <span class="badge">Gaussian Splatting Real</span>
+      <span class="badge">3DGS + GLB Real</span>
     </div>
     <div class="top-actions">
-      <input type="file" id="fileInput" accept=".ply,.spz,.splat,.ksplat,.sog" style="display:none" />
-      <button class="btn" id="btnUpload">📁 Abrir .PLY / .SPZ</button>
+      <input type="file" id="fileInput" accept=".ply,.spz,.splat,.ksplat,.sog,.glb,.gltf" style="display:none" />
+      <button class="btn" id="btnUpload">📁 Abrir .PLY / .SPZ / .GLB</button>
       <button class="btn" id="btnDemo">🦋 Demo 3DGS</button>
       <button class="btn" id="btnResetCam">🎯 Resetar Câmera</button>
       <button class="btn btn-snap" id="btnCapture">📸 Tirar Foto deste Ângulo</button>
@@ -202,9 +202,9 @@
     <!-- Left Sidebar -->
     <aside class="sidebar">
       <div class="control-group">
-        <div class="section-title">Carregar por URL (.ply / .spz)</div>
+        <div class="section-title">Carregar por URL (.ply / .spz / .glb)</div>
         <div class="url-row">
-          <input type="text" id="splatUrlInput" class="url-input" placeholder="https://.../cena.ply" />
+          <input type="text" id="splatUrlInput" class="url-input" placeholder="https://.../modelo.glb" />
           <button class="btn btn-primary" id="btnLoadUrl" style="padding:6px 10px;">Ir</button>
         </div>
       </div>
@@ -277,15 +277,15 @@
       <div class="empty-overlay" id="emptyOverlay">
         <div class="drop-card">
           <div style="font-size:38px;">🌐✨</div>
-          <h2>Player Real de 3D Gaussian Splatting</h2>
+          <h2>Player Universal 3D (Gaussian Splat + GLB)</h2>
           <p>
-            Arraste ou abra qualquer arquivo <b>.PLY, .SPZ, .SPLAT, .KSPLAT ou .SOG</b> gerado pelo <b>Apple SHARP</b> no RunningHub (ou World Labs) para entrar dentro do cenário em 3D real.
+            Arraste ou abra qualquer arquivo <b>.GLB, .GLTF</b> (<b>Hunyuan3D, Rodin, Tripo</b>) ou <b>.PLY, .SPZ, .SPLAT</b> (<b>Apple SHARP, TripoSplat</b>) para explorar em 3D e tirar fotos de qualquer ângulo.
           </p>
           <div class="hint-box">
-            <b>💡 Dica RunningHub:</b> No RunningHub já existe o workflow <i>"Apple Sharp single image generates 3D Gaussian model"</i> — você sobe 1 foto da Musa/quarto e ele gera o arquivo <b>.PLY</b> pronto para abrir aqui!
+            <b>💡 Dica RunningHub:</b> Rode o <b>Hunyuan3D v2.1</b> (ou Multi-View) para gerar um <b>.GLB</b> com textura de corpo inteiro, ou o <b>Apple SHARP</b> para gerar <b>.PLY</b> — depois abra aqui!
           </div>
           <div style="display:flex; gap:10px; flex-wrap:wrap; justify-content:center; margin-top:4px;">
-            <button class="btn btn-primary" id="btnOverlayUpload">📁 Abrir Arquivo .PLY / .SPZ</button>
+            <button class="btn btn-primary" id="btnOverlayUpload">📁 Abrir .GLB / .PLY / .SPZ</button>
             <button class="btn" id="btnOverlayDemo">🦋 Testar Demo 3DGS Agora</button>
           </div>
         </div>
@@ -310,6 +310,8 @@
   <script type="module">
     import * as THREE from 'three';
     import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
     import { SparkRenderer, SplatMesh } from '@sparkjsdev/spark';
 
     const canvas = document.getElementById('glCanvas');
@@ -326,9 +328,24 @@
 
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.1;
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x06060a);
+    scene.background = new THREE.Color(0x0b0b12);
+
+    // Studio environment & lighting for GLB/GLTF PBR models (Hunyuan3D, Rodin, Tripo)
+    const pmremGenerator = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmremGenerator.fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.add(new THREE.AmbientLight(0xffffff, 0.7));
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.4);
+    keyLight.position.set(3, 5, 4);
+    scene.add(keyLight);
+    const rimLight = new THREE.DirectionalLight(0xf472b6, 0.5);
+    rimLight.position.set(-4, 2, -3);
+    scene.add(rimLight);
+
+    const gltfLoader = new GLTFLoader();
 
     const camera = new THREE.PerspectiveCamera(55, 1, 0.01, 500);
     camera.position.set(0, 0.2, 2.5);
@@ -398,7 +415,7 @@
       currentSplat.scale.setScalar(sc);
     }
 
-    async function loadSplat(url, label = 'Cena 3D', autoFlipAppleSharp = false) {
+    async function loadSplat(url, label = 'Cena 3D', autoFlipAppleSharp = false, forceType = '') {
       try {
         setStatus(`Carregando ${label}...`, true);
         emptyOverlay.style.display = 'none';
@@ -410,23 +427,46 @@
           currentSplat = null;
         }
 
-        flipXState = autoFlipAppleSharp;
+        const lower = (forceType || label || url).toLowerCase();
+        const isGlb = lower.endsWith('.glb') || lower.endsWith('.gltf') || lower === 'glb';
+
+        flipXState = isGlb ? false : autoFlipAppleSharp;
         rotYSteps = 0;
 
-        currentSplat = new SplatMesh({ url });
-        currentSplat.position.set(0, 0, 0);
-        applySplatTransform();
-        scene.add(currentSplat);
+        if (isGlb) {
+          const gltf = await gltfLoader.loadAsync(url);
+          const root = gltf.scene;
+          // Auto-center and normalize scale to ~1.8 units tall
+          const box = new THREE.Box3().setFromObject(root);
+          const size = new THREE.Vector3();
+          const center = new THREE.Vector3();
+          box.getSize(size);
+          box.getCenter(center);
+          const maxDim = Math.max(size.x, size.y, size.z) || 1;
+          const normScale = 1.8 / maxDim;
+          root.scale.setScalar(normScale);
+          root.position.sub(center.multiplyScalar(normScale));
 
-        if (currentSplat.initialized) {
-          await currentSplat.initialized;
+          const wrapper = new THREE.Group();
+          wrapper.add(root);
+          currentSplat = wrapper;
+          applySplatTransform();
+          scene.add(currentSplat);
+        } else {
+          currentSplat = new SplatMesh({ url });
+          currentSplat.position.set(0, 0, 0);
+          applySplatTransform();
+          scene.add(currentSplat);
+          if (currentSplat.initialized) {
+            await currentSplat.initialized;
+          }
         }
 
         resetCamera();
         updateFrameGuide();
-        setStatus(`${label} carregada! Use mouse + WASD para entrar na cena.`, false);
+        setStatus(`${label} carregado! Use mouse + WASD para girar 360° e tirar fotos.`, false);
       } catch (err) {
-        console.error('Erro ao carregar Splat:', err);
+        console.error('Erro ao carregar 3D:', err);
         setStatus(`Erro ao carregar ${label}: ${err.message || err}`, false);
       }
     }
@@ -434,8 +474,9 @@
     function loadLocalFile(file) {
       if (!file) return;
       const url = URL.createObjectURL(file);
-      const isPly = file.name.toLowerCase().endsWith('.ply');
-      loadSplat(url, file.name, isPly);
+      const lower = file.name.toLowerCase();
+      const isPly = lower.endsWith('.ply');
+      loadSplat(url, file.name, isPly, lower);
     }
 
     function resetCamera() {
