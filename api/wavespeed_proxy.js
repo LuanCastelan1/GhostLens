@@ -25,6 +25,9 @@ const { getRunningHubCatalog } = require('../lib/runninghub');
 const WAVESPEED_API_KEY = process.env.WAVESPEED_API_KEY || '';
 const RUNNINGHUB_API_KEY = process.env.RUNNINGHUB_API_KEY || '';
 const RUNNINGHUB_BASE_URL = (process.env.RUNNINGHUB_BASE_URL || 'https://www.runninghub.ai').replace(/\/+$/, '');
+const OPENROUTER_API_KEY = process.env.OPENROUTER_API_KEY || '';
+const OPENROUTER_VISION_MODEL = process.env.OPENROUTER_VISION_MODEL || 'google/gemini-2.5-flash-lite';
+const OPENROUTER_API = 'https://openrouter.ai/api/v1/chat/completions';
 const WAVESPEED_API = (process.env.WAVESPEED_API_BASE || 'https://api.wavespeed.ai/api/v3').replace(/\/+$/, '');
 const SUPABASE_URL = (process.env.SUPABASE_URL || 'https://mbelyevitfksmknlyhgr.supabase.co').replace(/\/+$/, '');
 const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
@@ -357,6 +360,123 @@ function isAllowedPollUrl(value) {
   }
 }
 
+
+function isVisionImage(value) {
+  return /^data:image\/(png|jpe?g|webp);base64,/i.test(String(value || ''));
+}
+
+function visionError(code, message, status = 502) {
+  const err = new Error(message);
+  err.code = code;
+  err.status = status;
+  return err;
+}
+
+async function enhanceCreatorPrompt(body) {
+  if (!OPENROUTER_API_KEY) {
+    throw visionError('vision_not_configured', 'O analisador de vídeo ainda não está configurado no servidor.', 503);
+  }
+  const museImage = isVisionImage(body.muse_image) ? body.muse_image : null;
+  if (!museImage) throw visionError('muse_image_required', 'Envie a foto da musa para o analisador.', 400);
+  const frames = (Array.isArray(body.frames) ? body.frames : []).filter(isVisionImage).slice(0, 3);
+  if (!frames.length) throw visionError('video_frames_required', 'Não foi possível extrair frames do vídeo fonte.', 400);
+
+  const outfitMode = ['video', 'picture1', 'picture2'].includes(String(body.outfit_mode))
+    ? String(body.outfit_mode)
+    : 'video';
+  const outfitImage = outfitMode === 'picture2' && isVisionImage(body.outfit_image) ? body.outfit_image : null;
+  const cleanSkin = body.clean_skin !== false;
+  const forceSkinTone = body.force_skin_tone !== false;
+  const userPrompt = String(body.user_prompt || '').slice(0, 2000);
+
+  const system = `You are the prompt compiler for a MiniMax H3 Ref2VA character-clone video workflow. Return ONLY one complete six-section prompt in English, starting exactly with "subject_definitions:". No markdown, no code fences, no commentary.
+
+Required sections, in this exact order:
+subject_definitions:
+summary:
+retention_analysis:
+detailed_description:
+overall_soundscape:
+non_diegetic_music:
+
+Hard rules:
+- Use positive phrasing. Avoid negative words such as no, not, without, never. Say "clean untattooed skin", "empty hands", "single subject".
+- List every source-person trait to erase inside reconstruction zones: face, facial identity, hair, skin tone, skin texture, body shape, body proportions, tattoos, ink markings, scars, piercings, accessories, and original outfit when the outfit mode changes.
+- Never describe background, water, lighting details, props or camera motion. Always write: "Scene, lighting, light position, color palette, and background strictly follow the corresponding moments in <Video 1>."
+- The target video starts exactly at the first frame of <Video 1>. <Picture 1> and <Picture 2> are identity/outfit references only and never appear as standalone frames.
+- <Picture 1> is the muse identity reference. <Picture 2> is the optional outfit reference.
+- Outfit mode "video": keep the exact outfit, garment or swimwear from <Video 1>.
+- Outfit mode "picture1": use the exact outfit, garment or swimwear from <Picture 1>.
+- Outfit mode "picture2": use the exact outfit, garment or swimwear from <Picture 2>.
+- If clean_skin is true: replace all tattoos, ink, scars, markings and body piercings from the source person with clean, unmarked, tattoo-free, piercing-free natural skin matching the muse, across arms, forearms, wrists, shoulders, neck, chest, ribs, back, torso, waist, belly, navel, hips, thighs and legs.
+- If force_skin_tone is true: use the muse's exact skin tone, complexion, ethnicity, skin texture and pores; replace the source person's skin tone completely.
+- Keep the exact motion, poses, choreography, hand gestures, timing and framing of <Video 1>.
+- <Picture 1> and <Picture 2> tags may appear only in subject_definitions.`;
+
+  const text = [
+    `outfit_mode: ${outfitMode}`,
+    `clean_skin: ${cleanSkin}`,
+    `force_skin_tone: ${forceSkinTone}`,
+    `user_prompt: ${userPrompt || '(none)'}`,
+    '',
+    'Image order for this request:',
+    '1) muse identity reference = <Picture 1>',
+    outfitImage ? '2) outfit reference = <Picture 2>' : '2) no separate outfit image',
+    `Next ${frames.length} image(s) = keyframes from <Video 1>.`,
+    'Write the final prompt now.'
+  ].join('\n');
+
+  const content = [{ type: 'text', text }];
+  content.push({ type: 'image_url', image_url: { url: museImage } });
+  if (outfitImage) content.push({ type: 'image_url', image_url: { url: outfitImage } });
+  for (const frame of frames) content.push({ type: 'image_url', image_url: { url: frame } });
+
+  const res = await fetch(OPENROUTER_API, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${OPENROUTER_API_KEY}`,
+      'Content-Type': 'application/json',
+      'HTTP-Referer': 'https://www.ghostlens.cloud',
+      'X-Title': 'GhostLens Prompt Enhancer'
+    },
+    body: JSON.stringify({
+      model: OPENROUTER_VISION_MODEL,
+      messages: [
+        { role: 'system', content: system },
+        { role: 'user', content }
+      ],
+      temperature: 0.2,
+      max_tokens: 2400
+    })
+  });
+  const raw = await res.text();
+  let data = null;
+  try { data = raw ? JSON.parse(raw) : null; } catch { data = null; }
+  if (!res.ok || !data || data.error) {
+    const providerMessage = data && data.error && (data.error.message || data.error.code);
+    const needsCredits = res.status === 402 || (data && data.error && Number(data.error.code) === 402);
+    console.warn('[vision] openrouter:', res.status, String(providerMessage || raw).slice(0, 240));
+    throw visionError(
+      needsCredits ? 'vision_credits_required' : 'vision_provider_error',
+      needsCredits
+        ? 'Adicione créditos no OpenRouter para usar o analisador de vídeo.'
+        : 'O analisador de vídeo não respondeu agora. Tente novamente.',
+      needsCredits ? 402 : 502
+    );
+  }
+  const message = data.choices && data.choices[0] && data.choices[0].message;
+  let prompt = message && message.content;
+  if (Array.isArray(prompt)) prompt = prompt.map((part) => (part && part.text) || '').join('');
+  prompt = String(prompt || '')
+    .replace(/^```(?:text|markdown)?\s*/i, '')
+    .replace(/```\s*$/i, '')
+    .trim();
+  if (!/^subject_definitions:/i.test(prompt)) {
+    throw visionError('vision_invalid_prompt', 'O analisador retornou um prompt inválido. Tente novamente.', 502);
+  }
+  return { prompt, model: data.model || OPENROUTER_VISION_MODEL, usage: data.usage || null };
+}
+
 module.exports = async (req, res) => {
   setCors(res, 'Content-Type, Authorization');
 
@@ -373,6 +493,7 @@ module.exports = async (req, res) => {
       wavespeed: WAVESPEED_API_KEY ? 'configured' : 'not_configured',
       creator: creatorConfigured ? 'configured' : 'not_configured',
       runninghub: process.env.RUNNINGHUB_API_KEY ? 'configured' : 'not_configured',
+      prompt_enhancer: OPENROUTER_API_KEY ? 'configured' : 'not_configured',
       workflows_loaded: getRunningHubCatalog().length,
       vision: visionConfigured ? 'configured' : 'not_configured'
     });
@@ -574,6 +695,16 @@ module.exports = async (req, res) => {
       if (!isAdmin) return res.status(403).json({ error: 'admin_required' });
       const usage = await getCreatorUsage();
       return res.status(usage.configured === false ? 503 : 200).json(usage);
+    }
+
+    if (action === 'creator_prompt_enhance') {
+      try {
+        const result = await enhanceCreatorPrompt(body);
+        return res.status(200).json(result);
+      } catch (err) {
+        console.warn('[vision] enhance:', err.message);
+        return res.status(err.status || 502).json({ error: err.code || 'vision_failed', message: err.message });
+      }
     }
 
     if (action === 'creator_generate') {

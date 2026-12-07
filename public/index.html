@@ -9210,7 +9210,17 @@
                 </div>
                 <label style="display: flex; align-items: center; gap: 6px; font-size: 0.62rem; color: #cbd5e1;"><input type="checkbox" id="chkCloneAudio" checked> Usar áudio do vídeo</label>
                 <label style="display: flex; align-items: center; gap: 6px; font-size: 0.62rem; color: #cbd5e1;"><input type="checkbox" id="chkCloneCleanSkin" checked> Remover tatuagens e piercings</label>
-                <label style="display: flex; align-items: center; gap: 6px; font-size: 0.62rem; color: #cbd5e1;"><input type="checkbox" id="chkCloneForceSkin" checked> Forçar tom de pele da musa</label>
+                <label style="display: flex; align-items: center; gap: 6px; font-size: 0.62rem; color: #cbd5e1; flex-wrap: wrap;">Roupa:
+                  <select id="selCloneOutfit" style="background: #12141c; border: 1px solid rgba(255,255,255,0.08); color: #fff; font-size: 0.62rem; padding: 5px 7px; border-radius: 6px; outline: none;">
+                    <option value="video">Do vídeo</option>
+                    <option value="ref1">Da referência 1</option>
+                    <option value="ref2">Da referência 2</option>
+                  </select>
+                </label>
+                <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                  <button type="button" onclick="enhanceClonePrompt()" style="background: rgba(56,189,248,0.12); border: 1px solid rgba(56,189,248,0.35); color: #38bdf8; font-size: 0.62rem; font-weight: 800; padding: 5px 9px; border-radius: 6px; cursor: pointer;">Gerar prompt com IA</button>
+                  <span id="lblCloneEnhanceStatus" style="font-size: 0.58rem; color: #64748b;">Analisa o primeiro frame e o vídeo</span>
+                </div>
                 <button type="button" onclick="fillClonePromptTemplate()" style="background: rgba(190,242,100,0.12); border: 1px solid rgba(190,242,100,0.3); color: var(--accent-lime); font-size: 0.62rem; font-weight: 800; padding: 5px 9px; border-radius: 6px; cursor: pointer; align-self: flex-start;">Preencher prompt base</button>
               </div>
 
@@ -10938,7 +10948,9 @@ N/A`;
       }
 
       function buildClonePrompt(userPrompt) {
-        let prompt = (userPrompt || '').trim() || cloneBasePrompt();
+        const userText = (userPrompt || '').trim();
+        if (userText) return userText;
+        let prompt = cloneBasePrompt();
         const clean = document.getElementById('chkCloneCleanSkin')?.checked !== false;
         const forceSkin = document.getElementById('chkCloneForceSkin')?.checked !== false;
         const add = [];
@@ -10959,6 +10971,81 @@ N/A`;
         updateCreatorPromptTip();
       }
       window.fillClonePromptTemplate = fillClonePromptTemplate;
+
+      function extractCloneFrames(dataUrl) {
+        return new Promise((resolve, reject) => {
+          const video = document.createElement('video');
+          video.preload = 'auto';
+          video.muted = true;
+          video.playsInline = true;
+          video.src = dataUrl;
+          video.onerror = () => reject(new Error('Não foi possível ler o vídeo fonte.'));
+          video.onloadedmetadata = async () => {
+            try {
+              const duration = Number(video.duration) || 0;
+              if (!duration) throw new Error('Vídeo sem duração válida.');
+              const times = [Math.max(0, duration * 0.1), Math.max(0, duration * 0.5)];
+              const frames = [];
+              for (const t of times) {
+                video.currentTime = Math.min(t, Math.max(0, duration - 0.05));
+                await new Promise((r) => { video.onseeked = r; });
+                const width = 512;
+                const height = Math.max(2, Math.round(video.videoHeight * (width / Math.max(1, video.videoWidth))));
+                const canvas = document.createElement('canvas');
+                canvas.width = width;
+                canvas.height = height;
+                canvas.getContext('2d').drawImage(video, 0, 0, width, height);
+                frames.push(canvas.toDataURL('image/jpeg', 0.82));
+              }
+              resolve(frames);
+            } catch (err) { reject(err); }
+          };
+        });
+      }
+
+      async function enhanceClonePrompt() {
+        const status = document.getElementById('lblCloneEnhanceStatus');
+        if (!currentCloneVideo) { showToast('Envie o vídeo fonte antes de gerar o prompt.', 4000); return; }
+        if (!currentCreatorRefs.length) { showToast('Envie a foto da musa antes de gerar o prompt.', 4000); return; }
+        const outfitMode = document.getElementById('selCloneOutfit')?.value || 'video';
+        if (outfitMode === 'ref2' && !currentCreatorRefs[1]) {
+          showToast('Para roupa da referência 2, envie uma segunda foto no grid.', 5000);
+          return;
+        }
+        if (status) status.innerText = 'Analisando vídeo...';
+        try {
+          const token = await getSupabaseAccessToken();
+          if (!token) { showToast('Faça login para usar o analisador.', 4000); return; }
+          const frames = await extractCloneFrames(currentCloneVideo);
+          const res = await fetch('https://www.ghostlens.cloud/api/wavespeed_proxy', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+            body: JSON.stringify({
+              action: 'creator_prompt_enhance',
+              frames,
+              muse_image: currentCreatorRefs[0],
+              outfit_image: outfitMode === 'ref2' ? currentCreatorRefs[1] : undefined,
+              outfit_mode: outfitMode,
+              clean_skin: document.getElementById('chkCloneCleanSkin')?.checked !== false,
+              force_skin_tone: document.getElementById('chkCloneForceSkin')?.checked !== false,
+              user_prompt: document.getElementById('txtCreatorPrompt')?.value || ''
+            })
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            if (data.error === 'vision_credits_required') throw new Error('Adicione créditos no OpenRouter para usar o analisador de vídeo.');
+            throw new Error(data.message || 'Falha ao gerar o prompt.');
+          }
+          const promptEl = document.getElementById('txtCreatorPrompt');
+          if (promptEl) promptEl.value = data.prompt || '';
+          if (status) status.innerText = 'Prompt gerado pela IA';
+          showToast('Prompt detalhado gerado com o vídeo.', 3000);
+        } catch (err) {
+          if (status) status.innerText = 'Falha no analisador';
+          showToast('⚠️ ' + (err.message || 'Falha no analisador de vídeo.'), 6000);
+        }
+      }
+      window.enhanceClonePrompt = enhanceClonePrompt;
 
       function setUpscaleMode(mode) {
         currentUpscaleMode = mode === 'zip' ? 'zip' : 'single';
