@@ -868,6 +868,105 @@
       "91"
     ]
   },
+  "ghost_video_clone_720": {
+    "name": "EROS-CLONE 720p",
+    "description": "Clona a musa em um vídeo existente em 720p, mantendo cena, movimento e roupa do vídeo original.",
+    "mode": "video",
+    "control": "video",
+    "workflowId": "2130006900826071042",
+    "instanceType": "plus",
+    "credits": 35,
+    "creditsPerSecond": 35,
+    "defaultSpeedMode": "ghostflash",
+    "speedModes": [
+      "ghostflash",
+      "ghostlite"
+    ],
+    "speedModeCredits": {
+      "ghostflash": 35,
+      "ghostlite": 35
+    },
+    "speedInstanceTypes": {
+      "ghostflash": "plus",
+      "ghostlite": "default"
+    },
+    "tags": [
+      "Vídeo",
+      "Clone",
+      "Character Swap",
+      "720p",
+      "Áudio"
+    ],
+    "badge": "EROS-CLONE 720p",
+    "button": "Clonar em 720p",
+    "resultMode": "video",
+    "requiredAssets": [
+      "source_video",
+      "reference_image"
+    ],
+    "assets": {
+      "source_video": {
+        "bodyKey": "source_video",
+        "type": "video"
+      },
+      "reference_image": {
+        "bodyKey": "reference_image",
+        "type": "image"
+      }
+    },
+    "inputs": {
+      "source_video": {
+        "nodeId": "273",
+        "fieldName": "file",
+        "assetKey": "source_video",
+        "assetValue": "fileName"
+      },
+      "keep_audio": {
+        "nodeId": "273",
+        "fieldName": "keep_audio"
+      },
+      "trim_time": {
+        "nodeId": "273",
+        "fieldName": "trim_time"
+      },
+      "reference_image": {
+        "nodeId": "199",
+        "fieldName": "image",
+        "assetKey": "reference_image",
+        "assetValue": "fileName"
+      },
+      "prompt": {
+        "nodeId": "268",
+        "fieldName": "value",
+        "source": "prompt"
+      },
+      "prompt_on": {
+        "nodeId": "281",
+        "fieldName": "value",
+        "source": "prompt"
+      },
+      "outfit_ref": {
+        "nodeId": "280",
+        "fieldName": "value"
+      },
+      "seed": {
+        "nodeId": "129",
+        "fieldName": "noise_seed",
+        "type": "number"
+      },
+      "megapixels": {
+        "nodeId": "228",
+        "fieldName": "megapixels",
+        "type": "number",
+        "default": 0.65
+      }
+    },
+    "outputNodeIds": [
+      "148"
+    ],
+    "requiresReference": false,
+    "cost_label": "35 créditos/segundo"
+  },
   "motion_shinjutsu_h3": {
     "name": "GhostGenjutsu Shinjutsu Pro",
     "mode": "video",

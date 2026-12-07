@@ -8352,6 +8352,7 @@
       let currentMotionVideo = null;
       let currentMotionReference = null;
       let currentMotionDepthVideo = null;
+      let currentCloneVideo = null;
       let currentComposerScene = null;
       let currentComposerCharacter = null;
       let currentUpscaleMode = 'single';
@@ -9196,6 +9197,23 @@
                 <button type="button" onclick="fillVideoPromptTemplate()" style="background: rgba(190,242,100,0.12); border: 1px solid rgba(190,242,100,0.3); color: var(--accent-lime); font-size: 0.62rem; font-weight: 800; padding: 5px 9px; border-radius: 6px; cursor: pointer; align-self: flex-start;">Preencher template do prompt</button>
               </div>
 
+              <!-- CONTROLES DO EROS-CLONE -->
+              <div id="boxCloneControls" style="display: none; flex-direction: column; gap: 8px; background: #0a0c12; border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; padding: 10px;">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                  <span style="font-size: 0.68rem; font-weight: 800; color: #fff;">EROS-CLONE 720p</span>
+                  <span style="font-size: 0.58rem; background: rgba(190,242,100,0.15); color: var(--accent-lime); padding: 2px 6px; border-radius: 4px; font-weight: 800;">Clone + Áudio</span>
+                </div>
+                <div style="font-size: 0.58rem; color: #94a3b8; line-height: 1.35;">Vídeo fonte + 1 foto da musa no grid. Duração 5/10/15s.</div>
+                <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                  <button type="button" onclick="document.getElementById('fileCloneSource')?.click()" style="background: #12141c; border: 1px solid rgba(255,255,255,0.08); color: #cbd5e1; font-size: 0.62rem; font-weight: 800; padding: 6px 9px; border-radius: 6px; cursor: pointer;">Enviar vídeo fonte</button>
+                  <span id="lblCloneSourceStatus" style="font-size: 0.58rem; color: #64748b;">Nenhum vídeo</span>
+                </div>
+                <label style="display: flex; align-items: center; gap: 6px; font-size: 0.62rem; color: #cbd5e1;"><input type="checkbox" id="chkCloneAudio" checked> Usar áudio do vídeo</label>
+                <label style="display: flex; align-items: center; gap: 6px; font-size: 0.62rem; color: #cbd5e1;"><input type="checkbox" id="chkCloneCleanSkin" checked> Remover tatuagens e piercings</label>
+                <label style="display: flex; align-items: center; gap: 6px; font-size: 0.62rem; color: #cbd5e1;"><input type="checkbox" id="chkCloneForceSkin" checked> Forçar tom de pele da musa</label>
+                <button type="button" onclick="fillClonePromptTemplate()" style="background: rgba(190,242,100,0.12); border: 1px solid rgba(190,242,100,0.3); color: var(--accent-lime); font-size: 0.62rem; font-weight: 800; padding: 5px 9px; border-radius: 6px; cursor: pointer; align-self: flex-start;">Preencher prompt base</button>
+              </div>
+
               <!-- CONTROLES DO GHOSTVIEW 360 -->
               <div id="boxGhostViewControls" style="display: none; flex-direction: column; gap: 8px; background: #0a0c12; border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; padding: 10px;">
                 <span style="font-size: 0.66rem; font-weight: 800; color: #fff;">Ângulo Orbital 360</span>
@@ -9289,6 +9307,7 @@
               <input type="file" id="fileGhostSwapFace" style="display:none;" accept="image/*" onchange="handleGhostSwapFaceUpload(this.files)">
               <input type="file" id="fileMotionGuide" style="display:none;" accept="video/mp4" onchange="handleMotionGuideUpload(this.files)">
               <input type="file" id="fileMotionMusa" style="display:none;" accept="image/*" onchange="handleMotionMusaUpload(this.files)">
+              <input type="file" id="fileCloneSource" style="display:none;" accept="video/mp4" onchange="handleCloneSourceUpload(this.files)">
               <input type="file" id="fileImg2VidStart" style="display:none;" accept="image/*" onchange="handleImg2VidStart(this.files)">
               <input type="file" id="fileImg2VidEnd" style="display:none;" accept="image/*" onchange="handleImg2VidEnd(this.files)">
               <input type="file" id="fileAudioSample" style="display:none;" accept="audio/*" onchange="handleAudioSampleUpload(this.files)">
@@ -9833,6 +9852,7 @@
           { id: 'tool_vid_transition', name: 'Transição UGC', desc: 'Primeiro frame + frame final em vídeo 9:16 com áudio', model: 'ghost_video_transition', pinned: true, icon: 'vid_gen' },
           { id: 'tool_vid_flash', name: 'Vídeo Flash', desc: 'Vídeo 9:16 em 864×1632 começando exatamente na foto', model: 'ghost_video_h3_fast', pinned: true, icon: 'vid_gen' },
           { id: 'tool_vid_transition_flash', name: 'Transição Flash', desc: 'Primeiro frame + frame final em 864×1632', model: 'ghost_video_h3_transition', pinned: true, icon: 'vid_gen' },
+          { id: 'tool_vid_clone_720', name: 'EROS-CLONE 720p', desc: 'Clone a musa em um vídeo existente em 720p', model: 'ghost_video_clone_720', pinned: true, icon: 'vid_gen' },
           { id: 'tool_vid_clip_editor', name: 'Clip Editor', desc: 'Trim, cut, and edit video clips', model: 'wan_3_prime', pinned: false, icon: 'clip_edit' },
           { id: 'tool_vid_upscaler', name: 'Video Upscaler', desc: 'Enhance video resolution', model: 'wan_3_prime', pinned: false, icon: 'upscale' },
           { id: 'tool_vid_modify', name: 'Modify video', desc: 'Modify your video with AI', model: 'kling_4_video', pinned: false, icon: 'modify_vid' },
@@ -10661,7 +10681,7 @@
         if (MOTION_ENGINES[model]) return true;
         const live = getLiveCreatorModel(model);
         if (live && (live.mode === 'video' || live.control === 'video' || live.control === 'motion')) return true;
-        return ['wan_3_prime', 'minimax_h3', 'minimax_h3_max', 'seedance_25', 'seedance_20', 'kling_4_video', 'kling_3_video', 'grok_15_video', 'ltx_25_video', 'flux_3_video', 'veo_31', 'veo_31_lite', 'auto_video', 'ghost_video_prime', 'ghost_video_transition', 'ghost_video_h3_fast', 'ghost_video_h3_transition'].includes(model) || currentStudioMode === 'video';
+        return ['wan_3_prime', 'minimax_h3', 'minimax_h3_max', 'seedance_25', 'seedance_20', 'kling_4_video', 'kling_3_video', 'grok_15_video', 'ltx_25_video', 'flux_3_video', 'veo_31', 'veo_31_lite', 'auto_video', 'ghost_video_prime', 'ghost_video_transition', 'ghost_video_h3_fast', 'ghost_video_h3_transition', 'ghost_video_clone_720'].includes(model) || currentStudioMode === 'video';
       }
       window.isCreatorVideoModel = isCreatorVideoModel;
 
@@ -10896,6 +10916,49 @@
         updateCreatorPromptTip();
       }
       window.fillVideoPromptTemplate = fillVideoPromptTemplate;
+
+      function cloneBasePrompt() {
+        return `subject_definitions:
+<Video 1> is the source footage: a single continuous shot showing one person performing the original pose sequence, gestures and choreography in the original setting. In the source footage, the original person's face, facial identity, hair, skin tone, skin texture, body shape, body proportions, original outfit, tattoos and body piercings are marked as reconstruction zones. These positions in the final video are replaced with <Subject 1>'s identity, body, clean natural skin and outfit from <Picture 1>. Scene, lighting, light position, color palette and background strictly follow the corresponding moments in <Video 1>. Movements, camera framing and editing rhythm strictly follow <Video 1>. Only the single subject identity is replaced; the environment, pose and choreography remain fully preserved.
+
+<Subject 1> stands for the person in <Picture 1>, replacing the original person in <Video 1>: exact facial identity, hair, skin tone, visible natural pores, clean skin texture and body proportions from <Picture 1>; motion and geometry sourced from <Video 1>.
+
+summary:
+[video editing + full-body character replacement] The target video is an edited version of <Video 1>. The original person is fully replaced by <Subject 1>, preserving the exact pose, choreography, hand gestures, camera framing, camera movement, timing, lighting and background of <Video 1>. The original outfit, tattoos and piercings are replaced with <Subject 1>'s clean natural skin and the exact outfit from <Video 1>. Every action shown on screen already exists within <Video 1>.
+
+detailed_description:
+The target video uses a realistic live-action vertical video style; light position, water, objects, background and environment strictly follow <Video 1>.
+[Shot 1] <Subject 1> replaces the original person in the exact same position and framing, maintaining <Subject 1>'s exact facial identity, hair, clean natural matte skin with visible fine pores and body proportions. <Subject 1> performs the exact same poses, hand gestures, expressions, choreography and timing as in <Video 1>. Composition, camera framing, lighting and movement strictly follow <Video 1>.
+
+overall_soundscape:
+Original ambient sound from <Video 1> continues synchronized throughout.
+
+non_diegetic_music:
+N/A`;
+      }
+
+      function buildClonePrompt(userPrompt) {
+        let prompt = (userPrompt || '').trim() || cloneBasePrompt();
+        const clean = document.getElementById('chkCloneCleanSkin')?.checked !== false;
+        const forceSkin = document.getElementById('chkCloneForceSkin')?.checked !== false;
+        const add = [];
+        if (clean) {
+          add.push('skin_and_body_rules:\n- Replace all tattoos, tattoo ink, scars, markings and body piercings on the original person in <Video 1> with clean, unmarked, tattoo-free, piercing-free natural skin matching <Subject 1>.\n- Reconstruct clean natural skin with visible pores across the arms, forearms, wrists, shoulders, neck, chest, ribs, back, torso, waist, belly, navel, hips, thighs and legs.');
+        }
+        if (forceSkin) {
+          add.push('- Use <Subject 1>\'s exact skin tone, complexion, ethnicity, skin texture and pores from <Picture 1>. Replace the original person\'s skin tone completely; do not keep the original skin color or body.');
+        }
+        return prompt + (add.length ? '\n\n' + add.join('\n') : '');
+      }
+
+      function fillClonePromptTemplate() {
+        const el = document.getElementById('txtCreatorPrompt');
+        if (!el) return;
+        el.value = cloneBasePrompt();
+        el.focus();
+        updateCreatorPromptTip();
+      }
+      window.fillClonePromptTemplate = fillClonePromptTemplate;
 
       function setUpscaleMode(mode) {
         currentUpscaleMode = mode === 'zip' ? 'zip' : 'single';
@@ -11213,6 +11276,7 @@
           'boxGhostViewControls',
           'boxMotionControls',
           'boxImageToVideoControls',
+          'boxCloneControls',
           'boxAudioControls',
           'boxImageEditControls',
           'boxPoseExtractControls',
@@ -11389,16 +11453,20 @@
           if (boxErosFrame) boxErosFrame.style.display = 'none';
 
           if (currentStudioMode === 'video') {
-            const usesImageRefs = ['ghost_video_fast', 'ghost_video_hd', 'ghost_video_prime', 'ghost_video_transition', 'ghost_video_h3_fast', 'ghost_video_h3_transition'].includes(model);
+            const isClone720 = model === 'ghost_video_clone_720';
+            const usesImageRefs = ['ghost_video_fast', 'ghost_video_hd', 'ghost_video_prime', 'ghost_video_transition', 'ghost_video_h3_fast', 'ghost_video_h3_transition', 'ghost_video_clone_720'].includes(model);
             if (boxGeneralRefs) boxGeneralRefs.style.display = 'block';
             if (boxRefsVid) boxRefsVid.style.display = usesImageRefs ? 'none' : 'flex';
             if (boxRefsImg) boxRefsImg.style.display = usesImageRefs ? 'grid' : 'none';
+            const cloneBox = document.getElementById('boxCloneControls');
+            if (cloneBox) cloneBox.style.display = isClone720 ? 'flex' : 'none';
             const videoHint = document.getElementById('lblVideoModelHint');
             if (videoHint) {
               if (model === 'ghost_video_prime') videoHint.innerText = 'Envie 1 foto. O vídeo começa exatamente nela e termina livremente.';
               else if (model === 'ghost_video_transition') videoHint.innerText = 'Envie 2 fotos na ordem: 1ª = primeiro frame; 2ª = frame final.';
               else if (model === 'ghost_video_h3_fast') videoHint.innerText = 'Envie 1 foto. O vídeo começa exatamente nela em 864×1632.';
               else if (model === 'ghost_video_h3_transition') videoHint.innerText = 'Envie 2 fotos na ordem: 1ª = primeiro frame; 2ª = frame final. Saída em 864×1632.';
+              else if (model === 'ghost_video_clone_720') videoHint.innerText = 'Envie o vídeo fonte na caixa acima e 1 foto da musa no grid. A IA refaz o vídeo com a musa.';
               else videoHint.innerText = 'Foto + prompt. Duração 5/10/15s. O áudio é gerado junto.';
             }
           } else if (currentStudioMode === 'image') {
@@ -11613,6 +11681,25 @@
         reader.readAsDataURL(file);
       }
       window.handleMotionGuideUpload = handleMotionGuideUpload;
+
+      async function handleCloneSourceUpload(files) {
+        const file = (files || [])[0];
+        if (!file) return;
+        if (file.size > 4 * 1024 * 1024) {
+          showToast('Vídeo acima de 4 MB. Use um clipe curto de até 4 MB por enquanto.', 5000);
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = () => {
+          currentCloneVideo = reader.result;
+          const status = document.getElementById('lblCloneSourceStatus');
+          if (status) status.innerText = file.name || 'Vídeo carregado';
+          showToast('Vídeo fonte do clone carregado.', 2500);
+        };
+        reader.onerror = () => showToast('Não foi possível ler o vídeo fonte.', 4000);
+        reader.readAsDataURL(file);
+      }
+      window.handleCloneSourceUpload = handleCloneSourceUpload;
 
       async function handleMotionDepthUpload(files) {
         const file = (files || [])[0];
@@ -11982,6 +12069,16 @@
           showToast('Envie a foto da musa para o inpaint.', 5000);
           return;
         }
+        if (currentCreatorModel === 'ghost_video_clone_720') {
+          if (!currentCloneVideo) {
+            showToast('Envie o vídeo fonte do clone.', 5000);
+            return;
+          }
+          if (!currentCreatorRefs.length) {
+            showToast('Envie a foto da musa para o clone.', 5000);
+            return;
+          }
+        }
         if (['ghost_video_transition', 'ghost_video_h3_transition'].includes(currentCreatorModel) && currentCreatorRefs.length < 2) {
           showToast('Envie 2 fotos na ordem: primeiro frame e frame final.', 5000);
           return;
@@ -12200,6 +12297,18 @@
             payload.reference_image = currentCreatorRefs[0];
             payload.end_image = currentCreatorRefs[1];
             payload.references = [];
+            payload.duration = String(currentCreatorVideoDuration);
+            payload.duration_seconds = currentCreatorVideoDuration;
+          }
+          if (currentCreatorModel === 'ghost_video_clone_720') {
+            const rawPrompt = normalizeCreatorPrompt(document.getElementById('txtCreatorPrompt')?.value || '');
+            payload.prompt = buildClonePrompt(rawPrompt);
+            payload.source_video = currentCloneVideo;
+            payload.reference_image = currentCreatorRefs[0];
+            payload.references = [];
+            payload.trim_time = String(currentCreatorVideoDuration);
+            payload.keep_audio = document.getElementById('chkCloneAudio')?.checked !== false ? 'video' : 'none';
+            payload.outfit_ref = false;
             payload.duration = String(currentCreatorVideoDuration);
             payload.duration_seconds = currentCreatorVideoDuration;
           }
