@@ -9377,6 +9377,7 @@
                 <button type="button" onclick="injectMediaToPhoneGallery()" style="background: linear-gradient(135deg, #0284c7, #38bdf8); border: none; color: #fff; font-weight: 800; font-size: 0.72rem; padding: 9px 14px; border-radius: 8px; cursor: pointer;">Galeria da Musa</button>
                 <button type="button" onclick="sendToVideoEditor()" style="background: #1a1c26; border: 1px solid rgba(255,255,255,0.09); color: #cbd5e1; font-weight: 600; font-size: 0.72rem; padding: 9px 12px; border-radius: 8px; cursor: pointer;">Editor de Vídeo</button>
                 <button type="button" onclick="downloadCreatorMedia()" style="background: #1a1c26; border: 1px solid rgba(255,255,255,0.09); color: #cbd5e1; font-weight: 600; font-size: 0.72rem; padding: 9px 12px; border-radius: 8px; cursor: pointer;">Baixar</button>
+                <button type="button" onclick="downloadCreatorMediaOriginal()" title="Baixa o arquivo original, sem EXIF, sem Anti-Hash e sem recompressão" style="background: rgba(190,242,100,0.12); border: 1px solid rgba(190,242,100,0.35); color: var(--accent-lime); font-weight: 800; font-size: 0.72rem; padding: 9px 12px; border-radius: 8px; cursor: pointer;">Baixar original</button>
               </div>
 
               <div id="boxInjectionFeedback" style="display: none; width: 100%; margin-top: 12px; background: rgba(34,197,94,0.1); border: 1px solid rgba(34,197,94,0.3); border-radius: 8px; padding: 9px 14px; font-size: 0.72rem; color: #4ade80; align-items: center; justify-content: space-between; gap: 10px;">
@@ -12588,7 +12589,7 @@ N/A`;
           canvas.width = origW;
           canvas.height = origH;
 
-          const useAntiHash = document.getElementById('chkAntiHashPdq')?.checked ?? true;
+          const useAntiHash = creatorAntiHashEnabled();
           if (useAntiHash) {
             const cropPct = (Math.random() * 0.008 + 0.006); // micro-crop de 0.6% a 1.4%
             const sx = Math.floor(origW * cropPct);
@@ -12651,7 +12652,7 @@ N/A`;
         try {
           const img = document.getElementById('imgCreatorMainPreview');
           let b64 = '';
-          const useAntiHash = document.getElementById('chkAntiHashPdq')?.checked ?? true;
+          const useAntiHash = creatorAntiHashEnabled();
 
           const canvas = document.createElement('canvas');
           const ctx = canvas.getContext('2d');
@@ -12725,6 +12726,54 @@ N/A`;
         showToast('🎬 Imagem importada para a linha do tempo do Editor Multi-Trilha!', 4000);
       }
 
+      function creatorAntiHashEnabled() {
+        const primary = document.getElementById('chkAntiHashPdq');
+        const secondary = document.getElementById('chkAntiHashPdqSecondary');
+        const el = primary || secondary;
+        return el ? Boolean(el.checked) : true;
+      }
+
+      function downloadCreatorMediaOriginal() {
+        if (!currentCreatorMediaUrl || currentCreatorMediaUrl === CREATOR_PLACEHOLDER) {
+          showToast('Gere ou importe uma mídia primeiro.', 3500);
+          return;
+        }
+        const isVideo = /\.(mp4|webm|mov)(\?|$)/i.test(currentCreatorMediaUrl);
+        const cleanPath = String(currentCreatorMediaUrl).split('?')[0];
+        const extMatch = cleanPath.match(/\.([a-z0-9]{2,5})$/i);
+        const ext = extMatch ? extMatch[1] : (isVideo ? 'mp4' : 'JPG');
+        const filename = `IMG_${Math.floor(1000 + Math.random() * 9000)}.${ext}`;
+        const fallback = () => {
+          const a = document.createElement('a');
+          a.href = currentCreatorMediaUrl;
+          a.download = filename;
+          a.target = '_blank';
+          a.rel = 'noopener';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          showToast('Original aberto em nova aba. Salve o arquivo sem recompressão.', 5000);
+        };
+        showToast('⬇️ Baixando o arquivo original, sem metadados e sem recompressão...', 2500);
+        fetch(currentCreatorMediaUrl, { mode: 'cors', credentials: 'omit' })
+          .then((resp) => {
+            if (!resp.ok) throw new Error('fetch_failed');
+            return resp.blob();
+          })
+          .then((blob) => {
+            const objectUrl = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = objectUrl;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(objectUrl), 30000);
+            showToast('✅ Original baixado sem EXIF, sem Anti-Hash e sem perda de qualidade.', 4500);
+          })
+          .catch(fallback);
+      }
+
       function downloadCreatorMedia() {
         if (!currentCreatorMediaUrl || currentCreatorMediaUrl === CREATOR_PLACEHOLDER) {
           showToast('Gere ou importe uma mídia primeiro.', 3500);
@@ -12739,7 +12788,7 @@ N/A`;
           document.body.removeChild(videoLink);
           return;
         }
-        const useAntiHash = document.getElementById('chkAntiHashPdq')?.checked ?? true;
+        const useAntiHash = creatorAntiHashEnabled();
         if (useAntiHash) {
           const canvas = document.createElement('canvas');
           const ctx = canvas.getContext('2d');
