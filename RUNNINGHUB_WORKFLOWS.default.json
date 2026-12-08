@@ -3329,6 +3329,11 @@
       "t8_constraints": {
         "nodeId": "264",
         "fieldName": "constraints"
+      },
+      "ref_image_size": {
+        "nodeId": "136",
+        "fieldName": "ref_image_size",
+        "default": "max"
       }
     },
     "extraNodes": [
