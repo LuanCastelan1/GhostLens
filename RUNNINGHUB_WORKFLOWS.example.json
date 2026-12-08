@@ -3105,7 +3105,7 @@
     ]
   },
   "ghost_video_clone_t8": {
-    "name": "EROS-SWAP",
+    "name": "EROS-REMAKE",
     "description": "Troca completa da mulher do vídeo pela musa da foto, com a roupa da referência. A cliente deve subir a musa já vestida com a roupa que ela deve usar no vídeo. Remove tatuagens e piercings, mantém pose, câmera, áudio e fundo. Saída em 1 MP, 720p ou 480p.",
     "mode": "video",
     "control": "video",
@@ -3135,8 +3135,8 @@
       "480p",
       "Áudio"
     ],
-    "badge": "EROS-SWAP",
-    "button": "Gerar EROS-SWAP",
+    "badge": "EROS-REMAKE",
+    "button": "Gerar EROS-REMAKE",
     "resultMode": "video",
     "requiredAssets": [
       "source_video",
@@ -3256,6 +3256,133 @@
         "label": "480p",
         "megapixels": 0.4,
         "creditsPerSecond": 25
+      }
+    }
+  },
+  "ghost_video_replay": {
+    "name": "EROS-REPLAY",
+    "description": "Troca completa da mulher do vídeo pela musa da foto no modo econômico com guia de primeiro frame. Usa a roupa da foto de referência. Saída em 480p, 720p, 1K ou 2K.",
+    "mode": "video",
+    "control": "video",
+    "workflowId": "",
+    "instanceType": "plus",
+    "credits": 25,
+    "creditsPerSecond": 25,
+    "defaultSpeedMode": "ghostflash",
+    "speedModes": [
+      "ghostflash",
+      "ghostlite"
+    ],
+    "speedModeCredits": {
+      "ghostflash": 25,
+      "ghostlite": 25
+    },
+    "speedInstanceTypes": {
+      "ghostflash": "plus",
+      "ghostlite": "default"
+    },
+    "tags": [
+      "Vídeo",
+      "Character Swap",
+      "Econômico",
+      "480p",
+      "720p",
+      "1K",
+      "2K",
+      "Áudio"
+    ],
+    "badge": "EROS-REPLAY",
+    "button": "Gerar EROS-REPLAY",
+    "resultMode": "video",
+    "requiredAssets": [
+      "source_video",
+      "reference_image"
+    ],
+    "assets": {
+      "source_video": {
+        "bodyKey": "source_video",
+        "type": "video"
+      },
+      "reference_image": {
+        "bodyKey": "reference_image",
+        "type": "image"
+      }
+    },
+    "inputs": {
+      "source_video": {
+        "nodeId": "124",
+        "fieldName": "file",
+        "assetKey": "source_video",
+        "assetValue": "fileName"
+      },
+      "keep_audio": {
+        "nodeId": "124",
+        "fieldName": "keep_audio"
+      },
+      "trim_time": {
+        "nodeId": "124",
+        "fieldName": "trim_time"
+      },
+      "reference_image": {
+        "nodeId": "9",
+        "fieldName": "image",
+        "assetKey": "reference_image",
+        "assetValue": "fileName"
+      },
+      "prompt": {
+        "nodeId": "2",
+        "fieldName": "value",
+        "source": "prompt"
+      },
+      "duration_seconds": {
+        "nodeId": "17",
+        "fieldName": "value",
+        "type": "number",
+        "default": 10
+      },
+      "seed": {
+        "nodeId": "31",
+        "fieldName": "noise_seed",
+        "type": "number"
+      },
+      "megapixels": {
+        "nodeId": "20",
+        "fieldName": "megapixels",
+        "type": "number"
+      },
+      "megapixels_2": {
+        "nodeId": "45",
+        "fieldName": "megapixels",
+        "type": "number"
+      }
+    },
+    "outputNodeIds": [
+      "42"
+    ],
+    "requiresReference": false,
+    "cost_label": "20/s 480p • 25/s 720p • 35/s 1K • 50/s 2K",
+    "promptBuilder": "replay",
+    "defaultQuality": "720p",
+    "qualityOptions": {
+      "480p": {
+        "label": "480p",
+        "megapixels": 0.2,
+        "creditsPerSecond": 20
+      },
+      "720p": {
+        "label": "720p",
+        "megapixels": 0.35,
+        "creditsPerSecond": 25
+      },
+      "1k": {
+        "label": "1K",
+        "megapixels": 0.7,
+        "creditsPerSecond": 35
+      },
+      "2k": {
+        "label": "2K",
+        "megapixels": 1.4,
+        "creditsPerSecond": 50
       }
     }
   }

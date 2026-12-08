@@ -207,6 +207,13 @@ function estimateCreatorCredits(body) {
     return Math.ceil(seconds * rate);
   }
 
+  if (key === 'ghost_video_replay') {
+    const seconds = Math.max(1, Math.min(60, Number(body.duration_seconds || body.duration || 10) || 10));
+    const quality = String(body.quality || '720p').toLowerCase();
+    const rate = quality === '480p' ? 20 : (quality === '1k' ? 35 : (quality === '2k' ? 50 : 25));
+    return Math.ceil(seconds * rate);
+  }
+
   if (config.mode === 'video' || config.control === 'video' || config.control === 'motion') {
     const seconds = Math.max(1, Math.min(60, Number(body.duration_seconds || body.duration || 5) || 5));
     return Math.ceil(seconds * 35);
