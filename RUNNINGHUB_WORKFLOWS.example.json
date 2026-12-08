@@ -3105,8 +3105,8 @@
     ]
   },
   "ghost_video_clone_t8": {
-    "name": "EROS-CLONE HD",
-    "description": "Clona a musa em um vídeo existente com identidade e roupa da referência, remove tatuagens e mantém pose, câmera, áudio e fundo. Saída em 1 MP por padrão, com opções 720p e 480p.",
+    "name": "EROS-SWAP",
+    "description": "Troca completa da mulher do vídeo pela musa da foto, com a roupa da referência. A cliente deve subir a musa já vestida com a roupa que ela deve usar no vídeo. Remove tatuagens e piercings, mantém pose, câmera, áudio e fundo. Saída em 1 MP, 720p ou 480p.",
     "mode": "video",
     "control": "video",
     "workflowId": "",
@@ -3135,8 +3135,8 @@
       "480p",
       "Áudio"
     ],
-    "badge": "EROS-CLONE HD",
-    "button": "Clonar em HD",
+    "badge": "EROS-SWAP",
+    "button": "Gerar EROS-SWAP",
     "resultMode": "video",
     "requiredAssets": [
       "source_video",

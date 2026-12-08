@@ -9209,6 +9209,9 @@
                   <span style="font-size: 0.58rem; background: rgba(190,242,100,0.15); color: var(--accent-lime); padding: 2px 6px; border-radius: 4px; font-weight: 800;">Clone + Áudio</span>
                 </div>
                 <div style="font-size: 0.58rem; color: #94a3b8; line-height: 1.35;">Vídeo fonte + 1 foto da musa no grid. Duração 5/10/15s.</div>
+                <div id="boxCloneOutfitNotice" style="display: none; background: rgba(251,191,36,0.10); border: 1px solid rgba(251,191,36,0.35); color: #fbbf24; font-size: 0.62rem; line-height: 1.4; padding: 7px 9px; border-radius: 7px;">
+                  <strong>Roupa do EROS-SWAP:</strong> a roupa vem da foto de referência. Suba a musa já vestida com a roupa que ela deve usar no vídeo.
+                </div>
                 <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
                   <button type="button" onclick="document.getElementById('fileCloneSource')?.click()" style="background: #12141c; border: 1px solid rgba(255,255,255,0.08); color: #cbd5e1; font-size: 0.62rem; font-weight: 800; padding: 6px 9px; border-radius: 6px; cursor: pointer;">Enviar vídeo fonte</button>
                   <span id="lblCloneSourceStatus" style="font-size: 0.58rem; color: #64748b;">Nenhum vídeo</span>
@@ -9224,7 +9227,7 @@
                     <option value="480p">480p</option>
                   </select>
                 </div>
-                <label style="display: flex; align-items: center; gap: 6px; font-size: 0.62rem; color: #cbd5e1; flex-wrap: wrap;">Roupa:
+                <label id="boxCloneOutfitRow" style="display: flex; align-items: center; gap: 6px; font-size: 0.62rem; color: #cbd5e1; flex-wrap: wrap;">Roupa:
                   <select id="selCloneOutfit" onchange="this.dataset.userSet='1'" style="background: #12141c; border: 1px solid rgba(255,255,255,0.08); color: #fff; font-size: 0.62rem; padding: 5px 7px; border-radius: 6px; outline: none;">
                     <option value="video">Do vídeo</option>
                     <option value="ref1">Da referência 1</option>
@@ -9885,7 +9888,7 @@
           { id: 'tool_vid_flash', name: 'Vídeo Flash', desc: 'Vídeo 9:16 em 864×1632 começando exatamente na foto', model: 'ghost_video_h3_fast', pinned: true, icon: 'vid_gen' },
           { id: 'tool_vid_transition_flash', name: 'Transição Flash', desc: 'Primeiro frame + frame final em 864×1632', model: 'ghost_video_h3_transition', pinned: true, icon: 'vid_gen' },
           { id: 'tool_vid_clone_720', name: 'EROS-CLONE 720p', desc: 'Clone a musa em um vídeo existente em 720p', model: 'ghost_video_clone_720', pinned: true, icon: 'vid_gen' },
-          { id: 'tool_vid_clone_hd', name: 'EROS-CLONE HD', desc: 'Clone completo com T8 em 1 MP, 720p ou 480p', model: 'ghost_video_clone_t8', pinned: true, icon: 'vid_gen' },
+          { id: 'tool_vid_clone_hd', name: 'EROS-SWAP', desc: 'Troca a mulher do vídeo pela musa da foto, com a roupa da referência', model: 'ghost_video_clone_t8', pinned: true, icon: 'vid_gen' },
           { id: 'tool_vid_clip_editor', name: 'Clip Editor', desc: 'Trim, cut, and edit video clips', model: 'wan_3_prime', pinned: false, icon: 'clip_edit' },
           { id: 'tool_vid_upscaler', name: 'Video Upscaler', desc: 'Enhance video resolution', model: 'wan_3_prime', pinned: false, icon: 'upscale' },
           { id: 'tool_vid_modify', name: 'Modify video', desc: 'Modify your video with AI', model: 'kling_4_video', pinned: false, icon: 'modify_vid' },
@@ -11590,9 +11593,13 @@ N/A`;
             const cloneBox = document.getElementById('boxCloneControls');
             if (cloneBox) cloneBox.style.display = isClone ? 'flex' : 'none';
             const cloneTitle = document.getElementById('lblCloneTitle');
-            if (cloneTitle) cloneTitle.innerText = isCloneT8 ? 'EROS-CLONE HD' : 'EROS-CLONE 720p';
+            if (cloneTitle) cloneTitle.innerText = isCloneT8 ? 'EROS-SWAP' : 'EROS-CLONE 720p';
             const qualityBox = document.getElementById('boxCloneQuality');
             if (qualityBox) qualityBox.style.display = isCloneT8 ? 'flex' : 'none';
+            const outfitNotice = document.getElementById('boxCloneOutfitNotice');
+            if (outfitNotice) outfitNotice.style.display = isCloneT8 ? 'block' : 'none';
+            const outfitRow = document.getElementById('boxCloneOutfitRow');
+            if (outfitRow) outfitRow.style.display = isCloneT8 ? 'none' : 'flex';
             const outfitSel = document.getElementById('selCloneOutfit');
             const ref2Opt = outfitSel ? outfitSel.querySelector('option[value="ref2"]') : null;
             if (ref2Opt) ref2Opt.style.display = isCloneT8 ? 'none' : '';
@@ -11606,7 +11613,7 @@ N/A`;
               else if (model === 'ghost_video_transition') videoHint.innerText = 'Envie 2 fotos na ordem: 1ª = primeiro frame; 2ª = frame final.';
               else if (model === 'ghost_video_h3_fast') videoHint.innerText = 'Envie 1 foto. O vídeo começa exatamente nela em 864×1632.';
               else if (model === 'ghost_video_h3_transition') videoHint.innerText = 'Envie 2 fotos na ordem: 1ª = primeiro frame; 2ª = frame final. Saída em 864×1632.';
-              else if (isClone) videoHint.innerText = isCloneT8 ? 'Envie o vídeo fonte e 1 foto da musa. Clone completo com identidade e roupa da foto, sem tatuagens.' : 'Envie o vídeo fonte na caixa acima e 1 foto da musa no grid. A IA refaz o vídeo com a musa.';
+              else if (isClone) videoHint.innerText = isCloneT8 ? 'EROS-SWAP: envie o vídeo fonte e a musa já vestida com a roupa que ela deve usar no vídeo.' : 'Envie o vídeo fonte na caixa acima e 1 foto da musa no grid. A IA refaz o vídeo com a musa.';
               else videoHint.innerText = 'Foto + prompt. Duração 5/10/15s. O áudio é gerado junto.';
             }
           } else if (currentStudioMode === 'image') {
@@ -12454,7 +12461,7 @@ N/A`;
             payload.duration_seconds = currentCreatorVideoDuration;
             if (isCloneT8) {
               payload.quality = document.getElementById('selCloneQuality')?.value || '1mp';
-              payload.outfit_mode = document.getElementById('selCloneOutfit')?.value || 'ref1';
+              payload.outfit_mode = 'ref1';
               payload.clean_skin = document.getElementById('chkCloneCleanSkin')?.checked !== false;
               payload.force_skin_tone = document.getElementById('chkCloneForceSkin')?.checked !== false;
               payload.wet_body = document.getElementById('chkCloneWetBody')?.checked === true;
