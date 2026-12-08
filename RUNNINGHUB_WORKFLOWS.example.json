@@ -1023,7 +1023,7 @@
         "nodeId": "41053",
         "fieldName": "cfg",
         "type": "number",
-        "default": 1.0
+        "default": 1
       }
     },
     "outputNodeIds": [
@@ -2342,7 +2342,7 @@
         "fieldName": "file_name",
         "weightField": "strength_model",
         "source": "persona_lora",
-        "defaultWeight": 1.0
+        "defaultWeight": 1
       },
       "prompt": {
         "nodeId": "51",
@@ -2451,7 +2451,7 @@
         "fieldName": "file_name",
         "weightField": "strength_model",
         "source": "persona_lora",
-        "defaultWeight": 1.0
+        "defaultWeight": 1
       },
       "prompt": {
         "nodeId": "51",
@@ -2655,7 +2655,7 @@
       {
         "nodeId": "219",
         "fieldName": "megapixels",
-        "fieldValue": 1.0
+        "fieldValue": 1
       }
     ],
     "outputNodeIds": [
@@ -2743,7 +2743,7 @@
       {
         "nodeId": "219",
         "fieldName": "megapixels",
-        "fieldValue": 1.0
+        "fieldValue": 1
       }
     ],
     "outputNodeIds": [
@@ -2905,7 +2905,7 @@
         "nodeId": "113",
         "fieldName": "megapixels",
         "type": "number",
-        "default": 1.0
+        "default": 1
       },
       "seed": {
         "nodeId": "13",
@@ -3103,5 +3103,155 @@
         "fieldValue": false
       }
     ]
+  },
+  "ghost_video_clone_t8": {
+    "name": "EROS-CLONE HD",
+    "description": "Clona a musa em um vídeo existente com identidade e roupa da referência, remove tatuagens e mantém pose, câmera, áudio e fundo. Saída em 1 MP por padrão, com opções 720p e 480p.",
+    "mode": "video",
+    "control": "video",
+    "workflowId": "",
+    "instanceType": "plus",
+    "credits": 45,
+    "creditsPerSecond": 45,
+    "defaultSpeedMode": "ghostflash",
+    "speedModes": [
+      "ghostflash",
+      "ghostlite"
+    ],
+    "speedModeCredits": {
+      "ghostflash": 45,
+      "ghostlite": 45
+    },
+    "speedInstanceTypes": {
+      "ghostflash": "plus",
+      "ghostlite": "default"
+    },
+    "tags": [
+      "Vídeo",
+      "Clone",
+      "Character Swap",
+      "1 MP",
+      "720p",
+      "480p",
+      "Áudio"
+    ],
+    "badge": "EROS-CLONE HD",
+    "button": "Clonar em HD",
+    "resultMode": "video",
+    "requiredAssets": [
+      "source_video",
+      "reference_image"
+    ],
+    "assets": {
+      "source_video": {
+        "bodyKey": "source_video",
+        "type": "video"
+      },
+      "reference_image": {
+        "bodyKey": "reference_image",
+        "type": "image"
+      }
+    },
+    "inputs": {
+      "source_video": {
+        "nodeId": "273",
+        "fieldName": "file",
+        "assetKey": "source_video",
+        "assetValue": "fileName"
+      },
+      "keep_audio": {
+        "nodeId": "273",
+        "fieldName": "keep_audio"
+      },
+      "trim_time": {
+        "nodeId": "273",
+        "fieldName": "trim_time"
+      },
+      "reference_image": {
+        "nodeId": "199",
+        "fieldName": "image",
+        "assetKey": "reference_image",
+        "assetValue": "fileName"
+      },
+      "prompt": {
+        "nodeId": "268",
+        "fieldName": "value",
+        "source": "prompt"
+      },
+      "prompt_on": {
+        "nodeId": "281",
+        "fieldName": "value",
+        "source": "prompt"
+      },
+      "outfit_ref": {
+        "nodeId": "280",
+        "fieldName": "value"
+      },
+      "seed": {
+        "nodeId": "129",
+        "fieldName": "noise_seed",
+        "type": "number"
+      },
+      "megapixels": {
+        "nodeId": "228",
+        "fieldName": "megapixels",
+        "type": "number",
+        "default": 1
+      },
+      "t8_reference_context": {
+        "nodeId": "264",
+        "fieldName": "reference_context"
+      },
+      "t8_constraints": {
+        "nodeId": "264",
+        "fieldName": "constraints"
+      }
+    },
+    "extraNodes": [
+      {
+        "nodeId": "264",
+        "fieldName": "output_language",
+        "fieldValue": "English"
+      },
+      {
+        "nodeId": "270",
+        "fieldName": "strength_model",
+        "fieldValue": 1
+      },
+      {
+        "nodeId": "260",
+        "fieldName": "strength_model",
+        "fieldValue": 0.7
+      },
+      {
+        "nodeId": "271",
+        "fieldName": "strength_model",
+        "fieldValue": 0.7
+      }
+    ],
+    "outputNodeIds": [
+      "148"
+    ],
+    "requiresReference": false,
+    "cost_label": "45 créditos/s (1 MP) • 35/s (720p) • 25/s (480p)",
+    "promptBuilder": "clone_t8",
+    "defaultQuality": "1mp",
+    "qualityOptions": {
+      "1mp": {
+        "label": "1 MP (HD)",
+        "megapixels": 1,
+        "creditsPerSecond": 45
+      },
+      "720p": {
+        "label": "720p",
+        "megapixels": 0.9,
+        "creditsPerSecond": 35
+      },
+      "480p": {
+        "label": "480p",
+        "megapixels": 0.4,
+        "creditsPerSecond": 25
+      }
+    }
   }
 }

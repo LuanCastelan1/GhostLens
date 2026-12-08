@@ -31,7 +31,18 @@ Use este mapa para não perder qual workflow gerou cada vídeo. Os arquivos est�
 | `rh_h3first_test_5s.mp4` | `2128307194450354178` | Vídeo Flash | 5s | 864×1632 |
 | `rh_h3fl_test_5s.mp4` | `2128189152234659842` | Transição Flash (0.6) | 5s | 864×1632 |
 | `rh_newgen_test_5s.mp4` | `2128003498499837954` | Alta Fidelidade | 5s | 704×1248 |
+| `test_outputs/WORKFLOW_TESTS/2128310906735124482_ULTRA_RF2V_3REFS/generations/ULTRA_RF2V_3REFS_5s.mp4` | `2128310906735124482` | Vídeo Ultra RF2V (3 refs) | 5s | 768×1360 |
+| `test_outputs/WORKFLOW_TESTS/2129375263800020994_EROS_CLONE_HD_T8/generations/CLONEHD_T8_SINGLE_LENINHA_PINK_5s.mp4` | `2129375263800020994` | EROS-CLONE HD T8 (1 ref, melhor) | 5s | 768×1376 |
+| `test_outputs/WORKFLOW_TESTS/2129375263800020994_EROS_CLONE_HD_T8/generations/CLONEHD_T8_2REFS_BLACK_5s.mp4` | `2129375263800020994` | EROS-CLONE HD T8 (2 refs) | 5s | 768×1376 |
+| `test_outputs/WORKFLOW_TESTS/2129375263800020994_EROS_CLONE_HD_T8/generations/CLONEHD_T8_ECF9_5s.mp4` | `2129375263800020994` | EROS-CLONE HD T8 (ref ecf9) | 5s | 768×1376 |
+| `test_outputs/WORKFLOW_TESTS/2129375263800020994_EROS_CLONE_HD_T8/generations/CLONEHD_T8_COMPOSITE_5s.mp4` | `2129375263800020994` | EROS-CLONE HD T8 (ref composta) | 5s | 768×1376 |
+| `test_outputs/WORKFLOW_TESTS/2130007144505651202_EROS_CLONE_HD/generations/CLONEHD8_NOT8_EXT_PROMPT_5s.mp4` | `2130007144505651202` | EROS-CLONE HD 8-step (sem T8) | 5s | 768×1376 |
 
 ## Pika
 
 Os vídeos Pika que eu gerei são o Prime (`2127993708397547522`), a Transição UGC (`2127904763961757697`) e o Alta Fidelidade (`2128003498499837954`). Se você tiver outros vídeos Pika que não são esses, preciso do nome do arquivo ou do ID para mapear.
+
+## Pendentes (sem ID salvo ainda)
+
+- `test_outputs/WORKFLOW_TESTS/_PENDENTES/PM_H3_ULTRASPEED/generations/PM_H3_UltraSpeed_10s.mp4` — 768×1360, 10,125s, ~7min, 9 refs, upscaler desativado. Workflow de origem: `ultra-speed-singularity-resources.zip` / `workflow_ultra_speed_singularity.json`.
+- `test_outputs/WORKFLOW_TESTS/_PENDENTES/CHARACTER_SWAP_GUIDE/generations/video_1_guide_720x1280_7s.mp4` — provável vídeo guia para a variante Character Swap.

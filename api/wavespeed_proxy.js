@@ -200,6 +200,13 @@ function estimateCreatorCredits(body) {
     return (Number(config.credits) || 20) * count;
   }
 
+  if (key === 'ghost_video_clone_t8') {
+    const seconds = Math.max(1, Math.min(60, Number(body.duration_seconds || body.duration || 5) || 5));
+    const quality = String(body.quality || '1mp').toLowerCase();
+    const rate = quality === '480p' ? 25 : (quality === '720p' ? 35 : 45);
+    return Math.ceil(seconds * rate);
+  }
+
   if (config.mode === 'video' || config.control === 'video' || config.control === 'motion') {
     const seconds = Math.max(1, Math.min(60, Number(body.duration_seconds || body.duration || 5) || 5));
     return Math.ceil(seconds * 35);
@@ -387,6 +394,7 @@ async function enhanceCreatorPrompt(body) {
   const outfitImage = outfitMode === 'picture2' && isVisionImage(body.outfit_image) ? body.outfit_image : null;
   const cleanSkin = body.clean_skin !== false;
   const forceSkinTone = body.force_skin_tone !== false;
+  const wetBody = body.wet_body === true;
   const userPrompt = String(body.user_prompt || '').slice(0, 2000);
 
   const system = `You are the prompt compiler for a MiniMax H3 Ref2VA character-clone video workflow. Return ONLY one complete six-section prompt in English, starting exactly with "subject_definitions:". No markdown, no code fences, no commentary.
@@ -410,6 +418,7 @@ Hard rules:
 - Outfit mode "picture2": use the exact outfit, garment or swimwear from <Picture 2>.
 - If clean_skin is true: replace all tattoos, ink, scars, markings and body piercings from the source person with clean, unmarked, tattoo-free, piercing-free natural skin matching the muse, across arms, forearms, wrists, shoulders, neck, chest, ribs, back, torso, waist, belly, navel, hips, thighs and legs.
 - If force_skin_tone is true: use the muse's exact skin tone, complexion, ethnicity, skin texture and pores; replace the source person's skin tone completely.
+- If wet_body is true: render the muse with wet, glistening skin and visible water droplets; her hair is wet; keep the wet skin and wet hair look consistent throughout the clip.
 - Keep the exact motion, poses, choreography, hand gestures, timing and framing of <Video 1>.
 - <Picture 1> and <Picture 2> tags may appear only in subject_definitions.`;
 
@@ -417,6 +426,7 @@ Hard rules:
     `outfit_mode: ${outfitMode}`,
     `clean_skin: ${cleanSkin}`,
     `force_skin_tone: ${forceSkinTone}`,
+    `wet_body: ${wetBody}`,
     `user_prompt: ${userPrompt || '(none)'}`,
     '',
     'Image order for this request:',

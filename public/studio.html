@@ -9205,7 +9205,7 @@
               <!-- CONTROLES DO EROS-CLONE -->
               <div id="boxCloneControls" style="display: none; flex-direction: column; gap: 8px; background: #0a0c12; border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; padding: 10px;">
                 <div style="display: flex; justify-content: space-between; align-items: center;">
-                  <span style="font-size: 0.68rem; font-weight: 800; color: #fff;">EROS-CLONE 720p</span>
+                  <span id="lblCloneTitle" style="font-size: 0.68rem; font-weight: 800; color: #fff;">EROS-CLONE 720p</span>
                   <span style="font-size: 0.58rem; background: rgba(190,242,100,0.15); color: var(--accent-lime); padding: 2px 6px; border-radius: 4px; font-weight: 800;">Clone + Áudio</span>
                 </div>
                 <div style="font-size: 0.58rem; color: #94a3b8; line-height: 1.35;">Vídeo fonte + 1 foto da musa no grid. Duração 5/10/15s.</div>
@@ -9215,8 +9215,17 @@
                 </div>
                 <label style="display: flex; align-items: center; gap: 6px; font-size: 0.62rem; color: #cbd5e1;"><input type="checkbox" id="chkCloneAudio" checked> Usar áudio do vídeo</label>
                 <label style="display: flex; align-items: center; gap: 6px; font-size: 0.62rem; color: #cbd5e1;"><input type="checkbox" id="chkCloneCleanSkin" checked> Remover tatuagens e piercings</label>
+                <label style="display: flex; align-items: center; gap: 6px; font-size: 0.62rem; color: #cbd5e1;"><input type="checkbox" id="chkCloneForceSkin" checked> Forçar tom de pele da referência</label>
+                <label style="display: flex; align-items: center; gap: 6px; font-size: 0.62rem; color: #cbd5e1;"><input type="checkbox" id="chkCloneWetBody"> Corpo molhado (wet body)</label>
+                <div id="boxCloneQuality" style="display: none; align-items: center; gap: 6px; font-size: 0.62rem; color: #cbd5e1; flex-wrap: wrap;">Qualidade:
+                  <select id="selCloneQuality" onchange="updateCreatorDurationCost()" style="background: #12141c; border: 1px solid rgba(255,255,255,0.08); color: #fff; font-size: 0.62rem; padding: 5px 7px; border-radius: 6px; outline: none;">
+                    <option value="1mp">1 MP (HD)</option>
+                    <option value="720p">720p</option>
+                    <option value="480p">480p</option>
+                  </select>
+                </div>
                 <label style="display: flex; align-items: center; gap: 6px; font-size: 0.62rem; color: #cbd5e1; flex-wrap: wrap;">Roupa:
-                  <select id="selCloneOutfit" style="background: #12141c; border: 1px solid rgba(255,255,255,0.08); color: #fff; font-size: 0.62rem; padding: 5px 7px; border-radius: 6px; outline: none;">
+                  <select id="selCloneOutfit" onchange="this.dataset.userSet='1'" style="background: #12141c; border: 1px solid rgba(255,255,255,0.08); color: #fff; font-size: 0.62rem; padding: 5px 7px; border-radius: 6px; outline: none;">
                     <option value="video">Do vídeo</option>
                     <option value="ref1">Da referência 1</option>
                     <option value="ref2">Da referência 2</option>
@@ -9876,6 +9885,7 @@
           { id: 'tool_vid_flash', name: 'Vídeo Flash', desc: 'Vídeo 9:16 em 864×1632 começando exatamente na foto', model: 'ghost_video_h3_fast', pinned: true, icon: 'vid_gen' },
           { id: 'tool_vid_transition_flash', name: 'Transição Flash', desc: 'Primeiro frame + frame final em 864×1632', model: 'ghost_video_h3_transition', pinned: true, icon: 'vid_gen' },
           { id: 'tool_vid_clone_720', name: 'EROS-CLONE 720p', desc: 'Clone a musa em um vídeo existente em 720p', model: 'ghost_video_clone_720', pinned: true, icon: 'vid_gen' },
+          { id: 'tool_vid_clone_hd', name: 'EROS-CLONE HD', desc: 'Clone completo com T8 em 1 MP, 720p ou 480p', model: 'ghost_video_clone_t8', pinned: true, icon: 'vid_gen' },
           { id: 'tool_vid_clip_editor', name: 'Clip Editor', desc: 'Trim, cut, and edit video clips', model: 'wan_3_prime', pinned: false, icon: 'clip_edit' },
           { id: 'tool_vid_upscaler', name: 'Video Upscaler', desc: 'Enhance video resolution', model: 'wan_3_prime', pinned: false, icon: 'upscale' },
           { id: 'tool_vid_modify', name: 'Modify video', desc: 'Modify your video with AI', model: 'kling_4_video', pinned: false, icon: 'modify_vid' },
@@ -10712,7 +10722,7 @@
         if (MOTION_ENGINES[model]) return true;
         const live = getLiveCreatorModel(model);
         if (live && (live.mode === 'video' || live.control === 'video' || live.control === 'motion')) return true;
-        return ['wan_3_prime', 'minimax_h3', 'minimax_h3_max', 'seedance_25', 'seedance_20', 'kling_4_video', 'kling_3_video', 'grok_15_video', 'ltx_25_video', 'flux_3_video', 'veo_31', 'veo_31_lite', 'auto_video', 'ghost_video_prime', 'ghost_video_transition', 'ghost_video_h3_fast', 'ghost_video_h3_transition', 'ghost_video_clone_720'].includes(model) || currentStudioMode === 'video';
+        return ['wan_3_prime', 'minimax_h3', 'minimax_h3_max', 'seedance_25', 'seedance_20', 'kling_4_video', 'kling_3_video', 'grok_15_video', 'ltx_25_video', 'flux_3_video', 'veo_31', 'veo_31_lite', 'auto_video', 'ghost_video_prime', 'ghost_video_transition', 'ghost_video_h3_fast', 'ghost_video_h3_transition', 'ghost_video_clone_720', 'ghost_video_clone_t8'].includes(model) || currentStudioMode === 'video';
       }
       window.isCreatorVideoModel = isCreatorVideoModel;
 
@@ -10924,7 +10934,10 @@
         const seconds = Number(document.getElementById('selCreatorVideoDuration')?.value || 5);
         currentCreatorVideoDuration = seconds;
         const el = document.getElementById('creatorCostLabel');
-        if (el) el.innerText = `${seconds * CREATOR_VIDEO_CREDITS_PER_SECOND} créditos • ${seconds}s`;
+        const rate = currentCreatorModel === 'ghost_video_clone_t8'
+          ? (({ '480p': 25, '720p': 35, '1mp': 45 })[document.getElementById('selCloneQuality')?.value] || 45)
+          : CREATOR_VIDEO_CREDITS_PER_SECOND;
+        if (el) el.innerText = `${seconds * rate} créditos • ${seconds}s`;
       }
       window.updateCreatorDurationCost = updateCreatorDurationCost;
 
@@ -10974,12 +10987,16 @@ N/A`;
         let prompt = cloneBasePrompt();
         const clean = document.getElementById('chkCloneCleanSkin')?.checked !== false;
         const forceSkin = document.getElementById('chkCloneForceSkin')?.checked !== false;
+        const wetBody = document.getElementById('chkCloneWetBody')?.checked === true;
         const add = [];
         if (clean) {
           add.push('skin_and_body_rules:\n- Replace all tattoos, tattoo ink, scars, markings and body piercings on the original person in <Video 1> with clean, unmarked, tattoo-free, piercing-free natural skin matching <Subject 1>.\n- Reconstruct clean natural skin with visible pores across the arms, forearms, wrists, shoulders, neck, chest, ribs, back, torso, waist, belly, navel, hips, thighs and legs.');
         }
         if (forceSkin) {
           add.push('- Use <Subject 1>\'s exact skin tone, complexion, ethnicity, skin texture and pores from <Picture 1>. Replace the original person\'s skin tone completely; do not keep the original skin color or body.');
+        }
+        if (wetBody) {
+          add.push('- Wet body look: <Subject 1>\'s skin is wet and glistening with visible water droplets; her hair is wet; keep the wet skin and wet hair look consistent throughout the clip.');
         }
         return prompt + (add.length ? '\n\n' + add.join('\n') : '');
       }
@@ -11029,6 +11046,7 @@ N/A`;
         if (!currentCloneVideo) { showToast('Envie o vídeo fonte antes de gerar o prompt.', 4000); return; }
         if (!currentCreatorRefs.length) { showToast('Envie a foto da musa antes de gerar o prompt.', 4000); return; }
         const outfitMode = document.getElementById('selCloneOutfit')?.value || 'video';
+        const enhancerOutfitMode = outfitMode === 'ref1' ? 'picture1' : (outfitMode === 'ref2' ? 'picture2' : 'video');
         if (outfitMode === 'ref2' && !currentCreatorRefs[1]) {
           showToast('Para roupa da referência 2, envie uma segunda foto no grid.', 5000);
           return;
@@ -11046,9 +11064,10 @@ N/A`;
               frames,
               muse_image: currentCreatorRefs[0],
               outfit_image: outfitMode === 'ref2' ? currentCreatorRefs[1] : undefined,
-              outfit_mode: outfitMode,
+              outfit_mode: enhancerOutfitMode,
               clean_skin: document.getElementById('chkCloneCleanSkin')?.checked !== false,
               force_skin_tone: document.getElementById('chkCloneForceSkin')?.checked !== false,
+              wet_body: document.getElementById('chkCloneWetBody')?.checked === true,
               user_prompt: document.getElementById('txtCreatorPrompt')?.value || ''
             })
           });
@@ -11561,20 +11580,33 @@ N/A`;
           if (boxErosFrame) boxErosFrame.style.display = 'none';
 
           if (currentStudioMode === 'video') {
+            const isCloneT8 = model === 'ghost_video_clone_t8';
             const isClone720 = model === 'ghost_video_clone_720';
-            const usesImageRefs = ['ghost_video_fast', 'ghost_video_hd', 'ghost_video_prime', 'ghost_video_transition', 'ghost_video_h3_fast', 'ghost_video_h3_transition', 'ghost_video_clone_720'].includes(model);
+            const isClone = isClone720 || isCloneT8;
+            const usesImageRefs = ['ghost_video_fast', 'ghost_video_hd', 'ghost_video_prime', 'ghost_video_transition', 'ghost_video_h3_fast', 'ghost_video_h3_transition', 'ghost_video_clone_720', 'ghost_video_clone_t8'].includes(model);
             if (boxGeneralRefs) boxGeneralRefs.style.display = 'block';
             if (boxRefsVid) boxRefsVid.style.display = usesImageRefs ? 'none' : 'flex';
             if (boxRefsImg) boxRefsImg.style.display = usesImageRefs ? 'grid' : 'none';
             const cloneBox = document.getElementById('boxCloneControls');
-            if (cloneBox) cloneBox.style.display = isClone720 ? 'flex' : 'none';
+            if (cloneBox) cloneBox.style.display = isClone ? 'flex' : 'none';
+            const cloneTitle = document.getElementById('lblCloneTitle');
+            if (cloneTitle) cloneTitle.innerText = isCloneT8 ? 'EROS-CLONE HD' : 'EROS-CLONE 720p';
+            const qualityBox = document.getElementById('boxCloneQuality');
+            if (qualityBox) qualityBox.style.display = isCloneT8 ? 'flex' : 'none';
+            const outfitSel = document.getElementById('selCloneOutfit');
+            const ref2Opt = outfitSel ? outfitSel.querySelector('option[value="ref2"]') : null;
+            if (ref2Opt) ref2Opt.style.display = isCloneT8 ? 'none' : '';
+            if (outfitSel && isCloneT8) {
+              if (outfitSel.value === 'ref2') outfitSel.value = 'ref1';
+              if (!outfitSel.dataset.userSet) outfitSel.value = 'ref1';
+            }
             const videoHint = document.getElementById('lblVideoModelHint');
             if (videoHint) {
               if (model === 'ghost_video_prime') videoHint.innerText = 'Envie 1 foto. O vídeo começa exatamente nela e termina livremente.';
               else if (model === 'ghost_video_transition') videoHint.innerText = 'Envie 2 fotos na ordem: 1ª = primeiro frame; 2ª = frame final.';
               else if (model === 'ghost_video_h3_fast') videoHint.innerText = 'Envie 1 foto. O vídeo começa exatamente nela em 864×1632.';
               else if (model === 'ghost_video_h3_transition') videoHint.innerText = 'Envie 2 fotos na ordem: 1ª = primeiro frame; 2ª = frame final. Saída em 864×1632.';
-              else if (model === 'ghost_video_clone_720') videoHint.innerText = 'Envie o vídeo fonte na caixa acima e 1 foto da musa no grid. A IA refaz o vídeo com a musa.';
+              else if (isClone) videoHint.innerText = isCloneT8 ? 'Envie o vídeo fonte e 1 foto da musa. Clone completo com identidade e roupa da foto, sem tatuagens.' : 'Envie o vídeo fonte na caixa acima e 1 foto da musa no grid. A IA refaz o vídeo com a musa.';
               else videoHint.innerText = 'Foto + prompt. Duração 5/10/15s. O áudio é gerado junto.';
             }
           } else if (currentStudioMode === 'image') {
@@ -12177,7 +12209,7 @@ N/A`;
           showToast('Envie a foto da musa para o inpaint.', 5000);
           return;
         }
-        if (currentCreatorModel === 'ghost_video_clone_720') {
+        if (['ghost_video_clone_720', 'ghost_video_clone_t8'].includes(currentCreatorModel)) {
           if (!currentCloneVideo) {
             showToast('Envie o vídeo fonte do clone.', 5000);
             return;
@@ -12205,7 +12237,7 @@ N/A`;
             showToast('Escreva pelo menos um prompt de pose.', 4000);
             return;
           }
-        } else if (!prompt && !poseExtractLive && !motionEngine && currentCreatorModel !== 'upscale_capivara_mass' && currentCreatorModel !== 'eros_image_body_swap' && currentCreatorModel !== 'eros_image_outfit_ref' && currentCreatorModel !== 'eros_image_upscale_4mp' && currentCreatorModel !== 'eros_image_relight' && currentCreatorModel !== 'eros_image_face_swap' && currentCreatorModel !== 'eros_image_face_swap_mass' && currentCreatorModel !== 'eros_image_inpaint_flux3') {
+        } else if (!prompt && !poseExtractLive && !motionEngine && currentCreatorModel !== 'upscale_capivara_mass' && currentCreatorModel !== 'eros_image_body_swap' && currentCreatorModel !== 'eros_image_outfit_ref' && currentCreatorModel !== 'eros_image_upscale_4mp' && currentCreatorModel !== 'eros_image_relight' && currentCreatorModel !== 'eros_image_face_swap' && currentCreatorModel !== 'eros_image_face_swap_mass' && currentCreatorModel !== 'eros_image_inpaint_flux3' && currentCreatorModel !== 'ghost_video_clone_t8') {
           showToast('Escreva o prompt da cena.', 4000);
           return;
         }
@@ -12408,9 +12440,10 @@ N/A`;
             payload.duration = String(currentCreatorVideoDuration);
             payload.duration_seconds = currentCreatorVideoDuration;
           }
-          if (currentCreatorModel === 'ghost_video_clone_720') {
+          if (['ghost_video_clone_720', 'ghost_video_clone_t8'].includes(currentCreatorModel)) {
             const rawPrompt = normalizeCreatorPrompt(document.getElementById('txtCreatorPrompt')?.value || '');
-            payload.prompt = buildClonePrompt(rawPrompt);
+            const isCloneT8 = currentCreatorModel === 'ghost_video_clone_t8';
+            payload.prompt = isCloneT8 ? rawPrompt : buildClonePrompt(rawPrompt);
             payload.source_video = currentCloneVideo;
             payload.reference_image = currentCreatorRefs[0];
             payload.references = [];
@@ -12419,6 +12452,13 @@ N/A`;
             payload.outfit_ref = false;
             payload.duration = String(currentCreatorVideoDuration);
             payload.duration_seconds = currentCreatorVideoDuration;
+            if (isCloneT8) {
+              payload.quality = document.getElementById('selCloneQuality')?.value || '1mp';
+              payload.outfit_mode = document.getElementById('selCloneOutfit')?.value || 'ref1';
+              payload.clean_skin = document.getElementById('chkCloneCleanSkin')?.checked !== false;
+              payload.force_skin_tone = document.getElementById('chkCloneForceSkin')?.checked !== false;
+              payload.wet_body = document.getElementById('chkCloneWetBody')?.checked === true;
+            }
           }
           if (currentCreatorModel === 'eros_image_outfit_ref') {
             payload.muse_image = currentComposerCharacter;
