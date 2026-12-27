@@ -35,3 +35,5 @@ __pycache__
 # Índice interno e vídeos de teste (não publicar)
 /VIDEO_WORKFLOW_INDEX.md
 /test_outputs
+
+/.env*

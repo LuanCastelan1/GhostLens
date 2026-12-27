@@ -1,0 +1,21 @@
+#adminTabCRM{color:#f1f3ef;font:14px/1.5 system-ui}
+#adminTabCRM[hidden]{display:none}
+#adminTabCRM .crm-row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+#adminTabCRM [data-queues]{justify-content:flex-start;margin:20px 0}
+#adminTabCRM :is(input,select,textarea,button){background:#212427;color:inherit;font:inherit;border:1px solid #3c4044;border-radius:10px;padding:10px 13px;max-width:100%}
+#adminTabCRM button{cursor:pointer;font-weight:600}
+#adminTabCRM button.primary{background:#bef264;color:#10140e}
+#adminTabCRM :is(button:hover,button[aria-pressed=true]){border-color:#bef264;color:#bef264;background:#171d14}
+#adminTabCRM p{color:#bac1c6;font-size:13px}
+#adminTabCRM [data-board]{display:flex;gap:12px;overflow-x:auto;padding-bottom:16px}
+#adminTabCRM [data-board]>div{flex:0 0 222px;padding:14px;background:#101113;border-radius:14px;min-height:280px}
+#adminTabCRM strong,#adminTabCRM a{color:#bef264}
+#adminTabCRM article{margin-top:14px;overflow-wrap:anywhere}
+#adminTabCRM article button{text-align:left;width:100%}
+#adminTabCRM article :is(span,small,a){display:block;margin-top:8px;font-weight:400}
+#adminTabCRM article small{color:#adb4b9}
+#adminTabCRM dialog{margin:auto;background:#17191c;color:white;border-radius:18px;border:1px solid #536042;padding:24px;width:min(92vw,480px);max-height:90dvh;overflow:auto}
+#adminTabCRM dialog::backdrop{background:#000b}
+#adminTabCRM label{display:grid;gap:4px;margin:10px 0}
+#adminTabCRM textarea{min-height:70px;resize:vertical}
+#adminTabCRM input[type=search]{flex:1;min-width:190px}

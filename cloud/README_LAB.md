@@ -179,3 +179,10 @@ Caso contrário, o produto continua sendo **celular físico/ARM real** ou cloud 
 - Imagem GApps de terceiros: https://hub.docker.com/r/hrtrex/redroid
 - Work Profile único: https://www.androidenterprise.community/t5/admin-discussions/multiple-work-profile-in-one-android-device/m-p/3679
 - Oracle Free Tier: https://www.oracle.com/cloud/free/
+# Catálogo de apps do GhostPhone
+
+Defina `GHOSTPHONE_APP_CATALOG` com o caminho absoluto de um manifesto JSON privado no nó. A opção marca os novos containers para instalação gerenciada. O worker sincroniza a versão aprovada no primeiro boot e nas próximas inicializações, antes de disponibilizar a Tela HD. Containers anteriores à configuração seguem seu fluxo atual.
+
+O manifesto precisa conter `com.instagram.android` e `com.zhiliaoapp.musically`. Para cada pacote, informe `version_code` e `files`, uma lista de objetos com `file` (caminho relativo do APK) e `sha256`. Inclua o APK base e todos os splits exigidos pelo Android ARM64 do nó.
+
+Use apenas arquivos obtidos por um canal oficial e autorizado para este provisionamento. Verifique a assinatura do publicador, o identificador, a versão e a compatibilidade no Android de laboratório antes de aprovar o manifesto. Mantenha o manifesto e os APKs em um diretório privado gravável apenas pela operação e publique cada revisão de forma atômica. O worker valida os hashes, instala preservando os dados e confirma a versão instalada. Versões iguais ou mais recentes são preservadas.

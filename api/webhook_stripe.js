@@ -137,13 +137,30 @@ module.exports = async (req, res) => {
     return res.status(405).json({ error: 'method_not_allowed' });
   }
 
-  const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET || '';
+  const ghostPhoneOnly = req.query?.scope === 'ghostphone';
+  const webhookSecret = (ghostPhoneOnly
+    ? process.env.STRIPE_GHOSTPHONE_WEBHOOK_SECRET
+    : process.env.STRIPE_WEBHOOK_SECRET) || '';
   if (!webhookSecret) {
     console.error('[stripe] STRIPE_WEBHOOK_SECRET ausente — evento recusado.');
     return res.status(503).json({ error: 'webhook_not_configured' });
   }
 
-  const rawBody = await readRawBody(req);
+  let rawBody;
+  if (ghostPhoneOnly && typeof req[Symbol.asyncIterator] === 'function') {
+    // Read the original stream before Vercel's lazy JSON body getter runs.
+    const chunks = [];
+    let length = 0;
+    for await (const chunk of req) {
+      const bytes = Buffer.from(chunk);
+      length += bytes.length;
+      if (length > 256 * 1024) return res.status(413).json({ error: 'event_too_large' });
+      chunks.push(bytes);
+    }
+    rawBody = Buffer.concat(chunks);
+  } else {
+    rawBody = await readRawBody(req);
+  }
   const signature = req.headers['stripe-signature'];
 
   if (!verifyStripeSignature(rawBody, signature, webhookSecret)) {
@@ -163,6 +180,12 @@ module.exports = async (req, res) => {
   console.log(`⚡ [stripe] Evento ${eventType} | ${event.id || 'sem_id'}`);
 
   try {
+    if (ghostPhoneOnly && eventType !== 'customer.subscription.deleted') {
+      return res.status(200).json({ received: true, ignored: eventType });
+    }
+    if (await require('../lib/ghostphone-waitlist').handleGhostPhoneEvent(event)) {
+      return res.status(200).json({ received: true, ghostphone: true });
+    }
     // Renovação automática de assinatura de licença: estende a chave existente.
     if (eventType === 'invoice.payment_succeeded' && object.subscription) {
       const subId = typeof object.subscription === 'string'

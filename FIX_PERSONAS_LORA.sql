@@ -1,4 +1,4 @@
--- ============================================================================
+ forca do lora nos seus testes 1.5?-- ============================================================================
 -- GhostLens • Correção da tabela personas
 -- Rode este arquivo se o PERSONAS_LORA.sql falhou no trigger.
 -- Remove o trigger/função problemáticos e aplica a proteção por coluna.

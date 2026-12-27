@@ -10,6 +10,7 @@ mkdir -p "$ROOT" || { echo "Sem permissão para criar $ROOT"; exit 1; }
 save() {
   local id="$1" rel="$2" label="$3" name="$4"
   local f="$SRC/$rel"
+  if [ ! -f "$f" ] && [ -f "$SRC/VIDEOS_TESTE_GHOSTLENS/$rel" ]; then f="$SRC/VIDEOS_TESTE_GHOSTLENS/$rel"; fi
   if [ -f "$f" ]; then
     WORKFLOW_TESTS_ROOT="$ROOT" bash "$SAVE" "$id" "$f" "$label" "$name" >/dev/null && echo "ok: $name / $label"
   else

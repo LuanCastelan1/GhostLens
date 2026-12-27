@@ -70,6 +70,9 @@ module.exports = async (req, res) => {
       console.warn('[my_license] rate limit indisponível:', rateErr.message);
     }
 
+    res.setHeader('Cache-Control', 'private, no-store');
+    if (req.body?.action) return await require('../lib/my-account').myAccount(req, res, user);
+
     const email = String(user.email).trim().toLowerCase();
     const licenses = await supabaseRest(
       `ghost_licenses?email=eq.${encodeURIComponent(email)}&select=id,key,plan,code,max_devices,status,expires_at,target_hwid,bound_at,created_at&order=created_at.desc`

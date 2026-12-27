@@ -39,6 +39,7 @@ Use este mapa para não perder qual workflow gerou cada vídeo. Os arquivos est�
 | `test_outputs/WORKFLOW_TESTS/2129375263800020994_EROS_CLONE_HD_T8/generations/CLONEHD_T8_ECF9_5s.mp4` | `2129375263800020994` | EROS-CLONE HD T8 (ref ecf9) | 5s | 768×1376 |
 | `test_outputs/WORKFLOW_TESTS/2129375263800020994_EROS_CLONE_HD_T8/generations/CLONEHD_T8_COMPOSITE_5s.mp4` | `2129375263800020994` | EROS-CLONE HD T8 (ref composta) | 5s | 768×1376 |
 | `test_outputs/WORKFLOW_TESTS/2130007144505651202_EROS_CLONE_HD/generations/CLONEHD8_NOT8_EXT_PROMPT_5s.mp4` | `2130007144505651202` | EROS-CLONE HD 8-step (sem T8) | 5s | 768×1376 |
+| `rh_ultra3_test_5s_5s.mp4` | `2128310906735124482` | Vídeo Ultra RF2V (3 refs), cópia idêntica de `ULTRA_RF2V_3REFS_5s.mp4` | 5,17 s | 768×1360 |
 
 ## Pika
 

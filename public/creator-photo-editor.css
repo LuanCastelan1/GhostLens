@@ -1,0 +1,55 @@
+.creator-photo-editor {
+  width: min(1000px, calc(100% - 32px));
+  max-height: 90vh;
+  padding: 20px;
+  color: #f1f5f9;
+  background: #13161e;
+  border: 1px solid #353b48;
+  border-radius: 16px;
+}
+
+.creator-photo-editor::backdrop { background: #080a10d9; }
+
+.creator-photo-editor header,
+.creator-photo-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.creator-photo-actions { flex-wrap: wrap; }
+
+.creator-photo-editor h2 { margin: 0; font-size: 1.2rem; }
+
+.creator-photo-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(240px, 290px);
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.creator-photo-preview {
+  display: grid;
+  place-items: center;
+  min-height: 240px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: repeating-conic-gradient(#202430 0% 25%, #151820 0% 50%) 0 0 / 20px 20px;
+}
+
+.creator-photo-preview canvas { max-width: 100%; max-height: 65vh; object-fit: contain; }
+.creator-photo-editor fieldset { margin: 0 0 12px; border: 1px solid #353b48; border-radius: 8px; }
+.creator-photo-editor label:not([hidden]) { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 6px 0; }
+.creator-photo-editor input[type="number"] { width: 84px; }
+.creator-photo-editor input[type="range"] { width: min(48%, 140px); accent-color: #bef264; }
+.creator-photo-editor input[type="number"], .creator-photo-editor select { background: #202430; color: #fff; border: 1px solid #414854; border-radius: 5px; padding: 4px; }
+.creator-photo-editor [data-photo-status]:empty { display: none; }
+.creator-photo-button { background: #1a1c26; border: 1px solid #414854; color: #f1f5f9; border-radius: 8px; padding: 8px 11px; font-weight: 700; cursor: pointer; }
+.creator-photo-button:disabled { opacity: .48; cursor: default; }
+.creator-photo-primary { background: #bef264; color: #1a230c; border-color: #bef264; }
+
+@media (max-width: 670px) {
+  .creator-photo-layout { grid-template-columns: minmax(0, 1fr); }
+  .creator-photo-preview canvas { max-height: 35vh; }
+}

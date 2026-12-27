@@ -1652,3 +1652,92 @@ kbd {
   .track-label { padding: 0 7px; font-size: 8px; }
   .track-label .track-icon { display: none; }
 }
+
+
+.caption-review {
+  display: grid;
+  gap: 6px;
+  max-height: 280px;
+  overflow-y: auto;
+}
+
+.caption-review-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 6px;
+  align-items: start;
+}
+
+.caption-review-row textarea {
+  min-width: 0;
+  padding: 6px;
+  resize: vertical;
+  font: inherit;
+  color: inherit;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 6px;
+}
+
+
+.pause-suggestion {
+  display: grid;
+  gap: 6px;
+  padding: 8px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.pause-suggestion > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+
+.safe-zone-picker {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.safe-zone-picker select {
+  color: var(--text);
+  background: #20232e;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 4px;
+}
+
+.preview-safe-zone {
+  position: absolute;
+  z-index: 1;
+  border: 1px dashed rgba(223, 250, 166, 0.9);
+  box-shadow: 0 0 0 120vmax rgba(0, 0, 0, 0.34);
+  pointer-events: none;
+}
+
+.framing-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+@media (max-width: 620px) {
+  .stage-toolbar:has(.safe-zone-picker) {
+    height: auto;
+    min-height: 46px;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding-block: 5px;
+  }
+}
+
+
+.audio-mix-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0;
+}

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0a0c0b">
+  <title>Entrar | GhostLens</title>
+  <link rel="stylesheet" href="/brand/vitrine.css">
+  <link rel="stylesheet" href="/brand/conta.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script defer src="/brand/conta.js?v=checkout-plan-1"></script>
+</head>
+<body>
+  <header class="topbar wrap">
+    <a class="wordmark" href="/vitrine" aria-label="GhostLens, início"><span class="mark" aria-hidden="true"></span>GhostLens</a>
+    <a class="button button-quiet" href="/vitrine">Voltar à vitrine</a>
+  </header>
+  <main class="account wrap">
+    <section class="account-art" aria-label="GhostLens Studio">
+      <p>GhostLens Studio</p>
+    </section>
+    <section class="account-panel" aria-labelledby="account-title">
+      <h1 id="account-title">Entre na sua conta.</h1>
+      <p id="account-intro">Acesse suas personas, seus projetos e o Ghost Studio.</p>
+      <div class="account-modes" aria-label="Opções de acesso">
+        <button type="button" data-mode="login" aria-pressed="true">Entrar</button>
+        <button type="button" data-mode="register" aria-pressed="false">Criar conta</button>
+      </div>
+      <form id="account-form">
+        <div id="account-name-row" hidden>
+          <label for="account-name">Seu nome</label>
+          <input id="account-name" name="full_name" type="text" autocomplete="name" minlength="2" maxlength="100">
+        </div>
+        <label for="account-email">E-mail</label>
+        <input id="account-email" name="email" type="email" autocomplete="email" required>
+        <div id="account-password-fields">
+          <label for="account-password">Senha</label>
+          <input id="account-password" name="password" type="password" autocomplete="current-password" required>
+          <div id="account-confirm-row" hidden>
+            <label for="account-confirm">Confirme a senha</label>
+            <input id="account-confirm" name="confirm" type="password" minlength="8" autocomplete="new-password">
+          </div>
+        </div>
+        <button class="button button-main" id="account-submit" type="submit">Entrar</button>
+      </form>
+      <p class="account-status" id="account-status" role="status" aria-live="polite"></p>
+      <button class="account-reset" id="account-reset" type="button">Esqueci minha senha</button>
+    </section>
+  </main>
+</body>
+</html>

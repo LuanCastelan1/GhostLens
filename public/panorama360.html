@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EROS-IMAGE 360 VIEW • Panorama Interativo</title>
+  <style>
+    :root {
+      --bg: #090b10;
+      --panel: #0f131b;
+      --border: rgba(255, 255, 255, 0.1);
+      --lime: #bef264;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      overflow: hidden;
+    }
+    .layout {
+      display: grid;
+      grid-template-rows: auto 1fr;
+      height: 100vh;
+    }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 16px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .badge {
+      background: rgba(190, 242, 100, 0.14);
+      border: 1px solid rgba(190, 242, 100, 0.4);
+      color: var(--lime);
+      font-size: 0.65rem;
+      font-weight: 900;
+      padding: 3px 8px;
+      border-radius: 999px;
+      letter-spacing: 0.05em;
+    }
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      background: #171c28;
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 7px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .btn:hover { border-color: rgba(255, 255, 255, 0.24); }
+    .btn.primary {
+      background: var(--lime);
+      border-color: transparent;
+      color: #090b10;
+      font-weight: 900;
+    }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .stage {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+    }
+    .stage:active { cursor: grabbing; }
+    #canvasWrap { width: 100%; height: 100%; }
+    .empty-hint {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      text-align: center;
+      padding: 24px;
+      pointer-events: none;
+    }
+    .empty-card {
+      pointer-events: auto;
+      background: rgba(15, 19, 27, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+      max-width: 460px;
+    }
+    .hud {
+      position: absolute;
+      left: 16px;
+      bottom: 16px;
+      background: rgba(9, 11, 16, 0.78);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 0.72rem;
+      color: var(--muted);
+      backdrop-filter: blur(8px);
+      pointer-events: none;
+    }
+    .shot-toast {
+      position: absolute;
+      right: 16px;
+      bottom: 16px;
+      width: 240px;
+      background: var(--panel);
+      border: 1px solid rgba(190, 242, 100, 0.4);
+      border-radius: 12px;
+      padding: 10px;
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.7);
+    }
+    .shot-toast img {
+      width: 100%;
+      border-radius: 8px;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <header class="topbar">
+      <div class="brand">
+        <strong style="font-size:0.95rem;">EROS-IMAGE 360 VIEW</strong>
+        <span class="badge">EQUIRETANGULAR 360°</span>
+      </div>
+      <div class="controls">
+        <input type="file" id="file360" accept="image/jpeg,image/png,image/webp" hidden>
+        <button type="button" class="btn" onclick="document.getElementById('file360').click()">Carregar Panorama 360°</button>
+        <select id="selRatio" class="btn" aria-label="Proporção da captura">
+          <option value="3:4">Captura 3:4 (Vertical)</option>
+          <option value="9:16">Captura 9:16 (Stories)</option>
+          <option value="16:9">Captura 16:9 (Wide)</option>
+          <option value="1:1">Captura 1:1 (Quadrada)</option>
+        </select>
+        <button type="button" id="btnCapture" class="btn primary" disabled onclick="captureCurrentAngle()">📸 Tirar Foto deste Ângulo</button>
+        <button type="button" class="btn" onclick="window.close()">Voltar</button>
+      </div>
+    </header>
+
+    <main class="stage">
+      <div id="canvasWrap"></div>
+      <div id="emptyHint" class="empty-hint">
+        <div class="empty-card">
+          <h2 style="margin:0 0 8px;font-size:1.05rem;">Carregue uma imagem 360° equiretangular</h2>
+          <p style="margin:0 0 14px;font-size:0.8rem;color:var(--muted);line-height:1.45;">
+            Arraste com o mouse para olhar em 360° (frente, trás, teto e chão), dê zoom com o scroll e clique em <strong>Tirar Foto deste Ângulo</strong>.
+          </p>
+          <button type="button" class="btn primary" onclick="document.getElementById('file360').click()">Escolher imagem 360° (2:1)</button>
+        </div>
+      </div>
+      <div class="hud" id="hudStatus">Arraste para girar 360° • Scroll para zoom</div>
+      <div class="shot-toast" id="shotToast">
+        <img id="shotPreview" alt="Captura 360">
+        <div style="display:flex;gap:6px;">
+          <a id="shotDownload" class="btn" style="flex:1;text-align:center;text-decoration:none;" download="eros_360_angle.jpg">Baixar</a>
+          <button type="button" class="btn primary" style="flex:1;" onclick="sendShotToCreator()">Eros-Image</button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+  <script>
+    const wrap = document.getElementById('canvasWrap');
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(75, wrap.clientWidth / Math.max(1, wrap.clientHeight), 0.1, 1100);
+    const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(wrap.clientWidth, wrap.clientHeight);
+    wrap.appendChild(renderer.domElement);
+
+    const geometry = new THREE.SphereGeometry(500, 64, 48);
+    geometry.scale(-1, 1, 1);
+    const material = new THREE.MeshBasicMaterial({ color: 0x111520 });
+    const sphere = new THREE.Mesh(geometry, material);
+    scene.add(sphere);
+
+    let lon = 0, lat = 0, fov = 75;
+    let dragging = false, startX = 0, startY = 0, startLon = 0, startLat = 0;
+    let lastShotDataUrl = '';
+
+    function updateCamera() {
+      lat = Math.max(-85, Math.min(85, lat));
+      const phi = THREE.MathUtils.degToRad(90 - lat);
+      const theta = THREE.MathUtils.degToRad(lon);
+      camera.lookAt(
+        500 * Math.sin(phi) * Math.cos(theta),
+        500 * Math.cos(phi),
+        500 * Math.sin(phi) * Math.sin(theta)
+      );
+      camera.fov = fov;
+      camera.updateProjectionMatrix();
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      updateCamera();
+      renderer.render(scene, camera);
+    }
+    animate();
+
+    window.addEventListener('resize', () => {
+      camera.aspect = wrap.clientWidth / Math.max(1, wrap.clientHeight);
+      camera.updateProjectionMatrix();
+      renderer.setSize(wrap.clientWidth, wrap.clientHeight);
+    });
+
+    wrap.addEventListener('pointerdown', e => {
+      dragging = true;
+      startX = e.clientX;
+      startY = e.clientY;
+      startLon = lon;
+      startLat = lat;
+    });
+    window.addEventListener('pointermove', e => {
+      if (!dragging) return;
+      lon = (startX - e.clientX) * 0.16 + startLon;
+      lat = (e.clientY - startY) * 0.16 + startLat;
+    });
+    window.addEventListener('pointerup', () => { dragging = false; });
+    wrap.addEventListener('wheel', e => {
+      e.preventDefault();
+      fov = Math.max(30, Math.min(100, fov + e.deltaY * 0.04));
+    }, { passive: false });
+
+    function loadPanoramaSrc(src) {
+      const loader = new THREE.TextureLoader();
+      loader.setCrossOrigin('anonymous');
+      loader.load(src, tex => {
+        tex.colorSpace = THREE.SRGBColorSpace;
+        material.color.setHex(0xffffff);
+        material.map = tex;
+        material.needsUpdate = true;
+        document.getElementById('emptyHint').style.display = 'none';
+        document.getElementById('btnCapture').disabled = false;
+        document.getElementById('hudStatus').textContent = '360° ativo • Arraste para girar • Scroll para zoom';
+      });
+    }
+
+    document.getElementById('file360').addEventListener('change', e => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      loadPanoramaSrc(URL.createObjectURL(file));
+    });
+
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('image')) loadPanoramaSrc(params.get('image'));
+
+    function captureCurrentAngle() {
+      const ratioMap = { '3:4': [1080, 1440], '9:16': [1080, 1920], '16:9': [1920, 1080], '1:1': [1200, 1200] };
+      const [w, h] = ratioMap[document.getElementById('selRatio').value] || [1080, 1440];
+      const prevW = wrap.clientWidth, prevH = wrap.clientHeight;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h, false);
+      renderer.render(scene, camera);
+      lastShotDataUrl = renderer.domElement.toDataURL('image/jpeg', 0.94);
+      camera.aspect = prevW / Math.max(1, prevH);
+      camera.updateProjectionMatrix();
+      renderer.setSize(prevW, prevH, false);
+
+      document.getElementById('shotPreview').src = lastShotDataUrl;
+      document.getElementById('shotDownload').href = lastShotDataUrl;
+      document.getElementById('shotToast').style.display = 'flex';
+    }
+    window.captureCurrentAngle = captureCurrentAngle;
+
+    function sendShotToCreator() {
+      if (!lastShotDataUrl) return;
+      try {
+        localStorage.setItem('ghostcam3d_pending_ref', lastShotDataUrl);
+      } catch {}
+      if (window.opener && !window.opener.closed) {
+        window.opener.postMessage({ type: 'ghostcam3d_capture', dataUrl: lastShotDataUrl }, window.location.origin);
+        window.close();
+      } else {
+        window.location.href = '/studio#creator';
+      }
+    }
+    window.sendShotToCreator = sendShotToCreator;
+  </script>
+</body>
+</html>

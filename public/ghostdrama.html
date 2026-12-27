@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GhostDrama — Studio de Novelinhas &amp; Cenas Contínuas</title>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    :root {
+      --bg-main: #090a0e;
+      --bg-sidebar: #0e0f14;
+      --bg-card: #13141b;
+      --bg-card-hover: #171822;
+      --bg-input: #1a1c26;
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --accent-lime: #bef264;
+      --accent-lime-hover: #d9f99d;
+      --accent-lime-glow: rgba(190, 242, 100, 0.18);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg-main);
+      color: var(--text-main);
+      height: 100vh;
+      overflow: hidden;
+    }
+    #root { height: 100vh; display: flex; flex-direction: column; }
+
+    .topbar {
+      height: 56px;
+      padding: 0 18px;
+      background: var(--bg-sidebar);
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 15px; letter-spacing: -0.2px; }
+    .brand-dot { width: 10px; height: 10px; border-radius: 999px; background: var(--accent-lime); box-shadow: 0 0 12px var(--accent-lime); }
+    .badge-green {
+      font-size: 10px; font-weight: 800; padding: 3px 9px; border-radius: 999px;
+      background: rgba(190, 242, 100, 0.14); color: var(--accent-lime);
+      border: 1px solid rgba(190, 242, 100, 0.35); letter-spacing: 0.4px;
+    }
+    .mode-switch {
+      display: inline-flex; background: var(--bg-card); border: 1px solid var(--border-subtle);
+      border-radius: 10px; padding: 3px; gap: 4px;
+    }
+    .mode-btn {
+      border: none; background: transparent; color: var(--text-muted); font-size: 12px; font-weight: 700;
+      padding: 6px 12px; border-radius: 7px; cursor: pointer; transition: all 0.15s;
+    }
+    .mode-btn.active { background: var(--accent-lime); color: #090a0e; }
+
+    .main-grid {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 350px 1fr;
+      min-height: 0;
+    }
+    @media (max-width: 1024px) {
+      .main-grid { grid-template-columns: 1fr; overflow-y: auto; }
+    }
+
+    .cast-panel {
+      background: var(--bg-sidebar);
+      border-right: 1px solid var(--border-subtle);
+      padding: 14px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .section-hdr {
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.7px; color: var(--text-muted);
+    }
+    .char-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: border-color 0.15s;
+    }
+    .char-card.has-media { border-color: rgba(190, 242, 100, 0.35); }
+    .char-row { display: flex; gap: 10px; align-items: center; }
+    .thumb-box {
+      width: 64px; height: 64px; border-radius: 9px; background: var(--bg-input);
+      border: 1px dashed var(--border-strong); display: flex; align-items: center; justify-content: center;
+      overflow: hidden; cursor: pointer; flex-shrink: 0; position: relative; color: var(--text-dim); font-size: 11px; text-align: center;
+    }
+    .thumb-box img { width: 100%; height: 100%; object-fit: cover; }
+    .char-meta { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+    .char-title { font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: space-between; }
+    .tag-pill {
+      font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 5px;
+      background: rgba(255,255,255,0.06); color: var(--text-muted);
+    }
+    .audio-btn {
+      display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 600;
+      padding: 5px 8px; border-radius: 7px; background: var(--bg-input); border: 1px solid var(--border-subtle);
+      color: var(--text-main); cursor: pointer; width: 100%; justify-content: space-between;
+    }
+    .audio-btn:hover { border-color: var(--accent-lime); }
+    .mini-clear {
+      border: none; background: transparent; color: var(--text-dim); cursor: pointer; font-size: 11px; padding: 2px 4px;
+    }
+    .mini-clear:hover { color: #f87171; }
+
+    .stage-col {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      background: var(--bg-main);
+    }
+    .director-area {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px 20px;
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 16px;
+      min-height: 0;
+    }
+    @media (max-width: 1180px) {
+      .director-area { grid-template-columns: 1fr; }
+    }
+
+    .panel-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .video-stage {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #050608;
+      border-radius: 10px;
+      border: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      position: relative;
+    }
+    .video-stage video { width: 100%; height: 100%; object-fit: contain; }
+    .empty-stage { text-align: center; color: var(--text-dim); padding: 24px; font-size: 13px; line-height: 1.5; }
+
+    .prompt-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip {
+      border: 1px solid var(--border-subtle); background: var(--bg-input); color: var(--text-muted);
+      font-size: 11px; font-weight: 700; padding: 4px 8px; border-radius: 6px; cursor: pointer;
+    }
+    .chip:hover { border-color: var(--accent-lime); color: var(--accent-lime); }
+    .chip-lime { border-color: rgba(190, 242, 100, 0.4); color: var(--accent-lime); background: rgba(190, 242, 100, 0.08); }
+
+    textarea.prompt-box {
+      width: 100%; min-height: 155px; resize: vertical;
+      background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 10px;
+      color: var(--text-main); padding: 11px 12px; font-size: 12.5px; line-height: 1.5; font-family: inherit;
+    }
+    textarea.prompt-box:focus { outline: none; border-color: var(--accent-lime); }
+
+    .controls-row { display: grid; grid-template-columns: 1.4fr 0.8fr 0.8fr; gap: 10px; }
+    .field label { display: block; font-size: 11px; font-weight: 700; color: var(--text-muted); margin-bottom: 4px; }
+    .field select, .field input {
+      width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 8px;
+      color: var(--text-main); padding: 8px 10px; font-size: 12px;
+    }
+
+    .btn-generate {
+      width: 100%; border: none; border-radius: 10px; padding: 12px 16px;
+      background: var(--accent-lime); color: #090a0e; font-weight: 900; font-size: 13.5px;
+      cursor: pointer; box-shadow: 0 4px 20px var(--accent-lime-glow); transition: all 0.15s;
+    }
+    .btn-generate:hover:not(:disabled) { background: var(--accent-lime-hover); transform: translateY(-1px); }
+    .btn-generate:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .btn-secondary {
+      border: 1px solid var(--border-subtle); background: var(--bg-input); color: var(--text-main);
+      border-radius: 8px; padding: 7px 11px; font-size: 11.5px; font-weight: 700; cursor: pointer;
+    }
+    .btn-secondary:hover { border-color: var(--accent-lime); color: var(--accent-lime); }
+
+    /* Filmstrip Timeline */
+    .timeline-dock {
+      height: 178px;
+      background: #0c0d12;
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+    }
+    .timeline-hdr {
+      padding: 8px 18px;
+      display: flex; align-items: center; justify-content: space-between;
+      border-bottom: 1px solid var(--border-subtle);
+      font-size: 11.5px; font-weight: 800; color: var(--text-muted);
+    }
+    .filmstrip-track {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 18px;
+      overflow-x: auto;
+      background-image:
+        repeating-linear-gradient(90deg, rgba(255,255,255,0.08) 0 10px, transparent 10px 22px),
+        repeating-linear-gradient(90deg, rgba(255,255,255,0.08) 0 10px, transparent 10px 22px);
+      background-size: 100% 5px, 100% 5px;
+      background-position: 0 3px, 0 calc(100% - 3px);
+      background-repeat: no-repeat;
+    }
+    .clip-card {
+      width: 210px;
+      height: 112px;
+      flex-shrink: 0;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      cursor: pointer;
+      transition: border-color 0.15s;
+    }
+    .clip-card.active { border-color: var(--accent-lime); box-shadow: 0 0 0 1px var(--accent-lime); }
+    .clip-preview { height: 68px; background: #050608; position: relative; }
+    .clip-preview video { width: 100%; height: 100%; object-fit: cover; }
+    .clip-num {
+      position: absolute; top: 5px; left: 6px; font-size: 10px; font-weight: 900;
+      background: rgba(9,10,14,0.85); color: var(--accent-lime); padding: 2px 6px; border-radius: 5px;
+    }
+    .clip-actions {
+      flex: 1; padding: 4px 8px; display: flex; align-items: center; justify-content: space-between; gap: 4px;
+      font-size: 10.5px; color: var(--text-muted);
+    }
+    .clip-act-btn {
+      border: 1px solid var(--border-subtle); background: var(--bg-input); color: var(--text-main);
+      border-radius: 5px; padding: 2px 6px; font-size: 10px; font-weight: 700; cursor: pointer;
+    }
+    .clip-act-btn:hover { border-color: var(--accent-lime); color: var(--accent-lime); }
+
+    .status-bar {
+      font-size: 12px; padding: 8px 11px; border-radius: 8px;
+      background: rgba(190, 242, 100, 0.08); border: 1px solid rgba(190, 242, 100, 0.25); color: var(--accent-lime);
+    }
+    .status-bar.err {
+      background: rgba(248, 113, 113, 0.1); border-color: rgba(248, 113, 113, 0.35); color: #fca5a5;
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useRef } = React;
+
+    const RESOLUTIONS = [
+      { id: '9:16', label: '9:16 Vertical Reels / TikTok' },
+      { id: '16:9', label: '16:9 Paisagem (Full HD)' },
+      { id: '3:4', label: '3:4 Retrato' },
+      { id: '4:3', label: '4:3 Clássico' },
+      { id: '1:1', label: '1:1 Quadrado' }
+    ];
+
+    const CAMERA_MODES = [
+      {
+        id: 'static',
+        label: 'Estática (Tripé travado)',
+        rule: 'Locked-off static tripod camera. Zero camera pan, zero zoom, zero tilt, completely steady framing throughout the entire video.'
+      },
+      {
+        id: 'push_in',
+        label: 'Push-in lento (Dramático)',
+        rule: 'One very slow, smooth dolly push-in toward the speakers on a stabilized gimbal, keeping the framing level.'
+      },
+      {
+        id: 'handheld',
+        label: 'Handheld suave (Novela)',
+        rule: 'Subtle natural handheld cinema camera micro-motion, intimate soap-opera framing.'
+      },
+      {
+        id: 'shot_reverse',
+        label: 'Plano e Contra-plano (Cortes)',
+        rule: 'Clean hard cuts between medium close-ups of each speaker as they talk, static locked tripod on each shot.'
+      }
+    ];
+
+    const TEMPLATE_3_CHARS = `r34l1sm
+
+subject_definitions:
+<Subject 1> is the woman from <Picture 1>, preserving her exact face, hair, skin micro-pores and outfit.
+<Subject 2> is the person from <Picture 2>, preserving their exact face, hair, skin micro-pores and outfit.
+<Subject 3> is the person from <Picture 3>, preserving their exact face, hair, skin micro-pores and outfit.
+STRICT CAST RULE: Only exactly 3 people appear in the entire video (<Subject 1>, <Subject 2>, <Subject 3>). Zero extra people, zero background crowd, no 4th person.
+
+summary:
+[reference generation] Realistic 10-second vertical 9:16 dramatic dialogue scene. <Subject 1>, <Subject 2> and <Subject 3> sit together in a moody indoor lounge. Locked-off static tripod camera, zero camera movement.
+
+retention_analysis:
+<Subject 1>, <Subject 2>, <Subject 3>: fully_preserved - exact faces, hair, natural matte skin pores and outfits from <Picture 1>, <Picture 2>, <Picture 3> retained in every frame with zero identity drift.
+
+detailed_description:
+Camera: locked static tripod shot, completely steady framing.
+[Shot 1] 00:00.000-00:03.400. <Subject 1> leans slightly toward <Subject 2> and speaks with accurate lip sync in the voice of <Audio 1>: <d>[Portuguese] ... </d>
+[Shot 2] 00:03.400-00:06.700. <Subject 2> reacts with raised eyebrows and replies with accurate lip sync in the voice of <Audio 2>: <d>[Portuguese] ... </d>
+[Shot 3] 00:06.700-00:10.000. <Subject 3> smirks and speaks with accurate lip sync in the voice of <Audio 3>: <d>[Portuguese] ... </d>`;
+
+    async function resolveGhostLensAuthToken() {
+      if (window.parent && window.parent !== window) {
+        const fromParent = await new Promise((resolve) => {
+          const reqId = 'drama_tok_' + Date.now();
+          const timer = setTimeout(() => { window.removeEventListener('message', onMsg); resolve(''); }, 1200);
+          function onMsg(ev) {
+            if (ev.data?.type === 'GHOSTDRAMA_TOKEN' && ev.data.requestId === reqId) {
+              clearTimeout(timer);
+              window.removeEventListener('message', onMsg);
+              resolve(ev.data.token || '');
+            }
+          }
+          window.addEventListener('message', onMsg);
+          window.parent.postMessage({ type: 'GHOSTDRAMA_GET_TOKEN', requestId: reqId }, '*');
+        });
+        if (fromParent) return fromParent;
+      }
+      try {
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i) || '';
+          if (/^sb-.*-auth-token$/.test(k)) {
+            const parsed = JSON.parse(localStorage.getItem(k) || '{}');
+            const tok = parsed?.access_token || parsed?.currentSession?.access_token;
+            if (tok) return tok;
+          }
+        }
+      } catch {}
+      return '';
+    }
+
+    function readFileAsDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ''));
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function GhostDramaApp() {
+      const [sceneMode, setSceneMode] = useState('first'); // 'first' | 'extend'
+      const [charLimit, setCharLimit] = useState(3);
+      const [characters, setCharacters] = useState([
+        { id: 1, name: 'Personagem 1', imgData: '', imgName: '', audioData: '', audioName: '', hasAudioSlot: true },
+        { id: 2, name: 'Personagem 2', imgData: '', imgName: '', audioData: '', audioName: '', hasAudioSlot: true },
+        { id: 3, name: 'Personagem 3', imgData: '', imgName: '', audioData: '', audioName: '', hasAudioSlot: true },
+        { id: 4, name: 'Personagem 4 (Opcional)', imgData: '', imgName: '', audioData: '', audioName: '', hasAudioSlot: true },
+        { id: 5, name: 'Cenário / Extra 5', imgData: '', imgName: '', audioData: '', audioName: '', hasAudioSlot: false },
+        { id: 6, name: 'Cenário / Extra 6', imgData: '', imgName: '', audioData: '', audioName: '', hasAudioSlot: false }
+      ]);
+      const [prevVideoUrl, setPrevVideoUrl] = useState('');
+      const [prevVideoLabel, setPrevVideoLabel] = useState('');
+      const [prompt, setPrompt] = useState(TEMPLATE_3_CHARS);
+      const [resId, setResId] = useState('9:16');
+      const [cameraMode, setCameraMode] = useState('static');
+      const [duration, setDuration] = useState(10);
+      const [seed, setSeed] = useState(Math.floor(Math.random() * 999999));
+      const [clips, setClips] = useState(() => {
+        try { return JSON.parse(localStorage.getItem('ghostdrama_clips_v1') || '[]'); } catch { return []; }
+      });
+      const [activeClipId, setActiveClipId] = useState(null);
+      const [isRunning, setIsRunning] = useState(false);
+      const [isDirecting, setIsDirecting] = useState(false);
+      const [status, setStatus] = useState({ msg: '', err: false });
+      const promptRef = useRef(null);
+
+      useEffect(() => {
+        try { localStorage.setItem('ghostdrama_clips_v1', JSON.stringify(clips)); } catch {}
+      }, [clips]);
+
+      const activeClip = clips.find((c) => c.id === activeClipId) || clips[clips.length - 1] || null;
+
+      function insertTag(tag) {
+        const el = promptRef.current;
+        if (!el) { setPrompt((p) => p + ' ' + tag); return; }
+        const start = el.selectionStart || 0;
+        const end = el.selectionEnd || 0;
+        const next = prompt.slice(0, start) + tag + prompt.slice(end);
+        setPrompt(next);
+        setTimeout(() => { el.focus(); el.setSelectionRange(start + tag.length, start + tag.length); }, 0);
+      }
+
+      async function handleImagePick(idx, file) {
+        if (!file) return;
+        const dataUrl = await readFileAsDataUrl(file);
+        setCharacters((prev) => prev.map((c, i) => i === idx ? { ...c, imgData: dataUrl, imgName: file.name } : c));
+      }
+
+      async function handleAudioPick(idx, file) {
+        if (!file) return;
+        const dataUrl = await readFileAsDataUrl(file);
+        setCharacters((prev) => prev.map((c, i) => i === idx ? { ...c, audioData: dataUrl, audioName: file.name } : c));
+      }
+
+      async function handlePrevVideoPick(file) {
+        if (!file) return;
+        const dataUrl = await readFileAsDataUrl(file);
+        setPrevVideoUrl(dataUrl);
+        setPrevVideoLabel(file.name);
+        setSceneMode('extend');
+      }
+
+      function continueFromClip(clip) {
+        setPrevVideoUrl(clip.url);
+        setPrevVideoLabel(`Cena ${clip.index}`);
+        setSceneMode('extend');
+        if (!prompt.includes('<Video 1>')) {
+          setPrompt((p) => `Continue seamlessly from the final frame of <Video 1>.\n\n` + p);
+        }
+        setStatus({ msg: `Cena ${clip.index} carregada como <Video 1> para continuação.`, err: false });
+      }
+
+      async function runDirectorAI() {
+        const idea = prompt.trim();
+        if (!idea) {
+          setStatus({ msg: 'Escreva primeiro a ideia da cena no campo de texto (ex: "O jovem exilado revela sua aura de lobo e protege a vila").', err: true });
+          return;
+        }
+        const token = await resolveGhostLensAuthToken();
+        if (!token) {
+          buildStructuredPrompt();
+          return;
+        }
+        const cam = CAMERA_MODES.find((m) => m.id === cameraMode) || CAMERA_MODES[0];
+        const images = characters.filter((c) => c.imgData).map((c) => c.imgData);
+        setIsDirecting(true);
+        setStatus({ msg: '🎬 Agente Diretor IA analisando personagens e escrevendo o roteiro técnico para o MiniMax H3...', err: false });
+        try {
+          const res = await fetch('/api/wavespeed_proxy', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+            body: JSON.stringify({
+              action: 'ghostdrama_prompt_enhance',
+              idea,
+              characters: characters.map((c) => ({ index: c.id, name: c.name, hasImage: !!c.imgData, hasAudio: !!c.audioData })),
+              images,
+              camera_rule: cam.rule,
+              aspect_ratio: resId,
+              duration: Number(duration) || 10,
+              scene_mode: sceneMode,
+              prev_prompt: sceneMode === 'extend' && activeClip ? activeClip.prompt : ''
+            })
+          });
+          const data = await res.json();
+          if (!res.ok || !data.prompt) throw new Error(data.message || 'Falha no Agente Diretor');
+          setPrompt(data.prompt);
+          setStatus({ msg: '✨ Roteiro técnico do Agente Diretor aplicado! Confira e clique em Gerar.', err: false });
+        } catch (err) {
+          buildStructuredPrompt();
+          setStatus({ msg: `Agente offline (${err.message}) — aplicada estrutura local automática.`, err: false });
+        } finally {
+          setIsDirecting(false);
+        }
+      }
+
+      function buildStructuredPrompt() {
+        const activeChars = characters.filter((c) => c.imgData || c.audioData);
+        const count = Math.max(1, activeChars.length);
+        const cam = CAMERA_MODES.find((m) => m.id === cameraMode) || CAMERA_MODES[0];
+        const totalDur = Number(duration) || 10;
+        const step = (totalDur / count);
+
+        const defs = [];
+        for (let i = 0; i < count; i++) {
+          const n = i + 1;
+          defs.push(`<Subject ${n}> is the exact person from <Picture ${n}>, preserving their exact face, hair, natural skin pores and outfit with 100% fidelity.`);
+        }
+        const shots = [];
+        for (let i = 0; i < count; i++) {
+          const n = i + 1;
+          const t0 = (i * step).toFixed(3).padStart(6, '0');
+          const t1 = ((i + 1) * step).toFixed(3).padStart(6, '0');
+          const hasAud = characters[i]?.audioData;
+          shots.push(`[Shot ${n}] 00:${t0}-00:${t1}. Medium close-up focusing on <Subject ${n}> reacting naturally and speaking${hasAud ? ` with accurate lip sync in the voice of <Audio ${n}>` : ''}.`);
+        }
+
+        const userNotes = prompt.trim() && !prompt.includes('subject_definitions:')
+          ? `\nScene direction from user: ${prompt.trim()}\n`
+          : '';
+
+        setPrompt(`r34l1sm
+
+subject_definitions:
+${defs.join('\n')}
+STRICT CAST RULE: Only exactly ${count} ${count === 1 ? 'person appears' : 'people appear'} in the scene. Zero extra characters, zero background extras or crowd.
+
+summary:
+[reference generation] Realistic ${totalDur}-second ${resId} dramatic scene. ${cam.rule}${userNotes}
+retention_analysis:
+All ${count} subject(s): fully_preserved - exact faces, hair, natural matte skin texture and outfits retained in every frame with zero identity drift.
+
+detailed_description:
+Camera: ${cam.rule}
+${shots.join('\n')}`);
+        setStatus({ msg: `Roteiro estruturado para ${count} personagem(ns) e câmera "${cam.label}"!`, err: false });
+      }
+
+      async function generateScene() {
+        if (!characters[0].imgData) {
+          setStatus({ msg: 'Suba pelo menos a foto do Personagem 1 (<Picture 1>) para gerar.', err: true });
+          return;
+        }
+        if (!prompt.trim()) {
+          setStatus({ msg: 'Escreva o prompt da cena antes de gerar.', err: true });
+          return;
+        }
+        const token = await resolveGhostLensAuthToken();
+        if (!token) {
+          setStatus({ msg: 'Entre na sua conta GhostLens para gerar cenas no EROS DRAMA.', err: true });
+          return;
+        }
+
+        const resCfg = RESOLUTIONS.find((r) => r.id === resId) || RESOLUTIONS[0];
+        const cam = CAMERA_MODES.find((m) => m.id === cameraMode) || CAMERA_MODES[0];
+        const castCount = Math.max(1, characters.filter((c) => c.imgData).length);
+        let finalPrompt = prompt.trim();
+        if (!finalPrompt.includes('STRICT CAST RULE')) {
+          finalPrompt += `\n\nSTRICT CAST RULE: Only exactly ${castCount} ${castCount === 1 ? 'person appears' : 'people appear'} in the entire video. Zero extra characters, zero background crowd.\nCamera rule: ${cam.rule}`;
+        }
+        const body = {
+          action: 'creator_generate',
+          engine_key: 'eros_drama',
+          prompt: finalPrompt,
+          aspect_ratio: resCfg.id,
+          duration_seconds: Number(duration) || 8,
+          seed: Number(seed) || 16,
+          reference_image: characters[0].imgData
+        };
+        if (characters[1].imgData) body.reference_image_2 = characters[1].imgData;
+        if (characters[2].imgData) body.reference_image_3 = characters[2].imgData;
+        if (characters[3].imgData) body.reference_image_4 = characters[3].imgData;
+        if (characters[4].imgData) body.reference_image_5 = characters[4].imgData;
+        if (characters[5].imgData) body.reference_image_6 = characters[5].imgData;
+
+        if (characters[0].audioData) body.audio_1 = characters[0].audioData;
+        if (characters[1].audioData) body.audio_2 = characters[1].audioData;
+        if (characters[2].audioData) body.audio_3 = characters[2].audioData;
+        if (characters[3].audioData) body.audio_4 = characters[3].audioData;
+
+        if (sceneMode === 'extend' && prevVideoUrl) {
+          body.prev_video = prevVideoUrl;
+        }
+
+        setIsRunning(true);
+        setStatus({ msg: 'Enviando cena para o EROS DRAMA (RunningHub)...', err: false });
+
+        try {
+          const genRes = await fetch('/api/wavespeed_proxy', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+            body: JSON.stringify(body)
+          });
+          const genData = await genRes.json();
+          if (!genRes.ok || !genData.task_id) {
+            throw new Error(genData.message || genData.error || 'Falha ao iniciar geração');
+          }
+
+          setStatus({ msg: `Cena na fila (${genData.task_id}). Renderizando em ${resCfg.label}...`, err: false });
+
+          let finishedUrl = '';
+          for (let attempt = 0; attempt < 180; attempt++) {
+            await new Promise((r) => setTimeout(r, 4000));
+            const pollRes = await fetch('/api/wavespeed_proxy', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+              body: JSON.stringify({ action: 'creator_status', task_id: genData.task_id })
+            });
+            const pollData = await pollRes.json();
+            if (pollData.status === 'succeeded' || pollData.status === 'completed') {
+              finishedUrl = pollData.video_url || pollData.output_url || (pollData.media && pollData.media[0]?.url) || '';
+              if (finishedUrl) break;
+            }
+            if (pollData.status === 'failed' || pollData.error) {
+              throw new Error(pollData.message || pollData.error || 'Falha na renderização');
+            }
+            setStatus({ msg: `Renderizando cena... (${Math.round((attempt + 1) * 4)}s)`, err: false });
+          }
+
+          if (!finishedUrl) throw new Error('Tempo limite excedido aguardando o vídeo.');
+
+          const nextIndex = clips.length + 1;
+          const newClip = {
+            id: 'clip_' + Date.now(),
+            index: nextIndex,
+            url: finishedUrl,
+            duration: Number(duration) || 8,
+            mode: sceneMode,
+            prompt: prompt.trim(),
+            createdAt: new Date().toISOString()
+          };
+          setClips((prev) => [...prev, newClip]);
+          setActiveClipId(newClip.id);
+          setStatus({ msg: `Cena ${nextIndex} pronta e adicionada na timeline!`, err: false });
+        } catch (err) {
+          setStatus({ msg: `Erro: ${err.message}`, err: true });
+        } finally {
+          setIsRunning(false);
+        }
+      }
+
+      return (
+        <>
+          <header className="topbar">
+            <div className="brand">
+              <span className="brand-dot" />
+              <span>GHOSTDRAMA</span>
+              <span className="badge-green">STUDIO • 2K</span>
+            </div>
+
+            <div className="mode-switch">
+              <button
+                type="button"
+                className={`mode-btn ${sceneMode === 'first' ? 'active' : ''}`}
+                onClick={() => setSceneMode('first')}
+              >
+                ✦ Cena 1 (Nova História)
+              </button>
+              <button
+                type="button"
+                className={`mode-btn ${sceneMode === 'extend' ? 'active' : ''}`}
+                onClick={() => setSceneMode('extend')}
+              >
+                ↻ Continuar Cena (&lt;Video 1&gt;)
+              </button>
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <span style={{ fontSize: 11, color: 'var(--text-dim)' }}>{clips.length} cena(s) na timeline</span>
+              {clips.length > 0 && (
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  onClick={() => { setClips([]); setActiveClipId(null); setPrevVideoUrl(''); }}
+                >
+                  Limpar Timeline
+                </button>
+              )}
+              <a href="/studio" className="btn-secondary" style={{ textDecoration: 'none' }}>← Voltar ao Studio</a>
+            </div>
+          </header>
+
+          <div className="main-grid">
+            {/* LEFT: CAST & VOICES */}
+            <aside className="cast-panel">
+              <div className="section-hdr">
+                <span>Elenco &amp; Vozes (Opcional)</span>
+                <div style={{ display: 'flex', gap: 4 }}>
+                  {[1, 2, 3, 4].map((n) => (
+                    <button
+                      key={n}
+                      type="button"
+                      className={`chip ${charLimit === n ? 'chip-lime' : ''}`}
+                      style={{ padding: '2px 7px', fontSize: 10 }}
+                      onClick={() => setCharLimit(n)}
+                      title={`Usar ${n} personagem(ns)`}
+                    >
+                      {n}P
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {characters.filter((ch) => ch.id <= charLimit || ch.id >= 5).map((ch) => {
+                const idx = ch.id - 1;
+                return (
+                <div key={ch.id} className={`char-card ${ch.imgData || ch.audioData ? 'has-media' : ''}`}>
+                  <div className="char-row">
+                    <label className="thumb-box" title="Enviar foto de referência">
+                      <input
+                        type="file"
+                        accept="image/*"
+                        hidden
+                        onChange={(e) => handleImagePick(idx, e.target.files?.[0])}
+                      />
+                      {ch.imgData ? <img src={ch.imgData} alt={ch.name} /> : <span>+ Foto<br/>Pic {ch.id}</span>}
+                    </label>
+
+                    <div className="char-meta">
+                      <div className="char-title">
+                        <span>{ch.name}</span>
+                        <span className="tag-pill">&lt;Picture {ch.id}&gt;</span>
+                      </div>
+
+                      {ch.hasAudioSlot && (
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                          <label className="audio-btn">
+                            <input
+                              type="file"
+                              accept="audio/*"
+                              hidden
+                              onChange={(e) => handleAudioPick(idx, e.target.files?.[0])}
+                            />
+                            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                              {ch.audioName ? `🎙 ${ch.audioName}` : `+ Subir Fala <Audio ${ch.id}>`}
+                            </span>
+                            <span className="tag-pill">&lt;Audio {ch.id}&gt;</span>
+                          </label>
+                          {ch.audioData && (
+                            <button
+                              type="button"
+                              className="mini-clear"
+                              onClick={() => setCharacters((p) => p.map((x, i) => i === idx ? { ...x, audioData: '', audioName: '' } : x))}
+                            >
+                              ✕
+                            </button>
+                          )}
+                        </div>
+                      )}
+
+                      {ch.imgData && (
+                        <button
+                          type="button"
+                          className="mini-clear"
+                          style={{ alignSelf: 'flex-start' }}
+                          onClick={() => setCharacters((p) => p.map((x, i) => i === idx ? { ...x, imgData: '', imgName: '' } : x))}
+                        >
+                          Remover foto
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                  {ch.audioData && <audio controls src={ch.audioData} style={{ width: '100%', height: 28 }} />}
+                </div>
+                );
+              })}
+            </aside>
+
+            {/* RIGHT: STAGE + PROMPT + FILMSTRIP TIMELINE */}
+            <section className="stage-col">
+              <div className="director-area">
+                {/* PREVIEW STAGE */}
+                <div className="panel-box">
+                  <div className="section-hdr">
+                    <span>{activeClip ? `Monitor — Cena ${activeClip.index}` : 'Monitor da Cena'}</span>
+                    {activeClip && (
+                      <div style={{ display: 'flex', gap: 6 }}>
+                        <button type="button" className="btn-secondary" onClick={() => continueFromClip(activeClip)}>
+                          ↻ Continuar daqui
+                        </button>
+                        <button
+                          type="button"
+                          className="btn-secondary"
+                          onClick={() => {
+                            localStorage.setItem('ghostdark:incoming-clip', JSON.stringify({ url: activeClip.url, title: `GhostDrama Cena ${activeClip.index}` }));
+                            window.open('/ghostdark', '_blank');
+                          }}
+                        >
+                          🌙 Enviar p/ Ghost Dark
+                        </button>
+                        <a className="btn-secondary" href={activeClip.url} download={`ghostdrama-cena-${activeClip.index}.mp4`} style={{ textDecoration: 'none' }}>
+                          ⬇ MP4
+                        </a>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="video-stage">
+                    {activeClip ? (
+                      <video key={activeClip.url} src={activeClip.url} controls autoPlay loop playsInline />
+                    ) : (
+                      <div className="empty-stage">
+                        <div style={{ fontSize: 28, marginBottom: 8 }}>🎬</div>
+                        <strong>Nenhuma cena gerada ainda</strong>
+                        <p style={{ marginTop: 6 }}>
+                          Suba de 1 a 3+ personagens ao lado, ajuste o prompt e clique em <strong>Gerar Cena</strong> para criar a Cena 1 da sua novelinha.
+                        </p>
+                      </div>
+                    )}
+                  </div>
+
+                  {sceneMode === 'extend' && (
+                    <div className="char-card has-media" style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                      <div style={{ fontSize: 12 }}>
+                        <strong style={{ color: 'var(--accent-lime)' }}>&lt;Video 1&gt; Base de Continuação:</strong>{' '}
+                        <span>{prevVideoLabel || 'Nenhum vídeo selecionado'}</span>
+                      </div>
+                      <label className="btn-secondary" style={{ cursor: 'pointer' }}>
+                        <input type="file" accept="video/*" hidden onChange={(e) => handlePrevVideoPick(e.target.files?.[0])} />
+                        Trocar Vídeo
+                      </label>
+                    </div>
+                  )}
+                </div>
+
+                {/* PROMPT & SETTINGS */}
+                <div className="panel-box">
+                  <div className="section-hdr">
+                    <span>Diretor de Cena &amp; Diálogo</span>
+                    <div style={{ display: 'flex', gap: 6 }}>
+                      <button type="button" className="chip" onClick={() => setPrompt('O jovem lobo exilado da alcateia confronta os invasores na vila à noite: seus olhos brilham em dourado, uma aura de energia lupina explode ao redor dele enquanto ele protege a garota da vila.')}>
+                        🐺 Exemplo Lobisomem
+                      </button>
+                      <button type="button" className="chip chip-lime" disabled={isDirecting} onClick={runDirectorAI}>
+                        {isDirecting ? '⏳ Dirigindo cena...' : '🎬 Agente Diretor IA'}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="prompt-chips">
+                    {[1, 2, 3, 4].map((n) => (
+                      <React.Fragment key={n}>
+                        <button type="button" className="chip" onClick={() => insertTag(`<Picture ${n}>`)}>&lt;Picture {n}&gt;</button>
+                        <button type="button" className="chip" onClick={() => insertTag(`<Audio ${n}>`)}>&lt;Audio {n}&gt;</button>
+                      </React.Fragment>
+                    ))}
+                    <button type="button" className="chip chip-lime" onClick={() => insertTag('<Video 1>')}>&lt;Video 1&gt;</button>
+                  </div>
+
+                  <textarea
+                    ref={promptRef}
+                    className="prompt-box"
+                    value={prompt}
+                    onChange={(e) => setPrompt(e.target.value)}
+                    placeholder="Descreva a cena, quem fala com qual <Audio N> e a ação da câmera..."
+                  />
+
+                  <div className="controls-row" style={{ gridTemplateColumns: '1.1fr 1.1fr 0.6fr 0.7fr' }}>
+                    <div className="field">
+                      <label>Formato</label>
+                      <select value={resId} onChange={(e) => setResId(e.target.value)}>
+                        {RESOLUTIONS.map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}
+                      </select>
+                    </div>
+                    <div className="field">
+                      <label>Câmera</label>
+                      <select value={cameraMode} onChange={(e) => setCameraMode(e.target.value)}>
+                        {CAMERA_MODES.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
+                      </select>
+                    </div>
+                    <div className="field">
+                      <label>Duração (s)</label>
+                      <input type="number" min="4" max="15" value={duration} onChange={(e) => setDuration(e.target.value)} />
+                    </div>
+                    <div className="field">
+                      <label>Seed</label>
+                      <input type="number" value={seed} onChange={(e) => setSeed(e.target.value)} />
+                    </div>
+                  </div>
+
+                  {status.msg && (
+                    <div className={`status-bar ${status.err ? 'err' : ''}`}>{status.msg}</div>
+                  )}
+
+                  <button type="button" className="btn-generate" disabled={isRunning} onClick={generateScene}>
+                    {isRunning ? '⏳ Renderizando no EROS DRAMA...' : (sceneMode === 'extend' ? '↻ Gerar Próxima Cena (Continuação)' : '🎬 Gerar Cena 1 no EROS DRAMA')}
+                  </button>
+                </div>
+              </div>
+
+              {/* FILMSTRIP TIMELINE */}
+              <div className="timeline-dock">
+                <div className="timeline-hdr">
+                  <span>🎞 TIMELINE DA NOVELINHA (FITA DE CENA)</span>
+                  <span style={{ color: 'var(--accent-lime)' }}>Clique em "Continuar" em qualquer clipe para gerar a próxima cena</span>
+                </div>
+                <div className="filmstrip-track">
+                  {clips.length === 0 ? (
+                    <div style={{ color: 'var(--text-dim)', fontSize: 12, paddingLeft: 6 }}>
+                      As cenas geradas aparecerão aqui em sequência, lado a lado, como uma fita de filme...
+                    </div>
+                  ) : (
+                    clips.map((clip) => (
+                      <div
+                        key={clip.id}
+                        className={`clip-card ${activeClip?.id === clip.id ? 'active' : ''}`}
+                        onClick={() => setActiveClipId(clip.id)}
+                      >
+                        <div className="clip-preview">
+                          <video src={clip.url} muted playsInline />
+                          <span className="clip-num">CENA {String(clip.index).padStart(2, '0')} • {clip.duration}s</span>
+                        </div>
+                        <div className="clip-actions">
+                          <button type="button" className="clip-act-btn" onClick={(e) => { e.stopPropagation(); continueFromClip(clip); }}>
+                            ↻ Continuar
+                          </button>
+                          <button
+                            type="button"
+                            className="clip-act-btn"
+                            title="Enviar para Ghost Dark / Shorts"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              localStorage.setItem('ghostdark:incoming-clip', JSON.stringify({ url: clip.url, title: `GhostDrama Cena ${clip.index}` }));
+                              window.open('/ghostdark', '_blank');
+                            }}
+                          >
+                            🌙 Dark
+                          </button>
+                          <button
+                            type="button"
+                            className="clip-act-btn"
+                            onClick={(e) => { e.stopPropagation(); setClips((prev) => prev.filter((c) => c.id !== clip.id)); }}
+                          >
+                            ✕
+                          </button>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+            </section>
+          </div>
+        </>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<GhostDramaApp />);
+  </script>
+</body>
+</html>

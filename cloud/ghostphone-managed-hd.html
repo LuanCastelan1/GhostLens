@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GhostPhone HD</title>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+<style>
+  :root { color-scheme: dark; font: 15px system-ui; background: #101211; color: #f4f5f4; --ghost-green: #bef264; }
+  main { margin: auto; max-width: 620px; padding: 12px; }
+  h1 { font-size: 1rem; margin: 0 0 6px; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+  header h1 { margin: 0; }
+  #status { color: #b6c4bb; margin: 0 0 10px; }
+  #display { position: relative; width: min(100%, 42.75vh); aspect-ratio: 9/16; margin: auto; overflow: hidden; background: #090a09; border: 1px solid #627c38; border-radius: 18px; touch-action: none; }
+  #display video, #display img { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  #floating-notice { padding: 12px; text-align: center; color: var(--ghost-green); }
+  nav { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; margin: 10px 0; }
+  button, input { font: inherit; color: inherit; padding: 8px; background: #252a27; border: 1px solid #677c70; border-radius: 8px; }
+  button { cursor: pointer; }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--ghost-green); outline-offset: 2px; }
+  #float { color: var(--ghost-green); border-color: #627c38; }
+  .floating #display { width: min(100%, max(90px, calc(56.25dvh - 107px))); }
+  input { min-width: 0; }
+  form { display: flex; justify-content: center; gap: 6px; }
+</style>
+<p id="floating-notice" role="status" hidden>O visor e os controles estão na janela flutuante.</p>
+<main>
+  <header>
+    <h1>GhostPhone HD</h1>
+    <div style="display:flex;gap:6px;align-items:center;">
+      <button id="btnMiniQr" type="button" title="Abrir no celular via QR Code" style="padding:5px 8px;font-size:12px;color:var(--ghost-green);border-color:#627c38;">📲 QR</button>
+      <button id="float" type="button" hidden>Flutuar</button>
+    </div>
+  </header>
+  <div id="miniQrBox" hidden style="background:#171a18;border:1px solid #627c38;border-radius:12px;padding:10px;margin-bottom:10px;text-align:center;">
+    <div style="font-size:12px;color:var(--ghost-green);font-weight:700;margin-bottom:6px;">Escaneie no iPhone / Android (Touch)</div>
+    <div id="miniQrCanvas" style="display:inline-block;background:#fff;padding:6px;border-radius:8px;"></div>
+    <div style="font-size:11px;color:#b6c4bb;margin-top:6px;">Link válido por 60s · <button type="button" id="btnCloseMiniQr" style="padding:2px 8px;font-size:11px;">Fechar</button></div>
+  </div>
+  <p id="status" role="status">Conectando ao Android…</p>
+  <div id="display" aria-label="Tela do Android">
+    <video autoplay muted playsinline></video>
+    <img id="still-frame" alt="" hidden>
+  </div>
+  <nav aria-label="Controles do Android">
+    <button data-action="back">Voltar</button><button data-action="home">Início</button>
+    <button data-action="unlock" style="color:var(--ghost-green);border-color:#627c38;">Desbloquear</button>
+    <button data-action="volume_down">Volume −</button><button data-action="volume_up">Volume +</button>
+    <button data-action="power">Bloquear/acender</button>
+  </nav>
+  <form autocomplete="off">
+    <input type="password" autocomplete="off" maxlength="160" aria-label="Texto para digitar no Android">
+    <button>Digitar</button>
+  </form>
+</main>
+<script>
+  const video = document.querySelector('video');
+  const status = document.getElementById('status');
+  const screen = document.querySelector('main');
+  const displayArea = document.getElementById('display');
+  const stillFrame = document.getElementById('still-frame');
+  const floatNotice = document.getElementById('floating-notice');
+  const floatButton = document.getElementById('float');
+  const btnMiniQr = document.getElementById('btnMiniQr');
+  const miniQrBox = document.getElementById('miniQrBox');
+  const miniQrCanvas = document.getElementById('miniQrCanvas');
+  document.getElementById('btnCloseMiniQr').onclick = () => { miniQrBox.hidden = true; };
+  btnMiniQr.onclick = async () => {
+    if (!miniQrBox.hidden) { miniQrBox.hidden = true; return; }
+    if (!session) return;
+    try {
+      const r = await fetch('/mobile_ticket', { method: 'POST', headers: { ...headers(), 'Content-Type': 'application/json' }, body: '{}' });
+      const d = await r.json();
+      if (!r.ok || !d.url) throw new Error('Indisponível');
+      const qr = qrcode(0, 'M');
+      qr.addData(d.url);
+      qr.make();
+      miniQrCanvas.innerHTML = qr.createImgTag(4, 0);
+      miniQrBox.hidden = false;
+    } catch {
+      status.textContent = 'Não foi possível gerar o QR agora.';
+    }
+  };
+  let floatingWindow;
+  floatButton.hidden = !window.documentPictureInPicture;
+  floatButton.onclick = async () => {
+    if (floatingWindow) {
+      floatingWindow.close();
+      return;
+    }
+    try {
+      const popup = await window.documentPictureInPicture.requestWindow({ width: 380, height: 760 });
+      floatingWindow = popup;
+      popup.document.documentElement.lang = 'pt-BR';
+      popup.document.title = document.title;
+      popup.document.head.append(document.querySelector('style').cloneNode(true));
+      popup.document.body.classList.add('floating');
+      popup.addEventListener('pagehide', () => {
+        floatNotice.after(screen);
+        floatNotice.hidden = true;
+        floatButton.textContent = 'Flutuar';
+        floatingWindow = null;
+      }, { once: true });
+      popup.document.body.append(screen);
+      floatNotice.hidden = false;
+      floatButton.textContent = 'Voltar à aba';
+    } catch {
+      status.textContent = 'A janela flutuante está indisponível neste navegador.';
+    }
+  };
+  let session;
+  const headers = () => ({ Authorization: 'Bearer ' + session });
+  const update = buffer => new Promise((resolve, reject) => {
+    buffer.addEventListener('updateend', resolve, { once: true });
+    buffer.addEventListener('error', reject, { once: true });
+  });
+
+  async function display(signal, onReady) {
+    const response = await fetch('/video', { headers: headers(), signal });
+    if (!response.ok) throw new Error('Abra a Tela HD novamente no GhostLens.');
+    const reader = response.body.getReader();
+    const source = new MediaSource();
+    const url = URL.createObjectURL(source);
+    video.src = url;
+    try {
+      await new Promise(resolve => source.addEventListener('sourceopen', resolve, { once: true }));
+      let init = new Uint8Array();
+      let codec = '';
+      while (!codec && init.length < 131072) {
+        const { done, value } = await reader.read();
+        if (done) return;
+        const bytes = new Uint8Array(init.length + value.length);
+        bytes.set(init);
+        bytes.set(value, init.length);
+        init = bytes;
+        for (let i = 0; i < init.length - 8; i++) {
+          if (init[i] === 97 && init[i+1] === 118 && init[i+2] === 99 && init[i+3] === 67) {
+            codec = Array.from(init.slice(i+5, i+8), b => b.toString(16).padStart(2, '0')).join('');
+            break;
+          }
+        }
+      }
+      if (!codec) throw new Error('O Android não enviou uma imagem HD.');
+      const buffer = source.addSourceBuffer('video/mp4; codecs="avc1.' + codec + '"');
+      async function append(value) {
+        await new Promise((resolve, reject) => {
+          const failed = () => { buffer.removeEventListener('updateend', ready); reject(Error('Falha na imagem HD.')); };
+          const ready = () => { buffer.removeEventListener('error', failed); resolve(); };
+          buffer.addEventListener('updateend', ready, { once: true });
+          buffer.addEventListener('error', failed, { once: true });
+          buffer.appendBuffer(value);
+        });
+      }
+      await append(init);
+      onReady();
+      status.textContent = 'Tela HD conectada';
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        await append(value);
+        if (buffer.buffered.length && video.currentTime - buffer.buffered.start(0) > 8) {
+          const removed = update(buffer);
+          buffer.remove(0, video.currentTime - 3);
+          await removed;
+        }
+      }
+    } finally {
+      await reader.cancel().catch(() => {});
+      URL.revokeObjectURL(url);
+    }
+  }
+
+  async function showStillFrames() {
+    let imageUrl;
+    try {
+      while (true) {
+        const response = await fetch('/frame', { headers: headers(), signal: AbortSignal.timeout(8000) });
+        if (!response.ok) throw new Error('Abra a Tela HD novamente no GhostLens.');
+        const nextUrl = URL.createObjectURL(await response.blob());
+        stillFrame.src = nextUrl;
+        if (imageUrl) URL.revokeObjectURL(imageUrl);
+        imageUrl = nextUrl;
+        video.hidden = true;
+        stillFrame.hidden = false;
+        status.textContent = 'Tela HD conectada · modo de compatibilidade';
+        await new Promise(resolve => setTimeout(resolve, 1250));
+      }
+    } finally {
+      if (imageUrl) URL.revokeObjectURL(imageUrl);
+    }
+  }
+
+  async function send(data) {
+    if (!session) return;
+    await fetch('/input', {
+      method: 'POST', headers: { ...headers(), 'Content-Type': 'application/json' },
+      body: JSON.stringify(data)
+    }).catch(() => {});
+  }
+  function point(event) {
+    const rect = displayArea.getBoundingClientRect();
+    return { x: Math.max(0, Math.min(719, Math.round((event.clientX - rect.left) * 720 / rect.width))),
+             y: Math.max(0, Math.min(1279, Math.round((event.clientY - rect.top) * 1280 / rect.height))) };
+  }
+  let start;
+  displayArea.onpointerdown = event => { start = point(event); displayArea.setPointerCapture(event.pointerId); };
+  displayArea.onpointercancel = () => { start = null; };
+  displayArea.onpointerup = event => {
+    if (!start) return;
+    const end = point(event);
+    const swipe = Math.hypot(start.x - end.x, start.y - end.y) > 25;
+    send({ ...start, action: swipe ? 'swipe' : 'tap', toX: end.x, toY: end.y });
+    start = null;
+  };
+  document.querySelectorAll('[data-action]').forEach(button => {
+    button.onclick = () => send({ action: button.dataset.action });
+  });
+  document.querySelector('form').onsubmit = event => {
+    event.preventDefault();
+    const input = event.currentTarget.querySelector('input');
+    send({ action: 'text', text: input.value });
+    input.value = '';
+  };
+
+  (async () => {
+    const ticket = new URLSearchParams(location.hash.slice(1)).get('ticket');
+    history.replaceState(null, '', location.pathname);
+    if (!ticket) throw new Error('Abra a Tela HD pelo GhostLens.');
+    const response = await fetch('/session', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ticket })
+    });
+    if (!response.ok) throw new Error('Sessão indisponível. Abra a Tela HD novamente no GhostLens.');
+    const connection = await response.json();
+    session = connection.session;
+    // Android screenrecord renews the stream periodically or pauses when static; auto-reconnect seamlessly.
+    let quickFailures = 0;
+    while (true) {
+      const startTime = Date.now();
+      const controller = new AbortController();
+      const startup = connection.still_frames ? setTimeout(() => controller.abort(), 5000) : undefined;
+      try {
+        await display(controller.signal, () => { clearTimeout(startup); quickFailures = 0; });
+        if (Date.now() - startTime < 5000) {
+          quickFailures += 1;
+          if (quickFailures >= 3) throw new Error('A transmissão foi interrompida.');
+        } else {
+          quickFailures = 0;
+        }
+        status.textContent = 'Reconectando Tela HD...';
+        await new Promise(resolve => setTimeout(resolve, 400));
+      } catch (error) {
+        if (!connection.still_frames) {
+          quickFailures += 1;
+          if (quickFailures >= 3) throw error;
+          status.textContent = 'Reconectando Tela HD...';
+          await new Promise(resolve => setTimeout(resolve, 800));
+          continue;
+        }
+        await showStillFrames();
+      } finally {
+        clearTimeout(startup);
+      }
+    }
+  })().catch(error => { status.textContent = error.message; });
+</script>
+</html>

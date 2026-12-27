@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ghost Dark / Shorts — Gerador, Narração, Cortes &amp; Legendas</title>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    :root {
+      --bg-main: #090a0e;
+      --bg-sidebar: #0e0f14;
+      --bg-card: #13141b;
+      --bg-input: #1a1c26;
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --accent-lime: #bef264;
+      --accent-lime-hover: #d9f99d;
+      --accent-lime-glow: rgba(190, 242, 100, 0.18);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg-main); color: var(--text-main); height: 100vh; overflow: hidden;
+    }
+    #root { height: 100vh; display: flex; flex-direction: column; }
+
+    .topbar {
+      height: 54px; padding: 0 18px; background: var(--bg-sidebar);
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-shrink: 0;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 15px; }
+    .brand-dot { width: 10px; height: 10px; border-radius: 999px; background: var(--accent-lime); box-shadow: 0 0 12px var(--accent-lime); }
+    .badge-green {
+      font-size: 10px; font-weight: 800; padding: 3px 9px; border-radius: 999px;
+      background: rgba(190, 242, 100, 0.14); color: var(--accent-lime); border: 1px solid rgba(190, 242, 100, 0.35);
+    }
+    .tabs {
+      display: inline-flex; background: var(--bg-card); border: 1px solid var(--border-subtle);
+      border-radius: 10px; padding: 3px; gap: 4px;
+    }
+    .tab-btn {
+      border: none; background: transparent; color: var(--text-muted); font-size: 11.5px; font-weight: 700;
+      padding: 6px 11px; border-radius: 7px; cursor: pointer;
+    }
+    .tab-btn.active { background: var(--accent-lime); color: #090a0e; }
+
+    .btn-sec {
+      border: 1px solid var(--border-subtle); background: var(--bg-input); color: var(--text-main);
+      border-radius: 8px; padding: 6px 10px; font-size: 11px; font-weight: 700; cursor: pointer; text-decoration: none;
+    }
+    .btn-sec:hover { border-color: var(--accent-lime); color: var(--accent-lime); }
+    .btn-primary {
+      width: 100%; border: none; border-radius: 10px; padding: 10px 14px;
+      background: var(--accent-lime); color: #090a0e; font-weight: 900; font-size: 13px;
+      cursor: pointer; box-shadow: 0 4px 18px var(--accent-lime-glow);
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-lime-hover); }
+    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .main-area { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+    .workspace { flex: 1; display: grid; grid-template-columns: 1.12fr 0.88fr; min-height: 0; }
+    @media (max-width: 1080px) { .workspace { grid-template-columns: 1fr; overflow-y: auto; } }
+
+    .left-col {
+      padding: 14px 18px; overflow-y: auto; border-right: 1px solid var(--border-subtle);
+      display: flex; flex-direction: column; gap: 12px;
+    }
+    .right-col {
+      padding: 14px 18px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px;
+      background: #0b0c11;
+    }
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 12px; padding: 12px;
+      display: flex; flex-direction: column; gap: 9px;
+    }
+    .section-hdr {
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.6px; color: var(--text-muted);
+    }
+    .field label { display: block; font-size: 11px; font-weight: 700; color: var(--text-muted); margin-bottom: 4px; }
+    .field input, .field textarea, .field select {
+      width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 8px;
+      color: var(--text-main); padding: 8px 10px; font-size: 12px; font-family: inherit;
+    }
+    .field textarea { min-height: 100px; resize: vertical; line-height: 1.45; }
+    .field input:focus, .field textarea:focus, .field select:focus { outline: none; border-color: var(--accent-lime); }
+
+    .chip-row { display: flex; gap: 6px; flex-wrap: wrap; }
+    .chip {
+      border: 1px solid var(--border-subtle); background: var(--bg-input); color: var(--text-muted);
+      font-size: 11px; font-weight: 700; padding: 4px 8px; border-radius: 6px; cursor: pointer;
+    }
+    .chip:hover { border-color: var(--accent-lime); color: var(--accent-lime); }
+
+    .preview-frame {
+      width: 100%; max-width: 280px; aspect-ratio: 9/16; margin: 0 auto;
+      background: #050608; border: 1px solid var(--border-subtle); border-radius: 14px;
+      position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center;
+    }
+    .preview-frame video { width: 100%; height: 100%; object-fit: cover; }
+    .caption-overlay {
+      position: absolute; left: 12px; right: 12px; bottom: 48px; text-align: center;
+      font-size: 14px; font-weight: 900; text-shadow: 0 2px 10px rgba(0,0,0,0.95);
+      pointer-events: none; padding: 4px 8px; border-radius: 6px; background: rgba(0,0,0,0.4);
+    }
+
+    .track-lane {
+      background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 10px; padding: 9px;
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .track-pill {
+      display: inline-flex; align-items: center; justify-content: space-between; gap: 8px;
+      background: rgba(190, 242, 100, 0.1); border: 1px solid rgba(190, 242, 100, 0.35);
+      border-radius: 7px; padding: 6px 9px; font-size: 11.5px;
+    }
+
+    .status-bar {
+      font-size: 12px; padding: 8px 11px; border-radius: 9px;
+      background: rgba(190, 242, 100, 0.08); border: 1px solid rgba(190, 242, 100, 0.28); color: var(--accent-lime);
+    }
+    .status-bar.err { background: rgba(248, 113, 113, 0.1); border-color: rgba(248, 113, 113, 0.35); color: #fca5a5; }
+
+    /* Filmstrip Timeline Dock */
+    .timeline-dock {
+      height: 158px; background: #0c0d12; border-top: 1px solid var(--border-subtle);
+      display: flex; flex-direction: column; flex-shrink: 0;
+    }
+    .timeline-hdr {
+      padding: 6px 18px; display: flex; align-items: center; justify-content: space-between;
+      border-bottom: 1px solid var(--border-subtle); font-size: 11px; font-weight: 800; color: var(--text-muted);
+    }
+    .filmstrip-track {
+      flex: 1; display: flex; align-items: center; gap: 12px; padding: 8px 18px; overflow-x: auto;
+      background-image:
+        repeating-linear-gradient(90deg, rgba(255,255,255,0.08) 0 10px, transparent 10px 22px),
+        repeating-linear-gradient(90deg, rgba(255,255,255,0.08) 0 10px, transparent 10px 22px);
+      background-size: 100% 4px, 100% 4px;
+      background-position: 0 3px, 0 calc(100% - 3px);
+      background-repeat: no-repeat;
+    }
+    .clip-card {
+      width: 205px; height: 100px; flex-shrink: 0; background: var(--bg-card);
+      border: 1px solid var(--border-subtle); border-radius: 9px; overflow: hidden;
+      display: flex; flex-direction: column; cursor: pointer;
+    }
+    .clip-card.active { border-color: var(--accent-lime); box-shadow: 0 0 0 1px var(--accent-lime); }
+    .clip-preview { height: 60px; background: #050608; position: relative; }
+    .clip-preview video { width: 100%; height: 100%; object-fit: cover; }
+    .clip-num {
+      position: absolute; top: 4px; left: 5px; font-size: 9.5px; font-weight: 900;
+      background: rgba(9,10,14,0.85); color: var(--accent-lime); padding: 2px 5px; border-radius: 4px;
+    }
+    .clip-actions {
+      flex: 1; padding: 4px 6px; display: flex; align-items: center; justify-content: space-between; gap: 4px;
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect } = React;
+    const GEMINI_VOICES = ['Kore', 'Aoede', 'Charon', 'Fenrir', 'Puck', 'Zephyr', 'Leda', 'Orus'];
+
+    async function resolveAuthSession() {
+      try {
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i) || '';
+          if (/^sb-.*-auth-token$/.test(k)) {
+            const parsed = JSON.parse(localStorage.getItem(k) || '{}');
+            const tok = parsed?.access_token || parsed?.currentSession?.access_token;
+            const userId = parsed?.user?.id || parsed?.currentSession?.user?.id || '';
+            if (tok) return { token: tok, userId };
+          }
+        }
+      } catch {}
+      return { token: '', userId: '' };
+    }
+
+    function readDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const r = new FileReader();
+        r.onload = () => resolve(String(r.result || ''));
+        r.onerror = reject;
+        r.readAsDataURL(file);
+      });
+    }
+
+    function GhostDarkApp() {
+      const [tab, setTab] = useState('generate'); // 'generate' | 'tts' | 'analyzer' | 'timeline'
+      const [engine, setEngine] = useState('kie_muse_video_20'); // 'kie_muse_video_20' | 'eros_drama'
+      const [projectMode, setProjectMode] = useState('single'); // 'single' | '1min' | '3min' | '5min'
+      const [storyIdea, setStoryIdea] = useState('');
+      const [videoPrompt, setVideoPrompt] = useState('');
+      const [plannedScenes, setPlannedScenes] = useState([]);
+      const [seoData, setSeoData] = useState(null);
+      const [vidDuration, setVidDuration] = useState(10);
+      const [vidRatio, setVidRatio] = useState('9:16');
+      const [refImages, setRefImages] = useState(['', '', '']);
+      const [refAudios, setRefAudios] = useState(['', '', '']);
+      const [isGenVideo, setIsGenVideo] = useState(false);
+
+      const [geminiKey, setGeminiKey] = useState(() => localStorage.getItem('ghostdark_gemini_key') || '');
+      const [voiceName, setVoiceName] = useState('Kore');
+      const [modelIndex, setModelIndex] = useState(0);
+      const [styleNote, setStyleNote] = useState('Narre com tom envolvente, natural e ritmo de Shorts viral, com pausas dramáticas nas vírgulas.');
+      const [ttsText, setTtsText] = useState('Você já parou para pensar por que noventa por cento das pessoas desistem antes do terceiro mês? [pausa] Hoje eu vou te revelar o segredo que ninguém conta.');
+      const [audioUrl, setAudioUrl] = useState('');
+      const [isTtsRunning, setIsTtsRunning] = useState(false);
+
+      const [sourceVideoUrl, setSourceVideoUrl] = useState('');
+      const [sourceVideoData, setSourceVideoData] = useState('');
+      const [transcriptNotes, setTranscriptNotes] = useState('');
+      const [clipCount, setClipCount] = useState(3);
+      const [targetDur, setTargetDur] = useState(30);
+      const [analyzedClips, setAnalyzedClips] = useState([]);
+      const [isAnalyzing, setIsAnalyzing] = useState(false);
+
+      const [timelineClips, setTimelineClips] = useState(() => {
+        try { return JSON.parse(localStorage.getItem('ghostdark_clips_v1') || '[]'); } catch { return []; }
+      });
+      const [activeClipId, setActiveClipId] = useState(null);
+      const [timelineAudio, setTimelineAudio] = useState(null);
+      const [srtText, setSrtText] = useState('');
+      const [isSubtitling, setIsSubtitling] = useState(false);
+      const [captionColor, setCaptionColor] = useState('#facc15');
+      const [status, setStatus] = useState({ msg: '', err: false });
+
+      const activeClip = timelineClips.find((c) => c.id === activeClipId) || timelineClips[timelineClips.length - 1] || null;
+
+      useEffect(() => {
+        try { localStorage.setItem('ghostdark_gemini_key', geminiKey); } catch {}
+      }, [geminiKey]);
+
+      useEffect(() => {
+        try { localStorage.setItem('ghostdark_clips_v1', JSON.stringify(timelineClips)); } catch {}
+      }, [timelineClips]);
+
+      useEffect(() => {
+        try {
+          const raw = localStorage.getItem('ghostdark:incoming-clip');
+          if (raw) {
+            localStorage.removeItem('ghostdark:incoming-clip');
+            const clip = JSON.parse(raw);
+            if (clip?.url) {
+              const item = { id: 'dk_' + Date.now(), title: clip.title || 'Cena do GhostDrama', url: clip.url, duration: 10 };
+              setTimelineClips((prev) => [...prev, item]);
+              setActiveClipId(item.id);
+              setTab('timeline');
+              setStatus({ msg: `Clipe "${item.title}" adicionado à Timeline!`, err: false });
+            }
+          }
+        } catch {}
+      }, []);
+
+      async function generateDarkStoryScript() {
+        if (!storyIdea.trim()) { setStatus({ msg: 'Escreva a ideia da história/curiosidade primeiro.', err: true }); return; }
+        const { token } = await resolveAuthSession();
+        if (!token) { setStatus({ msg: 'Entre na sua conta GhostLens (/entrar).', err: true }); return; }
+        setStatus({ msg: '🧠 Agente Showrunner criando roteiro + cenas em sequência + Título/Descrição/Bio SEO...', err: false });
+        try {
+          const res = await fetch('/api/wavespeed_proxy', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+            body: JSON.stringify({ action: 'ghostdark_plan_story', idea: storyIdea.trim(), engine, project_mode: projectMode, duration: vidDuration })
+          });
+          const data = await res.json();
+          if (!res.ok || !data.video_prompt) throw new Error(data.message || 'Falha no roteirista');
+          setVideoPrompt(data.video_prompt);
+          setPlannedScenes(Array.isArray(data.scenes) ? data.scenes : []);
+          setSeoData(data.seo || null);
+          if (data.narration_script) setTtsText(data.narration_script);
+          setStatus({ msg: `✨ ${data.scenes?.length || 1} cena(s) + SEO + Narração prontos!`, err: false });
+        } catch (err) {
+          setStatus({ msg: `Erro: ${err.message}`, err: true });
+        }
+      }
+
+      async function generateOneScenePrompt(promptStr, durSec, label) {
+        const { token } = await resolveAuthSession();
+        if (!token) throw new Error('Entre na sua conta GhostLens (/entrar).');
+        const body = engine === 'eros_drama' ? {
+          action: 'creator_generate',
+          engine_key: 'eros_drama',
+          prompt: promptStr.trim(),
+          aspect_ratio: vidRatio,
+          duration_seconds: Math.min(15, durSec),
+          reference_image: refImages[0],
+          ...(refImages[1] ? { reference_image_2: refImages[1] } : {}),
+          ...(refImages[2] ? { reference_image_3: refImages[2] } : {}),
+          ...(refAudios[0] ? { audio_1: refAudios[0] } : {}),
+          ...(refAudios[1] ? { audio_2: refAudios[1] } : {}),
+          ...(refAudios[2] ? { audio_3: refAudios[2] } : {})
+        } : {
+          action: 'creator_generate',
+          engine_key: 'kie_muse_video_20',
+          request_id: crypto.randomUUID(),
+          prompt: promptStr.trim(),
+          aspect_ratio: vidRatio,
+          duration_seconds: durSec,
+          references: refImages.filter(Boolean)
+        };
+        const genRes = await fetch('/api/wavespeed_proxy', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify(body)
+        });
+        const genData = await genRes.json();
+        if (!genRes.ok || !genData.task_id) throw new Error(genData.message || genData.error || 'Falha ao iniciar vídeo');
+
+        for (let i = 0; i < 180; i++) {
+          await new Promise((r) => setTimeout(r, 4000));
+          const pollRes = await fetch('/api/wavespeed_proxy', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+            body: JSON.stringify({ action: 'creator_status', task_id: genData.task_id })
+          });
+          const pollData = await pollRes.json();
+          if (pollData.status === 'succeeded' || pollData.status === 'completed') {
+            const finishedUrl = pollData.video_url || pollData.output_url || (pollData.media && pollData.media[0]?.url) || '';
+            if (finishedUrl) {
+              const item = { id: 'dk_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5), title: label, url: finishedUrl, duration: durSec };
+              setTimelineClips((prev) => [...prev, item]);
+              setActiveClipId(item.id);
+              return item;
+            }
+          }
+          if (pollData.status === 'failed' || pollData.error) throw new Error(pollData.message || pollData.error || 'Falha na renderização');
+        }
+        throw new Error('Tempo limite aguardando o vídeo.');
+      }
+
+      async function generateDarkVideo() {
+        const queue = plannedScenes.length > 1
+          ? plannedScenes.map((s, idx) => ({ prompt: s.video_prompt, dur: Number(s.duration) || vidDuration, label: `Cena ${idx + 1}` }))
+          : [{ prompt: videoPrompt, dur: vidDuration, label: `Cena ${timelineClips.length + 1}` }];
+        if (!queue[0]?.prompt?.trim()) { setStatus({ msg: 'Escreva ou gere o roteiro antes de renderizar.', err: true }); return; }
+        if (engine === 'eros_drama' && !refImages[0]) {
+          setStatus({ msg: 'No motor EROS DRAMA, envie pelo menos a Imagem 1 (<Picture 1>).', err: true });
+          return;
+        }
+        setIsGenVideo(true);
+        try {
+          for (let i = 0; i < queue.length; i++) {
+            setStatus({ msg: `🎬 Renderizando ${queue[i].label} (${i + 1}/${queue.length}) na fila...`, err: false });
+            await generateOneScenePrompt(queue[i].prompt, queue[i].dur, queue[i].label);
+          }
+          setStatus({ msg: `✅ ${queue.length} cena(s) prontas na Timeline!`, err: false });
+        } catch (err) {
+          setStatus({ msg: `Erro: ${err.message}`, err: true });
+        } finally {
+          setIsGenVideo(false);
+        }
+      }
+
+      async function generateNarration() {
+        const { token } = await resolveAuthSession();
+        if (!token) { setStatus({ msg: 'Entre na sua conta GhostLens (/entrar) para gerar narrações.', err: true }); return; }
+        setIsTtsRunning(true);
+        setStatus({ msg: `🎙 Gerando narração com voz ${voiceName} (Gemini TTS)...`, err: false });
+        try {
+          const res = await fetch('/api/wavespeed_proxy', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+            body: JSON.stringify({
+              action: 'ghostdark_tts',
+              gemini_api_key: geminiKey.trim(),
+              text: ttsText.trim(),
+              voice_name: voiceName,
+              model_index: modelIndex,
+              style_note: styleNote.trim()
+            })
+          });
+          const data = await res.json();
+          if (!res.ok || !data.audio_url) throw new Error(data.message || 'Falha ao gerar narração');
+          setAudioUrl(data.audio_url);
+          setTimelineAudio({ url: data.audio_url, title: `Narração (${voiceName})` });
+          setStatus({ msg: `✅ Narração pronta (${data.model} • ${voiceName}) e adicionada na trilha!`, err: false });
+        } catch (err) {
+          setStatus({ msg: `Erro: ${err.message}`, err: true });
+        } finally {
+          setIsTtsRunning(false);
+        }
+      }
+
+      async function runClipAnalyzer() {
+        const { token } = await resolveAuthSession();
+        if (!token) { setStatus({ msg: 'Entre na sua conta GhostLens (/entrar).', err: true }); return; }
+        setIsAnalyzing(true);
+        setStatus({ msg: '🧠 Analisando melhores momentos e pontuando retenção...', err: false });
+        try {
+          const res = await fetch('/api/wavespeed_proxy', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+            body: JSON.stringify({
+              action: 'ghostdark_analyze_clips',
+              video_data_url: sourceVideoData || undefined,
+              transcript_or_notes: transcriptNotes.trim() || undefined,
+              clip_count: clipCount,
+              target_duration: targetDur
+            })
+          });
+          const data = await res.json();
+          if (!res.ok || !Array.isArray(data.clips)) throw new Error(data.message || 'Falha no Analisador');
+          setAnalyzedClips(data.clips);
+          setStatus({ msg: `✅ ${data.clips.length} corte(s) virais encontrados!`, err: false });
+        } catch (err) {
+          setStatus({ msg: `Erro: ${err.message}`, err: true });
+        } finally {
+          setIsAnalyzing(false);
+        }
+      }
+
+      async function autoExtractSubtitles(targetClip) {
+        const clip = targetClip || activeClip;
+        if (!clip?.url && !sourceVideoData) {
+          setStatus({ msg: 'Selecione ou envie um vídeo primeiro para captar as legendas.', err: true });
+          return;
+        }
+        const { token } = await resolveAuthSession();
+        if (!token) { setStatus({ msg: 'Entre na sua conta GhostLens (/entrar).', err: true }); return; }
+        setIsSubtitling(true);
+        setStatus({ msg: '📝 Ouvindo o áudio do vídeo e gerando legendas SRT automáticas...', err: false });
+        try {
+          const res = await fetch('/api/wavespeed_proxy', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+            body: JSON.stringify({
+              action: 'ghostdark_auto_subtitles',
+              video_data_url: clip?.dataUrl || sourceVideoData || undefined,
+              video_url: /^https?:\/\//i.test(clip?.url || '') ? clip.url : undefined
+            })
+          });
+          const data = await res.json();
+          if (!res.ok || !data.srt) throw new Error(data.message || 'Não foi possível captar legendas');
+          setSrtText(data.srt);
+          setTab('timeline');
+          setStatus({ msg: '✅ Legendas captadas automaticamente e carregadas na Trilha 3!', err: false });
+        } catch (err) {
+          setStatus({ msg: `Erro: ${err.message}`, err: true });
+        } finally {
+          setIsSubtitling(false);
+        }
+      }
+
+      async function sendToGhostStudio(url, title) {
+        if (!url) return;
+        const { userId } = await resolveAuthSession();
+        localStorage.setItem('ghoststudio:eros-video', JSON.stringify({ user_id: userId, url, title }));
+        window.open('/studio#editor', '_blank');
+      }
+
+      const firstSubtitleLine = (srtText.split('\n').find((l) => l.trim() && !/^\d+$/.test(l.trim()) && !l.includes('-->')) || '').trim();
+
+      return (
+        <>
+          <header className="topbar">
+            <div className="brand">
+              <span className="brand-dot" />
+              <span>GHOST DARK / SHORTS</span>
+              <span className="badge-green">MUSE + EROS + TTS + CORTES</span>
+            </div>
+
+            <div className="tabs">
+              <button type="button" className={`tab-btn ${tab === 'generate' ? 'active' : ''}`} onClick={() => setTab('generate')}>🎬 Gerar Vídeo IA</button>
+              <button type="button" className={`tab-btn ${tab === 'tts' ? 'active' : ''}`} onClick={() => setTab('tts')}>🎙 Narração IA</button>
+              <button type="button" className={`tab-btn ${tab === 'analyzer' ? 'active' : ''}`} onClick={() => setTab('analyzer')}>✂ Cortador Viral</button>
+              <button type="button" className={`tab-btn ${tab === 'timeline' ? 'active' : ''}`} onClick={() => setTab('timeline')}>📝 Legendas &amp; Trilhas</button>
+            </div>
+
+            <a href="/studio" className="btn-sec">← Voltar ao Studio</a>
+          </header>
+
+          <div className="main-area">
+            <div className="workspace">
+              <div className="left-col">
+                {status.msg && <div className={`status-bar ${status.err ? 'err' : ''}`}>{status.msg}</div>}
+
+                {tab === 'generate' && (
+                  <>
+                    <div className="card">
+                      <div className="section-hdr">
+                        <span>Motor de Vídeo Dark / História</span>
+                        <span style={{ color: 'var(--accent-lime)' }}>
+                          {engine === 'kie_muse_video_20' ? '14 créd/seg • Muse 2.0' : '45 créd/seg • EROS DRAMA'}
+                        </span>
+                      </div>
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                        <button
+                          type="button"
+                          className="btn-sec"
+                          style={engine === 'kie_muse_video_20' ? { borderColor: 'var(--accent-lime)', color: 'var(--accent-lime)' } : {}}
+                          onClick={() => setEngine('kie_muse_video_20')}
+                        >
+                          ⚡ Muse Video 2.0 (Histórias / Diálogo)
+                        </button>
+                        <button
+                          type="button"
+                          className="btn-sec"
+                          style={engine === 'eros_drama' ? { borderColor: 'var(--accent-lime)', color: 'var(--accent-lime)' } : {}}
+                          onClick={() => setEngine('eros_drama')}
+                        >
+                          🎭 EROS DRAMA (Rosto + Vozes)
+                        </button>
+                      </div>
+
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10 }}>
+                        <div className="field">
+                          <label>Modo / Duração Total</label>
+                          <select value={projectMode} onChange={(e) => setProjectMode(e.target.value)}>
+                            <option value="single">Cena Única (10–30s)</option>
+                            <option value="1min">1 Minuto (3 cenas em fila)</option>
+                            <option value="3min">3 Minutos (6 cenas em fila)</option>
+                            <option value="5min">5 Minutos (10 cenas em fila)</option>
+                          </select>
+                        </div>
+                        <div className="field">
+                          <label>Formato</label>
+                          <select value={vidRatio} onChange={(e) => setVidRatio(e.target.value)}>
+                            <option value="9:16">9:16 Shorts / Reels</option>
+                            <option value="16:9">16:9 YouTube Dark</option>
+                            <option value="1:1">1:1 Quadrado</option>
+                          </select>
+                        </div>
+                        <div className="field">
+                          <label>Seg/Cena</label>
+                          <input type="number" min="4" max={engine === 'eros_drama' ? 15 : 30} value={vidDuration} onChange={(e) => setVidDuration(Number(e.target.value))} />
+                        </div>
+                      </div>
+
+                      <div className="field">
+                        <label>Ideia da Cena / História Dark (para o Showrunner IA)</label>
+                        <div style={{ display: 'flex', gap: 8 }}>
+                          <input value={storyIdea} onChange={(e) => setStoryIdea(e.target.value)} placeholder="Ex: O menino lobo exilado revela sua aura dourada à noite na vila..." />
+                          <button type="button" className="btn-sec" style={{ whiteSpace: 'nowrap', borderColor: 'var(--accent-lime)', color: 'var(--accent-lime)' }} onClick={generateDarkStoryScript}>
+                            ✨ Roteirizar + SEO
+                          </button>
+                        </div>
+                      </div>
+
+                      {seoData && (
+                        <div className="track-lane" style={{ borderColor: 'rgba(190,242,100,0.35)' }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                            <strong style={{ fontSize: 11, color: 'var(--accent-lime)' }}>📈 Título Viral, Descrição &amp; Bio SEO</strong>
+                            <button
+                              type="button"
+                              className="chip"
+                              onClick={() => {
+                                navigator.clipboard?.writeText(`${seoData.title}\n\n${seoData.description}\n\n${seoData.hashtags}\n\nBio: ${seoData.bio_hook}`);
+                                setStatus({ msg: '📋 Título, Descrição, Hashtags e Bio copiados!', err: false });
+                              }}
+                            >
+                              📋 Copiar SEO
+                            </button>
+                          </div>
+                          <div style={{ fontSize: 11.5, color: 'var(--text-main)' }}><strong>Título:</strong> {seoData.title}</div>
+                          <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>{seoData.description}</div>
+                          <div style={{ fontSize: 11, color: 'var(--accent-lime)' }}>{seoData.hashtags}</div>
+                        </div>
+                      )}
+
+                      {plannedScenes.length > 1 ? (
+                        <div className="track-lane">
+                          <strong style={{ fontSize: 11, color: 'var(--text-muted)' }}>Fila de Cenas ({plannedScenes.length} cenas em sequência)</strong>
+                          {plannedScenes.map((s, idx) => (
+                            <div key={idx} style={{ fontSize: 11, padding: '6px 8px', background: 'var(--bg-input)', borderRadius: 6 }}>
+                              <strong style={{ color: 'var(--accent-lime)' }}>Cena {idx + 1} ({s.duration}s):</strong> {s.summary}
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <div className="field">
+                          <label>Prompt do Vídeo</label>
+                          <textarea value={videoPrompt} onChange={(e) => setVideoPrompt(e.target.value)} placeholder="Prompt técnico da cena..." />
+                        </div>
+                      )}
+
+                      <div className="section-hdr" style={{ marginTop: 4 }}>
+                        <span>Referências ({engine === 'eros_drama' ? 'Fotos + Áudios de Fala' : 'Fotos opcionais @Image1..3'})</span>
+                      </div>
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8 }}>
+                        {[0, 1, 2].map((idx) => (
+                          <div key={idx} className="card" style={{ padding: 8, gap: 6 }}>
+                            <label className="btn-sec" style={{ textAlign: 'center', display: 'block' }}>
+                              <input type="file" accept="image/*" hidden onChange={async (e) => {
+                                const f = e.target.files?.[0];
+                                if (!f) return;
+                                const u = await readDataUrl(f);
+                                setRefImages((p) => p.map((x, i) => i === idx ? u : x));
+                              }} />
+                              {refImages[idx] ? `✅ Foto ${idx + 1}` : `+ Foto ${idx + 1}`}
+                            </label>
+                            {engine === 'eros_drama' && (
+                              <label className="btn-sec" style={{ textAlign: 'center', display: 'block' }}>
+                                <input type="file" accept="audio/*" hidden onChange={async (e) => {
+                                  const f = e.target.files?.[0];
+                                  if (!f) return;
+                                  const u = await readDataUrl(f);
+                                  setRefAudios((p) => p.map((x, i) => i === idx ? u : x));
+                                }} />
+                                {refAudios[idx] ? `🎙 Voz ${idx + 1}` : `+ Voz ${idx + 1}`}
+                              </label>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+
+                      <button type="button" className="btn-primary" disabled={isGenVideo} onClick={generateDarkVideo}>
+                        {isGenVideo
+                          ? '⏳ Renderizando fila de cenas...'
+                          : plannedScenes.length > 1
+                            ? `🚀 Gerar ${plannedScenes.length} Cenas em Fila (${plannedScenes.reduce((sum, s) => sum + (Number(s.duration) || vidDuration), 0) * (engine === 'eros_drama' ? 45 : 14)} créditos)`
+                            : `🎬 Gerar Cena na Timeline (${vidDuration * (engine === 'eros_drama' ? 45 : 14)} créditos)`}
+                      </button>
+                    </div>
+                  </>
+                )}
+
+                {tab === 'tts' && (
+                  <>
+                    <div className="card">
+                      <div className="section-hdr">
+                        <span>Chave Gemini TTS (BYOK Gratuita do Google AI Studio)</span>
+                        <span style={{ color: 'var(--accent-lime)' }}>Salva só no navegador</span>
+                      </div>
+                      <div className="field">
+                        <input type="password" value={geminiKey} onChange={(e) => setGeminiKey(e.target.value)} placeholder="Cole sua AIza... do Google AI Studio" />
+                      </div>
+                    </div>
+
+                    <div className="card">
+                      <div className="section-hdr"><span>Direção de Voz &amp; Roteiro</span></div>
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                        <div className="field">
+                          <label>Voz Multilíngue</label>
+                          <select value={voiceName} onChange={(e) => setVoiceName(e.target.value)}>
+                            {GEMINI_VOICES.map((v) => <option key={v} value={v}>{v}</option>)}
+                          </select>
+                        </div>
+                        <div className="field">
+                          <label>Revezamento de Modelo</label>
+                          <select value={modelIndex} onChange={(e) => setModelIndex(Number(e.target.value))}>
+                            <option value={0}>Modelo 1 · Gemini 2.5 Flash TTS</option>
+                            <option value={1}>Modelo 2 · Gemini 2.5 Pro TTS</option>
+                          </select>
+                        </div>
+                      </div>
+                      <div className="field">
+                        <label>Direção de Tom</label>
+                        <input value={styleNote} onChange={(e) => setStyleNote(e.target.value)} />
+                      </div>
+                      <div className="chip-row">
+                        {['[pausa]', '[sussurro]', '[tom dramático]', '[entusiasmado]'].map((tag) => (
+                          <button key={tag} type="button" className="chip" onClick={() => setTtsText((t) => `${t} ${tag}`)}>{tag}</button>
+                        ))}
+                      </div>
+                      <div className="field">
+                        <label>Roteiro Completo</label>
+                        <textarea value={ttsText} onChange={(e) => setTtsText(e.target.value)} />
+                      </div>
+                      <button type="button" className="btn-primary" disabled={isTtsRunning} onClick={generateNarration}>
+                        {isTtsRunning ? '⏳ Gerando narração...' : '🎙 Gerar Narração (WAV)'}
+                      </button>
+                      {audioUrl && <audio controls src={audioUrl} style={{ width: '100%' }} />}
+                    </div>
+                  </>
+                )}
+
+                {tab === 'analyzer' && (
+                  <>
+                    <div className="card">
+                      <div className="section-hdr">
+                        <span>ClipAnalyzerProvider (Motor Próprio GhostLens)</span>
+                        <span style={{ color: 'var(--accent-lime)' }}>local_gemini_analyzer</span>
+                      </div>
+                      <label className="btn-sec" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <input type="file" accept="video/mp4" hidden onChange={async (e) => {
+                          const f = e.target.files?.[0];
+                          if (!f) return;
+                          const objUrl = URL.createObjectURL(f);
+                          setSourceVideoUrl(objUrl);
+                          if (f.size <= 15 * 1024 * 1024) setSourceVideoData(await readDataUrl(f));
+                          else setStatus({ msg: 'Vídeo > 15 MB: cole a transcrição abaixo para detectar os cortes.', err: false });
+                        }} />
+                        <span>{sourceVideoUrl ? '🎬 Vídeo carregado (trocar)' : '📤 Subir Vídeo MP4 para Análise (até 15 MB)'}</span>
+                      </label>
+                      <div className="field">
+                        <label>Ou cole a Transcrição / Roteiro Longo</label>
+                        <textarea value={transcriptNotes} onChange={(e) => setTranscriptNotes(e.target.value)} placeholder="Cole aqui a transcrição..." />
+                      </div>
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                        <div className="field">
+                          <label>Qtd. de Cortes</label>
+                          <select value={clipCount} onChange={(e) => setClipCount(Number(e.target.value))}>
+                            <option value={3}>3 cortes virais</option>
+                            <option value={5}>5 cortes virais</option>
+                          </select>
+                        </div>
+                        <div className="field">
+                          <label>Duração Alvo</label>
+                          <select value={targetDur} onChange={(e) => setTargetDur(Number(e.target.value))}>
+                            <option value={15}>~15s</option>
+                            <option value={30}>~30s</option>
+                            <option value={60}>~60s</option>
+                          </select>
+                        </div>
+                      </div>
+                      <button type="button" className="btn-primary" disabled={isAnalyzing} onClick={runClipAnalyzer}>
+                        {isAnalyzing ? '⏳ Analisando momentos virais...' : '✂ Detectar Melhores Momentos'}
+                      </button>
+                    </div>
+
+                    {analyzedClips.map((c, idx) => (
+                      <div key={idx} className="card">
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                          <strong style={{ fontSize: 13 }}>{c.title}</strong>
+                          <span className="badge-green">Score {c.viral_score}/100 · {c.start_sec}s → {c.end_sec}s</span>
+                        </div>
+                        <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>
+                          <div><strong>Gancho:</strong> {c.hook}</div>
+                          <div style={{ marginTop: 3 }}><strong>Retenção:</strong> {c.reason}</div>
+                        </div>
+                        <button type="button" className="btn-sec" style={{ borderColor: 'var(--accent-lime)', color: 'var(--accent-lime)' }} onClick={() => {
+                          const item = { id: 'dk_' + Date.now(), title: c.title, url: sourceVideoUrl || '', dataUrl: sourceVideoData || '', duration: c.end_sec - c.start_sec };
+                          setTimelineClips((prev) => [...prev, item]);
+                          setActiveClipId(item.id);
+                          if (c.srt) setSrtText(c.srt);
+                          setTab('timeline');
+                        }}>
+                          ➕ Mandar Corte + Legenda p/ Timeline
+                        </button>
+                      </div>
+                    ))}
+                  </>
+                )}
+
+                {tab === 'timeline' && (
+                  <div className="card">
+                    <div className="section-hdr">
+                      <span>Trilhas &amp; Captação Automática de Legendas</span>
+                      <button type="button" className="btn-sec" style={{ borderColor: 'var(--accent-lime)', color: 'var(--accent-lime)' }} disabled={isSubtitling} onClick={() => autoExtractSubtitles(activeClip)}>
+                        {isSubtitling ? '⏳ Captando áudio...' : '📝 Captar Legendas Auto do Vídeo'}
+                      </button>
+                    </div>
+
+                    <div className="track-lane">
+                      <strong style={{ fontSize: 11, color: 'var(--text-muted)' }}>Trilha 1 · Vídeo Selecionado</strong>
+                      <div className="track-pill">
+                        <span>{activeClip ? `🎬 ${activeClip.title}` : 'Nenhum vídeo na timeline'}</span>
+                        <label className="chip" style={{ cursor: 'pointer' }}>
+                          <input type="file" accept="video/*" hidden onChange={async (e) => {
+                            const f = e.target.files?.[0];
+                            if (!f) return;
+                            const url = URL.createObjectURL(f);
+                            const dataUrl = f.size <= 15 * 1024 * 1024 ? await readDataUrl(f) : '';
+                            const item = { id: 'dk_' + Date.now(), title: f.name, url, dataUrl, duration: 15 };
+                            setTimelineClips((prev) => [...prev, item]);
+                            setActiveClipId(item.id);
+                          }} />
+                          + Subir MP4
+                        </label>
+                      </div>
+                    </div>
+
+                    <div className="track-lane">
+                      <strong style={{ fontSize: 11, color: 'var(--text-muted)' }}>Trilha 2 · Narração (Gemini TTS)</strong>
+                      <div className="track-pill">
+                        <span>{timelineAudio ? `🎙 ${timelineAudio.title}` : 'Gere na aba Narração IA'}</span>
+                        {timelineAudio && <audio controls src={timelineAudio.url} style={{ height: 26, width: 170 }} />}
+                      </div>
+                    </div>
+
+                    <div className="track-lane">
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <strong style={{ fontSize: 11, color: 'var(--text-muted)' }}>Trilha 3 · Legendas Dinâmicas (SRT)</strong>
+                        <select value={captionColor} onChange={(e) => setCaptionColor(e.target.value)} style={{ background: 'var(--bg-input)', color: '#fff', border: '1px solid var(--border-subtle)', borderRadius: 6, padding: '2px 6px', fontSize: 11 }}>
+                          <option value="#facc15">Amarelo Viral</option>
+                          <option value="#bef264">Verde GhostLens</option>
+                          <option value="#ffffff">Branco Limpo</option>
+                        </select>
+                      </div>
+                      <div className="field">
+                        <textarea value={srtText} onChange={(e) => setSrtText(e.target.value)} placeholder="Clique em 'Captar Legendas Auto do Vídeo' se o vídeo não tiver legenda..." />
+                      </div>
+                    </div>
+
+                    {activeClip?.url && (
+                      <button type="button" className="btn-primary" onClick={() => sendToGhostStudio(activeClip.url, activeClip.title)}>
+                        ✂ Importar Vídeo p/ Ghost Studio (Finalizar &amp; Exportar)
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              <div className="right-col">
+                <div className="section-hdr">
+                  <span>Monitor 9:16 (Safe-Margins Shorts)</span>
+                  {activeClip && (
+                    <button type="button" className="btn-sec" onClick={() => autoExtractSubtitles(activeClip)} disabled={isSubtitling}>
+                      {isSubtitling ? '⏳...' : '📝 Legenda Auto'}
+                    </button>
+                  )}
+                </div>
+                <div className="preview-frame">
+                  {activeClip?.url ? (
+                    <video key={activeClip.url} src={activeClip.url} controls playsInline />
+                  ) : (
+                    <div style={{ textAlign: 'center', color: 'var(--text-dim)', padding: 20, fontSize: 12.5 }}>
+                      <div style={{ fontSize: 28, marginBottom: 8 }}>🌙</div>
+                      Gere uma cena aqui dentro (<strong>Muse 2.0</strong> ou <strong>EROS DRAMA</strong>), corte um vídeo ou suba um MP4 para legendar automaticamente.
+                    </div>
+                  )}
+                  {firstSubtitleLine && (
+                    <div className="caption-overlay" style={{ color: captionColor }}>{firstSubtitleLine}</div>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* FILMSTRIP TIMELINE DOCK */}
+            <div className="timeline-dock">
+              <div className="timeline-hdr">
+                <span>🎞 TIMELINE GHOST DARK / SHORTS ({timelineClips.length} clipe(s))</span>
+                {timelineClips.length > 0 && (
+                  <button type="button" className="btn-sec" onClick={() => { setTimelineClips([]); setActiveClipId(null); }}>Limpar Timeline</button>
+                )}
+              </div>
+              <div className="filmstrip-track">
+                {timelineClips.length === 0 ? (
+                  <div style={{ color: 'var(--text-dim)', fontSize: 12 }}>As cenas geradas ou cortadas aparecerão aqui na fita para você montar e importar para o Ghost Studio...</div>
+                ) : (
+                  timelineClips.map((clip, idx) => (
+                    <div key={clip.id} className={`clip-card ${activeClip?.id === clip.id ? 'active' : ''}`} onClick={() => setActiveClipId(clip.id)}>
+                      <div className="clip-preview">
+                        {clip.url && <video src={clip.url} muted playsInline />}
+                        <span className="clip-num">CENA {String(idx + 1).padStart(2, '0')}</span>
+                      </div>
+                      <div className="clip-actions">
+                        <button type="button" className="btn-sec" style={{ padding: '2px 6px', fontSize: 10 }} onClick={(e) => { e.stopPropagation(); sendToGhostStudio(clip.url, clip.title); }}>
+                          ✂ Studio
+                        </button>
+                        <button type="button" className="btn-sec" style={{ padding: '2px 6px', fontSize: 10 }} onClick={(e) => { e.stopPropagation(); setTimelineClips((p) => p.filter((x) => x.id !== clip.id)); }}>
+                          ✕
+                        </button>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          </div>
+        </>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<GhostDarkApp />);
+  </script>
+</body>
+</html>

@@ -1,0 +1,25 @@
+.ghost-pricing { color:#f4f5f2; scroll-margin-top: 85px; }
+.ghost-pricing h2 { margin:0 0 10px; font-size:clamp(1.65rem, 4vw, 2.85rem); line-height:1.08; }
+.ghost-plan-intro,.ghost-plan-note,.ghost-plan-description { color:#b9bebb; line-height:1.55; }
+.ghost-plan-intro { max-width:65ch; margin:0 0 24px; }
+.ghost-plan-note { max-width:85ch; margin:20px 0 0; font-size:.9rem; }
+.ghost-plan-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; }
+.ghost-plan { display:flex; flex-direction:column; gap:12px; min-width:0; padding:clamp(16px,2.4vw,26px); border-radius:16px; border:1px solid #404640; background:#1b1e1d; }
+.ghost-plan-featured { border-color:#bef264; }
+.ghost-plan h3,.ghost-plan h4,.ghost-plan p { margin:0; }
+.ghost-plan h3 { font-size:1.23rem; }
+.ghost-plan-description,.ghost-plan ul { font-size:.89rem; }
+.ghost-plan-price { color:#f4f5f2; font-size:clamp(1.65rem,3vw,2.4rem); font-weight:800; line-height:1.1; }
+.ghost-plan-price small { color:#b9bebb; font-size:.8rem; font-weight:500; }
+.ghost-plan ul { display:grid; gap:6px; padding-inline-start:1.1rem; margin:0; }
+.ghost-plan-bonus { padding:11px; border:1px solid #394133; border-radius:9px; background:#121513; margin-bottom:auto; }
+.ghost-plan-bonus h4 { color:#bef264; margin-bottom:6px; font-size:.86rem; }
+.ghost-plan-cta,.ghost-plan-close { border:1px solid #657a4e; border-radius:8px; color:#ecf3e6; background:#151816; cursor:pointer; font:inherit; }
+.ghost-plan-cta { display:block; width:100%; padding:9px; text-align:center; text-decoration:none; font-weight:750; }
+.ghost-plan-featured .ghost-plan-cta { color:#151a10; background:#bef264; border-color:#bef264; }
+.ghost-pricing :focus-visible { outline:2px solid #bef264; outline-offset:3px; }
+.ghost-plan-overlay { position:fixed; inset:0; z-index:10002; align-items:center; justify-content:center; padding:16px; background:#000c; }
+.ghost-pricing-dialog { position:relative; width:min(100%,960px); max-height:92dvh; overflow:auto; padding:clamp(16px,4vw,30px); border:1px solid #657a4e; border-radius:18px; background:#101211; }
+.ghost-pricing-dialog h2 { padding-inline-end:38px; }
+.ghost-plan-close { position:absolute; top:14px; right:14px; padding:5px 9px; }
+@media (max-width:740px) { .ghost-plan-grid { grid-template-columns:1fr; } }

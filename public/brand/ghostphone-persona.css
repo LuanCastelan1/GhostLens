@@ -1,0 +1,41 @@
+.ghost-persona-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgb(0 0 0 / 78%);
+  backdrop-filter: blur(8px);
+}
+.ghost-persona-panel {
+  width: min(100%, 620px);
+  max-height: 92dvh;
+  overflow: auto;
+  padding: clamp(18px, 4vw, 28px);
+  border: 1px solid rgb(190 242 100 / 35%);
+  border-radius: 20px;
+  background: #101112;
+  color: #f5f6f3;
+  box-shadow: 0 18px 64px rgb(0 0 0 / 55%);
+}
+.ghost-persona-panel header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 20px; }
+.ghost-persona-panel h3 { font-size: 1.55rem; margin: 3px 0 5px; }
+.ghost-persona-panel p, .ghost-persona-panel small { color: #b8beb8; font-size: .85rem; line-height: 1.5; }
+.ghost-persona-panel .ghost-persona-product, #profRefCount { color: #bef264; font-weight: 750; }
+.ghost-persona-panel form, .ghost-persona-panel label { display: grid; gap: 8px; }
+.ghost-persona-panel form { gap: 13px; }
+.ghost-persona-panel fieldset { min-width: 0; padding: 14px; background: #1c1e1f; border: 1px solid #343834; border-radius: 12px; }
+.ghost-persona-panel legend { padding: 0 6px; font-weight: 750; }
+.ghost-persona-panel label { font-size: .85rem; font-weight: 650; }
+.ghost-persona-panel input:not([type="file"]), .ghost-persona-panel select, .ghost-persona-panel textarea {
+  width: 100%; min-width: 0; padding: 9px 11px; border: 1px solid #3a3e39;
+  border-radius: 8px; background: #111313; color: #f5f6f3; font: inherit;
+}
+.ghost-persona-panel :focus-visible { outline: 2px solid #bef264; outline-offset: 2px; }
+.ghost-persona-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
+.ghost-persona-refs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+.ghost-persona-close, .ghost-persona-submit { padding: 9px 13px; border-radius: 8px; cursor: pointer; font: inherit; }
+.ghost-persona-close { background: #222426; border: 1px solid #3a3e39; color: #f5f6f3; }
+.ghost-persona-submit { justify-self: end; background: #bef264; color: #14190c; border: 0; font-weight: 800; }
+@media (max-width: 440px) { .ghost-persona-fields { grid-template-columns: 1fr; } }

@@ -1,0 +1,192 @@
+#navAdminWorkspace[hidden],
+#ghostAdminModal[hidden],
+#mediaGrid[hidden] { display: none !important; }
+
+.admin-account-panel {
+  max-width: 1440px;
+  margin: 0 auto;
+  width: 100%;
+  padding: clamp(16px, 3vw, 36px);
+}
+.admin-account-layout {
+  display: grid;
+  grid-template-columns: minmax(158px, 210px) minmax(0, 1fr);
+  align-items: start;
+  gap: 16px;
+}
+.admin-account-panel .admin-workspace-nav {
+  flex-direction: column;
+  margin: 0 !important;
+  padding: 10px !important;
+  background: #17191c;
+  border: 1px solid #2e3235 !important;
+  border-radius: 14px;
+}
+.admin-account-panel .admin-workspace-nav button {
+  min-height: 42px;
+  text-align: left;
+  background: #202225 !important;
+  border: 1px solid #303439 !important;
+  color: #d4d7da !important;
+}
+.admin-account-panel .admin-workspace-nav button:is(.active, :hover, :focus-visible) {
+  background: #20251c !important;
+  border-color: #bef264 !important;
+  color: #e3fbbf !important;
+}
+.admin-account-layout > [id^="adminTab"] {
+  min-width: 0;
+  padding: clamp(14px, 2.2vw, 26px);
+  background: #17191c;
+  border: 1px solid #2e3235;
+  border-radius: 14px;
+  overflow-x: auto;
+}
+@media (max-width: 760px) {
+  .admin-account-layout { grid-template-columns: minmax(0, 1fr); }
+  .admin-account-panel .admin-workspace-nav { flex-direction: row; flex-wrap: wrap; }
+}
+
+#adminTabOperations h2 { margin: 0 0 14px; font-size: 1.35rem; }
+#adminTabOperations button {
+  color: #16200d;
+  background: #bef264;
+  border: 0;
+  padding: 9px 14px;
+  border-radius: 8px;
+  font-weight: 700;
+  cursor: pointer;
+}
+#kieOperationsStatus { color: #bdc9d4; margin: 18px 0; }
+#providerBalances { margin: 20px 0; }
+#providerBalances dt { font-weight: 700; }
+#providerBalances dd { margin: 4px 0 14px; color: #bdc9d4; }
+#providerBalances a { color: #bef264; }
+#kieOperationsTable { width: 100%; border-collapse: collapse; font-size: .85rem; }
+#kieOperationsTable th, #kieOperationsTable td { padding: 10px; border-bottom: 1px solid #263039; text-align: left; }
+#kieOperationsMfa input { max-width: 100px; padding: 8px; margin: 4px; }
+
+
+#ghostPasswordRecovery:not([open]) { display: none !important; }
+#ghostPasswordRecovery {
+  width: min(420px, calc(100% - 32px));
+  margin: auto;
+  padding: 24px;
+  border: 1px solid #34424e;
+  border-radius: 14px;
+  color: #edf1f5;
+  background: #11171c;
+}
+#ghostPasswordRecovery::backdrop { background: rgba(5, 8, 11, .85); }
+#ghostRecoveryForm:not([hidden]) { display: grid; gap: 10px; margin: 15px 0; }
+#ghostRecoveryForm input { padding: 8px; }
+#ghostRecoveryForm button { background: #bef264; border: 0; border-radius: 8px; font-weight: 700; padding: 10px; cursor: pointer; }
+#ghostRecoveryAdminLink { color: #bef264; }
+#kieMfaSetup p { margin: 12px 0; }
+#kieMfaQr { background: white; padding: 8px; border-radius: 8px; }
+
+
+
+#btnRecoverGhostPhone[hidden] { display: none !important; }
+
+#adminTabTemplates input:not([type="checkbox"]),
+#adminTabTemplates select,
+#adminTabTemplates textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 9px 11px;
+  border: 1px solid #3b4141;
+  border-radius: 8px;
+  background: #101214;
+  color: #f3f5ee;
+}
+#adminTabTemplates :is(input, select, textarea):focus-visible { outline: 2px solid #bef264; }
+.admin-template-form { display: grid; gap: 12px; max-width: 780px; }
+.admin-template-form label, .admin-template-toolbar label { display: grid; gap: 6px; }
+.admin-template-form label:has(input[type="checkbox"]) { display: flex; align-items: baseline; }
+.admin-template-toolbar { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; margin: 12px 0; }
+.admin-template-toolbar button {
+  min-height: 38px;
+  padding: 8px 14px;
+  border: 1px solid #424747;
+  border-radius: 8px;
+  background: #24282a;
+  color: #f3f5ee;
+  cursor: pointer;
+}
+.admin-template-toolbar button[value="active"] { border-color: #bef264; color: #bef264; }
+.admin-template-toolbar button:disabled { opacity: .5; cursor: default; }
+#adminTabTemplates [data-photo-fields]:not([hidden]),
+#adminTabTemplates [data-video-fields]:not([hidden]) { display: grid; gap: 10px; }
+
+#adminTabUsers input {
+  width: 100%;
+  min-width: 0;
+  padding: 9px 11px;
+  border: 1px solid #3b4141;
+  border-radius: 8px;
+  background: #101214;
+  color: #f3f5ee;
+}
+.admin-customer-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 155px), 1fr));
+  gap: 10px;
+  margin: 16px 0;
+}
+.admin-customer-summary > div {
+  background: #202225;
+  padding: 14px;
+  border: 1px solid #303439;
+  border-radius: 10px;
+}
+.admin-customer-summary dt { color: #a8afb5; font-size: .84rem; }
+.admin-customer-summary dd { margin: 5px 0 0; font-weight: 650; }
+#adminTabUsers [data-customer-personas], #adminTabUsers [data-customer-events] {
+  padding-left: 20px;
+  margin: 8px 0 18px;
+}
+#adminTabUsers [data-customer-events] { max-height: 280px; overflow-y: auto; }
+.admin-customer-confirm p { margin: 12px 0; }
+#adminTabUsers[aria-busy="true"] :is(button, input) { cursor: progress; }
+#adminTabUsers [hidden] { display: none !important; }
+
+.admin-customer-table-wrap { overflow-x: auto; margin: 14px 0; }
+.admin-customer-table { width: 100%; min-width: 600px; border-collapse: collapse; }
+.admin-customer-table :is(th, td) { text-align: left; padding: 10px 12px; border-bottom: 1px solid #34383c; }
+.admin-customer-table th { color: #c2c7ca; background: #202325; font-size: .85rem; }
+.admin-customer-table tr:hover td { background: #212522; }
+.admin-customer-table td strong { overflow-wrap: anywhere; }
+.admin-customer-table td small { display: block; color: #aeb5b9; }
+.admin-customer-table button {
+  padding: 6px 9px;
+  white-space: nowrap;
+  color: #daf9ae;
+  border: 1px solid #556840;
+  border-radius: 7px;
+  background: #232b1f;
+  cursor: pointer;
+}
+.admin-customer-table button:focus-visible { outline: 2px solid #bef264; outline-offset: 2px; }
+
+#tabAdminBtnFinance[hidden], #adminTabFinance [hidden] { display: none !important; }
+#adminTabFinance h3 { margin-top: 16px; }
+#adminTabFinance :is(input, select) {
+  width: 100%;
+  max-width: 285px;
+  padding: 8px 10px;
+  border: 1px solid #3d4540;
+  border-radius: 8px;
+  background: #111315;
+  color: #f3f5ee;
+}
+.admin-finance-cards { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(220px,100%),1fr)); gap: 12px; }
+.admin-finance-cards article { padding: 12px 16px; border-radius: 10px; background: #202325; }
+.admin-finance-cards h3 { color: #d9f8ad; }
+.admin-finance-cards dt { color: #b8bdbe; }
+.admin-finance-cards dd { margin: 0 0 6px; font-weight: 700; }
+.admin-finance-cards label { display: grid; gap: 5px; }
+.admin-finance-scroll { overflow-x: auto; }
+.admin-finance-scroll table { width: 100%; min-width: 630px; border-collapse: collapse; }
+.admin-finance-scroll :is(th,td) { padding: 8px; text-align: left; border-bottom: 1px solid #343a3c; }
+.admin-finance-scroll th { background: #222629; }

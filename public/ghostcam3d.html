@@ -51,6 +51,21 @@
       background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #fff; text-transform: uppercase;
     }
     .top-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .mode-switch {
+      display: inline-flex; background: rgba(255,255,255,0.05); border: 1px solid var(--border);
+      border-radius: 9px; padding: 3px; gap: 3px;
+    }
+    .mode-btn {
+      border: none; background: transparent; color: var(--muted); font-size: 11px; font-weight: 700;
+      padding: 5px 10px; border-radius: 6px; cursor: pointer; transition: all 0.15s;
+    }
+    .mode-btn.active {
+      background: linear-gradient(135deg, #db2777, #9333ea); color: #fff;
+    }
+    .vr-divider {
+      position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; background: rgba(255,255,255,0.28);
+      z-index: 7; pointer-events: none; display: none;
+    }
     .btn {
       border: 1px solid var(--border); background: rgba(255,255,255,0.06); color: var(--text);
       padding: 7px 12px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer;
@@ -172,11 +187,15 @@
       background: rgba(255,255,255,0.04); border: 1px solid var(--border); border-radius: 10px;
       overflow: hidden; display: flex; flex-direction: column;
     }
-    .take-card img { width: 100%; max-height: 210px; object-fit: cover; background: #000; }
-    .take-meta { padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; }
-    .take-angle { font-size: 11px; color: var(--accent2); font-weight: 600; }
-    .take-actions { display: flex; gap: 6px; }
-    .take-actions .btn { flex: 1; justify-content: center; padding: 6px 8px; font-size: 11px; }
+    .take-card img { width: 100%; max-height: 210px; object-fit: cover; background: #000; cursor: zoom-in; }
+    .take-meta { padding: 8px 10px; display: flex; flex-direction: column; gap: 7px; }
+    .take-angle { font-size: 11px; color: var(--accent2); font-weight: 600; line-height: 1.3; }
+    .take-actions { display: flex; flex-direction: column; gap: 6px; }
+    .take-actions-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .take-actions .btn { width: 100%; justify-content: center; padding: 7px 8px; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .take-lightbox { position: fixed; inset: 0; z-index: 9999; background: rgba(5,5,9,0.92); backdrop-filter: blur(8px); display: none; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 20px; }
+    .take-lightbox.open { display: flex; }
+    .take-lightbox img { max-width: 92vw; max-height: 80vh; border-radius: 12px; border: 1px solid rgba(255,255,255,0.14); object-fit: contain; background: #000; }
     .empty-takes {
       text-align: center; color: var(--muted); font-size: 12px; padding: 24px 10px;
       border: 1px dashed var(--border); border-radius: 10px; line-height: 1.5;
@@ -187,12 +206,22 @@
   <header class="topbar">
     <div class="brand">
       <span>🎥 GhostCam 3D</span>
-      <span class="badge">3DGS + GLB Real</span>
+      <span class="badge" id="modeBadge">3DGS + GLB Real</span>
+      <div class="mode-switch" role="tablist" aria-label="Modo de visualização">
+        <button type="button" class="mode-btn active" data-view-mode="3d">🧊 Cenário 3D</button>
+        <button type="button" class="mode-btn" data-view-mode="360">🌐 View 360°</button>
+        <button type="button" class="mode-btn" data-view-mode="depth360">🏔️ 360° Depth 3D</button>
+        <button type="button" class="mode-btn" data-view-mode="vr">🥽 Modo VR 360°</button>
+        <button type="button" class="mode-btn" data-view-mode="angles">📐 3D Angles</button>
+      </div>
     </div>
     <div class="top-actions">
       <input type="file" id="fileInput" accept=".ply,.spz,.splat,.ksplat,.sog,.glb,.gltf" style="display:none" />
+      <input type="file" id="file360Input" accept="image/jpeg,image/png,image/webp" style="display:none" />
       <button class="btn" id="btnUpload">📁 Abrir .PLY / .SPZ / .GLB</button>
+      <button class="btn" id="btnUpload360" style="display:none">🌐 Abrir Imagem 360°</button>
       <button class="btn" id="btnDemo">🦋 Demo 3DGS</button>
+      <button class="btn" id="btnVrFullscreen" style="display:none">⛶ Tela Cheia VR</button>
       <button class="btn" id="btnResetCam">🎯 Resetar Câmera</button>
       <button class="btn btn-snap" id="btnCapture">📸 Tirar Foto deste Ângulo</button>
     </div>
@@ -201,6 +230,42 @@
   <main class="workspace">
     <!-- Left Sidebar -->
     <aside class="sidebar">
+      <div class="control-group" style="border-color:rgba(236,72,153,0.35);background:rgba(236,72,153,0.05);">
+        <div class="section-title" style="color:#f9a8d4;display:flex;justify-content:space-between;align-items:center;">
+          <span>✨ Gerador 3D • 360° & Gaussian</span>
+          <span id="lblGen360Badge" style="font-size:9px;background:rgba(236,72,153,0.2);color:#fbcfe8;padding:2px 6px;border-radius:999px;">25 créd</span>
+        </div>
+        <input type="file" id="gen360FileInput" accept="image/jpeg,image/png,image/webp" style="display:none" />
+        <button type="button" id="btnGen360Pick" style="width:100%;height:78px;border:1.5px dashed rgba(236,72,153,0.45);border-radius:8px;background:rgba(0,0,0,0.35);color:#f9a8d4;font-size:11px;font-weight:700;cursor:pointer;position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;">
+          <span id="lblGen360Pick">📷 Escolher foto base</span>
+          <img id="imgGen360Preview" alt="" style="display:none;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;" />
+        </button>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:8px;">
+          <button type="button" class="btn active" id="btnGenModePano" style="justify-content:center;font-size:10.5px;padding:6px;">🌐 Panorama 360°</button>
+          <button type="button" class="btn" id="btnGenModePly" style="justify-content:center;font-size:10.5px;padding:6px;">🧊 Cena 3DGS (.PLY)</button>
+        </div>
+        <details id="detGen360Prompt" style="margin-top:8px;">
+          <summary style="font-size:10px;color:var(--muted);cursor:pointer;font-weight:600;">Ajustar prompt 360° (opcional)</summary>
+          <textarea id="txtGen360Prompt" rows="3" style="margin-top:6px;width:100%;background:rgba(0,0,0,0.45);border:1px solid var(--border);color:#fff;border-radius:6px;padding:6px;font-size:10.5px;resize:vertical;outline:none;">Create a 360 equirectangular panoramic image of this exact scene. An HDRI image captured on a 360 degree camera, equirectangular projection, expanding the surrounding environment seamlessly in all directions around the subject while preserving the exact subject, pose, outfit, lighting and style.</textarea>
+        </details>
+        <button type="button" class="btn btn-snap" id="btnRunGen360" style="width:100%;justify-content:center;margin-top:8px;padding:8px 10px;font-size:12px;">✨ Gerar Panorama 360° 4K</button>
+        <div id="lblGen360Status" style="font-size:10.5px;color:var(--muted);margin-top:6px;line-height:1.35;">Envie uma foto normal para expandir o cenário em 360° (~4 min) ou gerar um .PLY 3DGS para navegar e restaurar ângulos.</div>
+      </div>
+
+      <div class="control-group" id="boxDepth360Controls" style="display:none;border-color:rgba(56,189,248,0.38);background:rgba(56,189,248,0.06);">
+        <div class="section-title" style="color:#7dd3fc;">🏔️ Malha 360° com Profundidade</div>
+        <div class="slider-row">
+          <div class="slider-label"><span>Relevo 3D</span><span id="valDepthStrength">1.20</span></div>
+          <input type="range" id="rngDepthStrength" min="0" max="2.2" step="0.05" value="1.2" />
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">
+          <input type="file" id="depthMapFileInput" accept="image/jpeg,image/png,image/webp" style="display:none" />
+          <button type="button" class="btn" id="btnAutoDepth360" style="flex:1;justify-content:center;font-size:11px;">⚡ Gerar Depth IA</button>
+          <button type="button" class="btn" id="btnUploadDepthMap" style="flex:1;justify-content:center;font-size:11px;">🗺️ Subir Depth</button>
+        </div>
+        <div id="lblDepth360Info" style="font-size:10.5px;color:var(--muted);margin-top:6px;line-height:1.35;">Ande dentro do panorama 360° usando <b>W A S D</b>, <b>Q / E</b> ou os botões abaixo!</div>
+      </div>
+
       <div class="control-group">
         <div class="section-title">Carregar por URL (.ply / .spz / .glb)</div>
         <div class="url-row">
@@ -262,6 +327,7 @@
 
       <canvas id="glCanvas"></canvas>
 
+      <div id="vrDivider" class="vr-divider"></div>
       <div class="frame-guide" id="frameGuide" style="display:none;">
         <span class="frame-tag" id="frameTag">3:4</span>
       </div>
@@ -286,8 +352,74 @@
           </div>
           <div style="display:flex; gap:10px; flex-wrap:wrap; justify-content:center; margin-top:4px;">
             <button class="btn btn-primary" id="btnOverlayUpload">📁 Abrir .GLB / .PLY / .SPZ</button>
+            <button class="btn" id="btnOverlayUpload360">🌐 Abrir Panorama 360°</button>
             <button class="btn" id="btnOverlayDemo">🦋 Testar Demo 3DGS Agora</button>
           </div>
+        </div>
+      </div>
+
+      <!-- 3D Angles Studio Overlay (ANGLE TEST) -->
+      <div id="anglesStudioOverlay" style="display:none; position:absolute; inset:0; z-index:12; background:radial-gradient(circle at center,#121320 0%,#06060b 100%); align-items:center; justify-content:center; padding:20px; overflow-y:auto;">
+        <div style="width:100%; max-width:460px; background:#0c0d16; border:1px solid rgba(255,255,255,0.12); border-radius:16px; padding:16px; display:flex; flex-direction:column; gap:11px; box-shadow:0 20px 60px rgba(0,0,0,0.6);">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <div>
+              <div style="font-size:14px; font-weight:800; color:#fff;">📐 3D Angles Studio (Qwen MultiAngle)</div>
+              <div style="font-size:11px; color:var(--muted);">Gire a câmera ao redor da foto original (100% Uncensored)</div>
+            </div>
+            <span style="font-size:10px; background:rgba(236,72,153,0.2); color:#fbcfe8; padding:3px 8px; border-radius:999px; font-weight:700;">15 créd</span>
+          </div>
+          <input type="file" id="camAnglesFileInput" accept="image/jpeg,image/png,image/webp" style="display:none" />
+          <button type="button" id="btnCamAnglesPick" style="width:100%; height:72px; border:1.5px dashed rgba(236,72,153,0.45); border-radius:9px; background:rgba(0,0,0,0.35); color:#f9a8d4; font-size:11px; font-weight:700; cursor:pointer; position:relative; overflow:hidden; display:flex; align-items:center; justify-content:center;">
+            <span id="lblCamAnglesPick">📷 Escolher foto base (ou usa a última foto do .PLY)</span>
+            <img id="imgCamAnglesPreview" alt="" style="display:none; position:absolute; inset:0; width:100%; height:100%; object-fit:cover;" />
+          </button>
+          <div id="lblCamAnglesSks" style="font-size:11px; font-family:monospace; color:#fb7185; background:rgba(244,63,94,0.1); border:1px solid rgba(244,63,94,0.25); border-radius:7px; padding:5px 8px; text-align:center;">&lt;sks&gt; back view eye-level shot medium shot</div>
+          <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:6px;">
+            <select id="selCamAngleH" style="background:#11131d;border:1px solid rgba(244,114,182,0.35);color:#f9a8d4;font-size:11px;font-weight:700;border-radius:6px;padding:4px 6px;outline:none;">
+              <option value="0">H: front (0°)</option>
+              <option value="45">H: front-right (45°)</option>
+              <option value="90">H: right (90°)</option>
+              <option value="135">H: back-right (135°)</option>
+              <option value="180" selected>H: back (180°)</option>
+              <option value="225">H: back-left (225°)</option>
+              <option value="270">H: left (270°)</option>
+              <option value="315">H: front-left (315°)</option>
+            </select>
+            <select id="selCamAngleV" style="background:#11131d;border:1px solid rgba(52,211,153,0.35);color:#6ee7b7;font-size:11px;font-weight:700;border-radius:6px;padding:4px 6px;outline:none;">
+              <option value="-25">V: low-angle (-25°)</option>
+              <option value="0" selected>V: eye-level (0°)</option>
+              <option value="20">V: elevated (20°)</option>
+              <option value="45">V: high-angle (45°)</option>
+            </select>
+            <select id="selCamAngleZ" style="background:#11131d;border:1px solid rgba(251,191,36,0.35);color:#fcd34d;font-size:11px;font-weight:700;border-radius:6px;padding:4px 6px;outline:none;">
+              <option value="1.5">Z: wide shot</option>
+              <option value="5" selected>Z: medium shot</option>
+              <option value="8.5">Z: close-up</option>
+            </select>
+          </div>
+          <canvas id="cvsCamAngles3d" width="420" height="220" style="width:100%; height:205px; border-radius:10px; background:#06070c; border:1px solid rgba(255,255,255,0.08); cursor:grab; touch-action:none;"></canvas>
+          <div style="display:grid; grid-template-columns:1fr 1fr 1fr auto; gap:8px; align-items:center; background:#121320; border:1px solid rgba(255,255,255,0.07); border-radius:8px; padding:7px 10px; text-align:center;">
+            <div><div style="font-size:9px;color:var(--muted);font-weight:700;">HORIZONTAL</div><div id="valCamAngleH" style="font-size:13px;font-weight:800;color:#f472b6;">180°</div></div>
+            <div><div style="font-size:9px;color:var(--muted);font-weight:700;">VERTICAL</div><div id="valCamAngleV" style="font-size:13px;font-weight:800;color:#34d399;">0°</div></div>
+            <div><div style="font-size:9px;color:var(--muted);font-weight:700;">ZOOM</div><div id="valCamAngleZ" style="font-size:13px;font-weight:800;color:#fbbf24;">5.0</div></div>
+            <button type="button" class="btn" id="btnCamAnglesReset" style="padding:5px 8px;" title="Resetar">↺</button>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:5px; font-size:11px; color:var(--muted);">
+            <label style="display:grid; grid-template-columns:72px 1fr; align-items:center; gap:8px;"><span>Horizontal</span><input id="rngCamAngleH" type="range" min="0" max="360" step="1" value="180" style="accent-color:#f472b6;"></label>
+            <label style="display:grid; grid-template-columns:72px 1fr; align-items:center; gap:8px;"><span>Vertical</span><input id="rngCamAngleV" type="range" min="-30" max="60" step="1" value="0" style="accent-color:#34d399;"></label>
+            <label style="display:grid; grid-template-columns:72px 1fr; align-items:center; gap:8px;"><span>Zoom</span><input id="rngCamAngleZ" type="range" min="0" max="10" step="0.1" value="5" style="accent-color:#fbbf24;"></label>
+          </div>
+          <button type="button" class="btn btn-snap" id="btnRunCamAngles" style="width:100%; justify-content:center; padding:10px; font-size:12.5px;">📸 Gerar Foto deste Ângulo (15cr)</button>
+          <div id="lblCamAnglesStatus" style="font-size:11px; color:var(--muted); text-align:center;">Arraste o círculo 3D ou ajuste os sliders e gere — a foto cai direto nos Takes à direita.</div>
+        </div>
+      </div>
+
+      <!-- Take Lightbox Preview -->
+      <div id="takeLightbox" class="take-lightbox">
+        <img id="imgLightbox" src="" alt="Take" />
+        <div style="display:flex; gap:10px;">
+          <a id="lnkLightboxDl" class="btn btn-primary" href="#" download="ghostcam3d_take.png">⬇️ Baixar Foto</a>
+          <button type="button" class="btn" id="btnCloseLightbox">✕ Fechar Prévia</button>
         </div>
       </div>
     </section>
@@ -366,6 +498,287 @@
     let capturedTakes = [];
     let flipXState = false;
     let rotYSteps = 0;
+    let viewMode = '3d';
+    let panoMesh = null;
+    let panoBaseDirs = null;
+    let panoCurrentSrc = '';
+    let panoDepthDisparity = null;
+    let panoDepthWidth = 0;
+    let panoDepthHeight = 0;
+    let panoDepthStrength = 1.2;
+    let depthEstimatorPromise = null;
+    let depthEstimationBusy = false;
+    let panoLoaded = false;
+    const stereoCamL = new THREE.PerspectiveCamera(75, 1, 0.05, 500);
+    const stereoCamR = new THREE.PerspectiveCamera(75, 1, 0.05, 500);
+
+    function ensurePanoSphere() {
+      if (panoMesh) return panoMesh;
+      const geo = new THREE.SphereGeometry(1, 256, 128);
+      geo.scale(-1, 1, 1);
+      panoBaseDirs = new Float32Array(geo.attributes.position.array);
+      const mat = new THREE.MeshBasicMaterial({ color: 0x111520, toneMapped: false });
+      panoMesh = new THREE.Mesh(geo, mat);
+      panoMesh.visible = false;
+      scene.add(panoMesh);
+      applyPanoGeometryDisplacement(0);
+      return panoMesh;
+    }
+
+    function applyPanoGeometryDisplacement(strength) {
+      if (!panoMesh || !panoBaseDirs) return;
+      const geo = panoMesh.geometry;
+      const pos = geo.attributes.position;
+      const uv = geo.attributes.uv;
+      const arr = pos.array;
+      const hasDepth = Boolean(panoDepthDisparity && panoDepthWidth > 0 && panoDepthHeight > 0 && strength > 0.001);
+      const R_BASE = 4.2;
+
+      for (let i = 0; i < pos.count; i++) {
+        const i3 = i * 3;
+        let radius = 50.0;
+        if (hasDepth) {
+          const u = uv.getX(i);
+          const v = uv.getY(i);
+          const fx = (((1 - u) * panoDepthWidth) % panoDepthWidth + panoDepthWidth) % panoDepthWidth;
+          const fy = Math.max(0, Math.min(panoDepthHeight - 1, (1 - v) * (panoDepthHeight - 1)));
+          const x0 = Math.floor(fx);
+          const x1 = (x0 + 1) % panoDepthWidth;
+          const y0 = Math.floor(fy);
+          const y1 = Math.min(panoDepthHeight - 1, y0 + 1);
+          const tx = fx - x0;
+          const ty = fy - y0;
+          const d00 = panoDepthDisparity[y0 * panoDepthWidth + x0];
+          const d10 = panoDepthDisparity[y0 * panoDepthWidth + x1];
+          const d01 = panoDepthDisparity[y1 * panoDepthWidth + x0];
+          const d11 = panoDepthDisparity[y1 * panoDepthWidth + x1];
+          const d = (d00 * (1 - tx) + d10 * tx) * (1 - ty) + (d01 * (1 - tx) + d11 * tx) * ty;
+          radius = R_BASE / (0.48 + strength * d);
+        }
+        arr[i3] = panoBaseDirs[i3] * radius;
+        arr[i3 + 1] = panoBaseDirs[i3 + 1] * radius;
+        arr[i3 + 2] = panoBaseDirs[i3 + 2] * radius;
+      }
+      pos.needsUpdate = true;
+      geo.computeBoundingSphere();
+    }
+
+    function buildSmoothDisparityFromImage(imgSource) {
+      return new Promise((resolve, reject) => {
+        const finish = (imgEl) => {
+          const W = 512, H = 256;
+          const c = document.createElement('canvas');
+          c.width = W; c.height = H;
+          const ctx = c.getContext('2d', { willReadFrequently: true });
+          ctx.drawImage(imgEl, 0, 0, W, H);
+          const rgba = ctx.getImageData(0, 0, W, H).data;
+          let disp = new Float32Array(W * H);
+          let minV = 1, maxV = 0;
+          for (let i = 0; i < W * H; i++) {
+            const val = (rgba[i * 4] * 0.299 + rgba[i * 4 + 1] * 0.587 + rgba[i * 4 + 2] * 0.114) / 255;
+            disp[i] = val;
+            if (val < minV) minV = val;
+            if (val > maxV) maxV = val;
+          }
+          const span = Math.max(0.05, maxV - minV);
+          for (let i = 0; i < W * H; i++) disp[i] = (disp[i] - minV) / span;
+
+          // 3-pass wraparound horizontal + clamped vertical blur to prevent 360 seam cracks & spikes
+          const tmp = new Float32Array(W * H);
+          const rad = 3;
+          for (let pass = 0; pass < 3; pass++) {
+            for (let y = 0; y < H; y++) {
+              for (let x = 0; x < W; x++) {
+                let sum = 0;
+                for (let dx = -rad; dx <= rad; dx++) {
+                  sum += disp[y * W + ((x + dx + W) % W)];
+                }
+                tmp[y * W + x] = sum / (rad * 2 + 1);
+              }
+            }
+            for (let y = 0; y < H; y++) {
+              for (let x = 0; x < W; x++) {
+                let sum = 0;
+                for (let dy = -rad; dy <= rad; dy++) {
+                  const yy = Math.max(0, Math.min(H - 1, y + dy));
+                  sum += tmp[yy * W + x];
+                }
+                disp[y * W + x] = sum / (rad * 2 + 1);
+              }
+            }
+          }
+          resolve({ disp, width: W, height: H });
+        };
+
+        if (imgSource instanceof HTMLCanvasElement || imgSource instanceof HTMLImageElement) {
+          finish(imgSource);
+          return;
+        }
+        const im = new Image();
+        im.crossOrigin = 'anonymous';
+        im.onload = () => finish(im);
+        im.onerror = () => reject(new Error('depth_load_failed'));
+        im.src = imgSource;
+      });
+    }
+
+    async function estimateDepthForCurrentPano() {
+      if (!panoCurrentSrc || depthEstimationBusy) return;
+      depthEstimationBusy = true;
+      const info = document.getElementById('lblDepth360Info');
+      try {
+        setStatus('Estimando mapa de profundidade 3D com IA…', true);
+        if (info) info.textContent = '⏳ Calculando relevo 3D da cena com Depth-Anything-V2… (1ª vez baixa o modelo leve no navegador)';
+        if (!depthEstimatorPromise) {
+          const tf = await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.4.0');
+          tf.env.allowLocalModels = false;
+          let device = 'wasm';
+          if (navigator.gpu) {
+            try {
+              const adapter = await navigator.gpu.requestAdapter();
+              if (adapter) device = 'webgpu';
+            } catch {}
+          }
+          depthEstimatorPromise = tf.pipeline('depth-estimation', 'onnx-community/depth-anything-v2-small', { device })
+            .catch(() => tf.pipeline('depth-estimation', 'onnx-community/depth-anything-v2-small', { device: 'wasm' }));
+        }
+        const estimator = await depthEstimatorPromise;
+        // Downscale source to 1024x512 for fast inference
+        const smallUrl = await new Promise((resolve, reject) => {
+          const im = new Image();
+          im.crossOrigin = 'anonymous';
+          im.onload = () => {
+            const c = document.createElement('canvas');
+            c.width = 1024; c.height = 512;
+            c.getContext('2d').drawImage(im, 0, 0, 1024, 512);
+            resolve(c.toDataURL('image/jpeg', 0.9));
+          };
+          im.onerror = reject;
+          im.src = panoCurrentSrc;
+        });
+        const out = await estimator(smallUrl);
+        const depthRaw = out?.depth;
+        if (!depthRaw) throw new Error('no_depth_output');
+        const depthCanvas = depthRaw.toCanvas();
+        const { disp, width, height } = await buildSmoothDisparityFromImage(depthCanvas);
+        panoDepthDisparity = disp;
+        panoDepthWidth = width;
+        panoDepthHeight = height;
+        if (viewMode === 'depth360') applyPanoGeometryDisplacement(panoDepthStrength);
+        setStatus('✓ Malha 360° Depth 3D pronta — use W A S D para andar!', false);
+        if (info) info.innerHTML = '✓ Profundidade 3D ativa! Use <b>W A S D</b>, <b>Q / E</b> ou os botões abaixo para caminhar dentro da cena.';
+      } catch (err) {
+        console.warn('Depth IA error:', err);
+        setStatus('Não foi possível calcular o Depth IA automático; você pode subir um Depth Map manual.', false);
+        if (info) info.textContent = 'Falha ao rodar Depth IA no navegador. Use "Subir Depth" se tiver um mapa de profundidade.';
+      } finally {
+        depthEstimationBusy = false;
+      }
+    }
+
+    function loadPanorama360(src, label = 'Panorama 360°', depthSrc = '') {
+      const sphere = ensurePanoSphere();
+      setStatus(`Carregando ${label}…`, true);
+      const loader = new THREE.TextureLoader();
+      loader.setCrossOrigin('anonymous');
+      loader.load(src, async tex => {
+        tex.colorSpace = THREE.SRGBColorSpace;
+        sphere.material.color.setHex(0xffffff);
+        sphere.material.map = tex;
+        sphere.material.needsUpdate = true;
+        panoCurrentSrc = src;
+        panoDepthDisparity = null;
+        panoLoaded = true;
+        if (depthSrc) {
+          try {
+            const { disp, width, height } = await buildSmoothDisparityFromImage(depthSrc);
+            panoDepthDisparity = disp;
+            panoDepthWidth = width;
+            panoDepthHeight = height;
+          } catch {}
+        }
+        if (viewMode === '3d') setViewMode('360');
+        else setViewMode(viewMode);
+        emptyOverlay.style.display = 'none';
+        frameGuide.style.display = (viewMode === 'vr' || activeRatio === 'full') ? 'none' : 'block';
+        hudBottom.style.display = 'flex';
+        setStatus(`✓ ${label} carregado (${viewMode === 'vr' ? 'Modo VR 360°' : viewMode === 'depth360' ? '360° Depth 3D' : 'View 360°'})`, false);
+        if (viewMode === 'depth360' && !panoDepthDisparity) {
+          estimateDepthForCurrentPano();
+        }
+      }, undefined, () => {
+        setStatus('Erro ao carregar imagem 360°. Use JPG, PNG ou WebP equiretangular.', false);
+      });
+    }
+
+    function setViewMode(nextMode) {
+      viewMode = ['3d', '360', 'depth360', 'vr', 'angles'].includes(nextMode) ? nextMode : '3d';
+      document.querySelectorAll('.mode-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.viewMode === viewMode);
+      });
+      const isAngles = viewMode === 'angles';
+      const isPano = viewMode === '360' || viewMode === 'depth360' || viewMode === 'vr';
+      const isDepth360 = viewMode === 'depth360';
+      document.getElementById('anglesStudioOverlay').style.display = isAngles ? 'flex' : 'none';
+      if (isAngles) syncCamAnglesSource();
+      document.getElementById('modeBadge').textContent = isAngles ? '3D ANGLES STUDIO' : viewMode === 'vr' ? 'VR 360° STEREO' : isDepth360 ? '360° DEPTH 3D (6DoF)' : viewMode === '360' ? 'VIEW 360°' : '3DGS + GLB Real';
+      document.getElementById('btnUpload').style.display = (isPano || isAngles) ? 'none' : 'inline-flex';
+      document.getElementById('btnDemo').style.display = (isPano || isAngles) ? 'none' : 'inline-flex';
+      document.getElementById('btnUpload360').style.display = isPano ? 'inline-flex' : 'none';
+      document.getElementById('btnVrFullscreen').style.display = viewMode === 'vr' ? 'inline-flex' : 'none';
+      document.getElementById('vrDivider').style.display = viewMode === 'vr' && panoLoaded ? 'block' : 'none';
+      document.getElementById('boxDepth360Controls').style.display = isDepth360 ? 'block' : 'none';
+
+      if (currentSplat) currentSplat.visible = !isPano && !isAngles;
+      if (panoMesh) {
+        panoMesh.visible = isPano && panoLoaded;
+        applyPanoGeometryDisplacement(isDepth360 ? panoDepthStrength : 0);
+      }
+
+      renderer.toneMapping = isPano ? THREE.NoToneMapping : THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = isPano ? 1.0 : 1.1;
+
+      if (isAngles) {
+        emptyOverlay.style.display = 'none';
+        frameGuide.style.display = 'none';
+        hudBottom.style.display = 'none';
+        drawCamAngles3d();
+        setStatus('3D Angles ativo — arraste o círculo 3D e gere qualquer ângulo!', false);
+      } else if (isPano) {
+        camera.fov = isDepth360 ? 68 : 75;
+        camera.updateProjectionMatrix();
+        camera.position.set(0, 0, 0.01);
+        controls.target.set(0, 0, 0);
+        controls.enablePan = isDepth360;
+        controls.enableZoom = false;
+        controls.minDistance = 0.01;
+        controls.maxDistance = 0.05;
+        controls.update();
+        emptyOverlay.style.display = panoLoaded ? 'none' : 'flex';
+        frameGuide.style.display = (panoLoaded && viewMode !== 'vr' && activeRatio !== 'full') ? 'block' : 'none';
+        hudBottom.style.display = panoLoaded ? 'flex' : 'none';
+        if (!panoLoaded) {
+          setStatus('Carregue ou gere uma imagem 360° equiretangular (2:1)', false);
+        } else if (isDepth360) {
+          if (!panoDepthDisparity) {
+            estimateDepthForCurrentPano();
+          } else {
+            setStatus('360° Depth 3D ativo — use W A S D ou os botões para andar!', false);
+          }
+        } else {
+          setStatus(viewMode === 'vr' ? 'Modo VR 360° ativo — coloque no visor ou tela cheia' : 'View 360° ativo — arraste para girar', false);
+        }
+      } else {
+        controls.enablePan = true;
+        controls.enableZoom = true;
+        controls.minDistance = 0.05;
+        controls.maxDistance = 50;
+        emptyOverlay.style.display = currentSplat ? 'none' : 'flex';
+        frameGuide.style.display = (currentSplat && activeRatio !== 'full') ? 'block' : 'none';
+        hudBottom.style.display = currentSplat ? 'flex' : 'none';
+        if (currentSplat) resetCamera();
+      }
+    }
 
     function setStatus(msg, busy = false) {
       statusText.textContent = msg;
@@ -385,7 +798,8 @@
     resizeRenderer();
 
     function updateFrameGuide() {
-      if (!currentSplat || activeRatio === 'full') {
+      const hasScene = viewMode === '3d' ? Boolean(currentSplat) : panoLoaded;
+      if (!hasScene || viewMode === 'vr' || activeRatio === 'full') {
         frameGuide.style.display = 'none';
         return;
       }
@@ -510,6 +924,49 @@
     document.getElementById('btnOverlayUpload').onclick = () => fileInput.click();
     fileInput.onchange = e => loadLocalFile(e.target.files[0]);
 
+    const file360Input = document.getElementById('file360Input');
+    document.getElementById('btnUpload360').onclick = () => file360Input.click();
+    document.getElementById('btnOverlayUpload360').onclick = () => file360Input.click();
+    file360Input.onchange = e => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      loadPanorama360(URL.createObjectURL(file), file.name);
+    };
+    document.querySelectorAll('.mode-btn').forEach(btn => {
+      btn.onclick = () => setViewMode(btn.dataset.viewMode);
+    });
+    document.getElementById('btnVrFullscreen').onclick = () => {
+      if (document.fullscreenElement) document.exitFullscreen();
+      else viewportWrap.requestFullscreen?.();
+    };
+
+    const depthMapFileInput = document.getElementById('depthMapFileInput');
+    document.getElementById('btnAutoDepth360').onclick = () => {
+      if (!panoLoaded) { setStatus('Carregue ou gere uma imagem 360° primeiro.', false); return; }
+      estimateDepthForCurrentPano();
+    };
+    document.getElementById('btnUploadDepthMap').onclick = () => depthMapFileInput.click();
+    depthMapFileInput.onchange = async e => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const { disp, width, height } = await buildSmoothDisparityFromImage(URL.createObjectURL(file));
+        panoDepthDisparity = disp;
+        panoDepthWidth = width;
+        panoDepthHeight = height;
+        if (viewMode === 'depth360') applyPanoGeometryDisplacement(panoDepthStrength);
+        document.getElementById('lblDepth360Info').innerHTML = `✓ Depth Map <b>${file.name}</b> aplicado! Use <b>W A S D</b> para andar.`;
+        setStatus('✓ Depth Map carregado na malha 360°', false);
+      } catch {
+        setStatus('Erro ao carregar Depth Map.', false);
+      }
+    };
+    document.getElementById('rngDepthStrength').addEventListener('input', e => {
+      panoDepthStrength = Number(e.target.value);
+      document.getElementById('valDepthStrength').textContent = panoDepthStrength.toFixed(2);
+      if (viewMode === 'depth360') applyPanoGeometryDisplacement(panoDepthStrength);
+    });
+
     const DEMO_URL = 'https://sparkjs.dev/assets/splats/butterfly.spz';
     document.getElementById('btnDemo').onclick = () => loadSplat(DEMO_URL, 'Demo 3DGS (Butterfly)', false);
     document.getElementById('btnOverlayDemo').onclick = () => loadSplat(DEMO_URL, 'Demo 3DGS (Butterfly)', false);
@@ -550,12 +1007,24 @@
       });
     });
 
+    function syncDepth360Target() {
+      if (viewMode !== 'depth360') return;
+      const forward = new THREE.Vector3();
+      camera.getWorldDirection(forward);
+      controls.target.copy(camera.position).addScaledVector(forward, 0.02);
+    }
+
     function moveCamera(forwardAmt, rightAmt) {
       const forward = new THREE.Vector3();
       camera.getWorldDirection(forward);
       const right = new THREE.Vector3().crossVectors(forward, camera.up).normalize();
       camera.position.addScaledVector(forward, forwardAmt).addScaledVector(right, rightAmt);
-      controls.target.addScaledVector(forward, forwardAmt).addScaledVector(right, rightAmt);
+      if (viewMode === 'depth360') {
+        clampDepth360Camera();
+        syncDepth360Target();
+      } else {
+        controls.target.addScaledVector(forward, forwardAmt).addScaledVector(right, rightAmt);
+      }
       controls.update();
     }
 
@@ -575,16 +1044,29 @@
       const forward = new THREE.Vector3();
       camera.getWorldDirection(forward);
       const right = new THREE.Vector3().crossVectors(forward, camera.up).normalize();
-      if (keys['w'] || keys['arrowup']) { camera.position.addScaledVector(forward, moveSpeed); controls.target.addScaledVector(forward, moveSpeed); }
-      if (keys['s'] || keys['arrowdown']) { camera.position.addScaledVector(forward, -moveSpeed); controls.target.addScaledVector(forward, -moveSpeed); }
-      if (keys['a'] || keys['arrowleft']) { camera.position.addScaledVector(right, -moveSpeed); controls.target.addScaledVector(right, -moveSpeed); }
-      if (keys['d'] || keys['arrowright']) { camera.position.addScaledVector(right, moveSpeed); controls.target.addScaledVector(right, moveSpeed); }
-      if (keys['e']) { camera.position.y += moveSpeed; controls.target.y += moveSpeed; }
-      if (keys['q']) { camera.position.y -= moveSpeed; controls.target.y -= moveSpeed; }
+      let moved = false;
+      if (keys['w'] || keys['arrowup']) { camera.position.addScaledVector(forward, moveSpeed); moved = true; }
+      if (keys['s'] || keys['arrowdown']) { camera.position.addScaledVector(forward, -moveSpeed); moved = true; }
+      if (keys['a'] || keys['arrowleft']) { camera.position.addScaledVector(right, -moveSpeed); moved = true; }
+      if (keys['d'] || keys['arrowright']) { camera.position.addScaledVector(right, moveSpeed); moved = true; }
+      if (keys['e']) { camera.position.y += moveSpeed; moved = true; }
+      if (keys['q']) { camera.position.y -= moveSpeed; moved = true; }
+      if (moved) {
+        if (viewMode === 'depth360') {
+          clampDepth360Camera();
+          syncDepth360Target();
+        } else {
+          controls.target.copy(camera.position).addScaledVector(forward, camera.position.distanceTo(controls.target));
+        }
+      }
     }
 
     function captureTake() {
-      if (!currentSplat) return;
+      const isPano = viewMode === '360' || viewMode === 'depth360' || viewMode === 'vr';
+      if (isPano ? !panoLoaded : !currentSplat) return;
+      if (viewMode === 'vr') setViewMode('360');
+      renderer.setScissorTest(false);
+      renderer.setViewport(0, 0, viewportWrap.clientWidth, viewportWrap.clientHeight);
       renderer.render(scene, camera);
       const cw = canvas.width;
       const ch = canvas.height;
@@ -616,10 +1098,32 @@
       renderTakes();
     }
 
+    function saveTakesToStorage() {
+      try {
+        localStorage.setItem('ghostcam_saved_takes', JSON.stringify(capturedTakes.slice(0, 6)));
+      } catch {}
+    }
+
+    function openTakeLightbox(url) {
+      const box = document.getElementById('takeLightbox');
+      const img = document.getElementById('imgLightbox');
+      const dl = document.getElementById('lnkLightboxDl');
+      if (img) img.src = url;
+      if (dl) dl.href = url;
+      if (box) box.classList.add('open');
+    }
+    document.getElementById('btnCloseLightbox')?.addEventListener('click', () => {
+      document.getElementById('takeLightbox')?.classList.remove('open');
+    });
+    document.getElementById('takeLightbox')?.addEventListener('click', (e) => {
+      if (e.target.id === 'takeLightbox') e.currentTarget.classList.remove('open');
+    });
+
     function renderTakes() {
+      saveTakesToStorage();
       takesCount.textContent = capturedTakes.length;
       if (!capturedTakes.length) {
-        takesList.innerHTML = `<div class="empty-takes">Entre na cena 3D, escolha o ângulo e clique em<br><b>"📸 Tirar Foto deste Ângulo"</b>.<br><br>Você pode baixar ou enviar o frame direto para o <b>Eros-Image</b> refinar em 2K/4K!</div>`;
+        takesList.innerHTML = `<div class="empty-takes">Entre na cena 3D, escolha o ângulo e clique em<br><b>"📸 Tirar Foto deste Ângulo"</b>.<br><br>Você pode baixar ou clicar em <b>EROS - GAUSSIAN POSE RESTORE</b> para restaurar em fotorrealismo!</div>`;
         return;
       }
       takesList.innerHTML = '';
@@ -627,21 +1131,26 @@
         const card = document.createElement('div');
         card.className = 'take-card';
         card.innerHTML = `
-          <img src="${take.dataUrl}" alt="Take ${idx+1}" />
+          <img src="${take.dataUrl}" alt="Take ${idx+1}" title="Clique para ampliar" />
           <div class="take-meta">
             <div class="take-angle">Take #${capturedTakes.length - idx} • ${take.angleDesc}</div>
             <div class="take-actions">
-              <button class="btn" data-dl="${take.id}">⬇️ Baixar</button>
-              <button class="btn btn-primary" data-send="${take.id}">✨ Usar no Eros-Image</button>
+              <div class="take-actions-row">
+                <button class="btn" data-dl="${take.id}">⬇️ Baixar</button>
+                <button class="btn btn-primary" data-send="${take.id}">✨ Usar no Eros</button>
+              </div>
+              <button class="btn btn-snap" data-restore="${take.id}" style="color:#fff;">🪄 EROS - GAUSSIAN POSE RESTORE (15cr)</button>
             </div>
           </div>
         `;
+        card.querySelector('img').onclick = () => openTakeLightbox(take.dataUrl);
         card.querySelector('[data-dl]').onclick = () => {
           const a = document.createElement('a');
           a.href = take.dataUrl;
           a.download = `ghostcam3d_splat_${take.id}.png`;
           a.click();
         };
+        card.querySelector('[data-restore]').onclick = () => restoreTakeWithGaussian(take, card.querySelector('[data-restore]'));
         card.querySelector('[data-send]').onclick = () => {
           if (window.parent && window.parent !== window) {
             window.parent.postMessage({
@@ -669,14 +1178,580 @@
       if (e.data?.type === 'GHOSTCAM3D_LOAD_SPLAT' && e.data.url) {
         loadSplat(e.data.url, e.data.label || 'Cena 3D', Boolean(e.data.autoFlip));
       }
+      if (e.data?.type === 'GHOSTCAM3D_LOAD_PANO' && e.data.url) {
+        loadPanorama360(e.data.url, e.data.label || 'Panorama 360°');
+      }
     });
 
+    // --- GERADOR DIRETO EROS-IMAGE 360 VIEW DENTRO DO GHOSTCAM 3D ---
+    let gen360SourceDataUrl = '';
+    let gen360InFlight = false;
+
+    function compressGen360Image(file, maxSide = 1536, quality = 0.92) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        const url = URL.createObjectURL(file);
+        img.onload = () => {
+          URL.revokeObjectURL(url);
+          let w = img.naturalWidth || 1024;
+          let h = img.naturalHeight || 1024;
+          if (Math.max(w, h) > maxSide) {
+            const scale = maxSide / Math.max(w, h);
+            w = Math.round(w * scale);
+            h = Math.round(h * scale);
+          }
+          const c = document.createElement('canvas');
+          c.width = w;
+          c.height = h;
+          c.getContext('2d').drawImage(img, 0, 0, w, h);
+          resolve(c.toDataURL('image/jpeg', quality));
+        };
+        img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('invalid_image')); };
+        img.src = url;
+      });
+    }
+
+    async function resolveGhostLensAuthToken() {
+      if (window.parent && window.parent !== window) {
+        const fromParent = await new Promise(resolve => {
+          const reqId = 'tok_' + Date.now();
+          const timer = setTimeout(() => { window.removeEventListener('message', onMsg); resolve(''); }, 1200);
+          function onMsg(ev) {
+            if (ev.data?.type === 'GHOSTCAM3D_TOKEN' && ev.data.requestId === reqId) {
+              clearTimeout(timer);
+              window.removeEventListener('message', onMsg);
+              resolve(ev.data.token || '');
+            }
+          }
+          window.addEventListener('message', onMsg);
+          window.parent.postMessage({ type: 'GHOSTCAM3D_GET_TOKEN', requestId: reqId }, '*');
+        });
+        if (fromParent) return fromParent;
+      }
+      try {
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i) || '';
+          if (/^sb-.*-auth-token$/.test(k)) {
+            const parsed = JSON.parse(localStorage.getItem(k) || '{}');
+            const tok = parsed?.access_token || parsed?.currentSession?.access_token;
+            if (tok) return tok;
+          }
+        }
+      } catch {}
+      return '';
+    }
+
+    const gen360FileInput = document.getElementById('gen360FileInput');
+    const lblGen360Status = document.getElementById('lblGen360Status');
+    const btnRunGen360 = document.getElementById('btnRunGen360');
+    const btnGenModePano = document.getElementById('btnGenModePano');
+    const btnGenModePly = document.getElementById('btnGenModePly');
+    const lblGen360Badge = document.getElementById('lblGen360Badge');
+    const detGen360Prompt = document.getElementById('detGen360Prompt');
+    let gen3dType = 'pano';
+    let currentSplatOriginalImage = (() => { try { return localStorage.getItem('ghostcam_original_ref') || ''; } catch { return ''; } })();
+
+    function setGen3dType(type) {
+      gen3dType = type === 'ply' ? 'ply' : 'pano';
+      btnGenModePano?.classList.toggle('active', gen3dType === 'pano');
+      btnGenModePly?.classList.toggle('active', gen3dType === 'ply');
+      if (lblGen360Badge) lblGen360Badge.textContent = gen3dType === 'ply' ? '10 créd' : '25 créd';
+      if (detGen360Prompt) detGen360Prompt.style.display = gen3dType === 'ply' ? 'none' : 'block';
+      btnRunGen360.textContent = gen3dType === 'ply' ? '🧊 Gerar Cena 3DGS (.PLY)' : '✨ Gerar Panorama 360° 4K';
+      if (!gen360InFlight) {
+        lblGen360Status.textContent = gen3dType === 'ply'
+          ? 'Gera um arquivo .PLY navegável a partir da foto e já salva a original para restaurar os takes.'
+          : 'Envie uma foto normal para expandir o cenário em 360° (~4 min) e abrir direto aqui.';
+      }
+    }
+    if (btnGenModePano) btnGenModePano.onclick = () => setGen3dType('pano');
+    if (btnGenModePly) btnGenModePly.onclick = () => setGen3dType('ply');
+
+    async function restoreTakeWithGaussian(take, btnEl) {
+      const token = await resolveGhostLensAuthToken();
+      if (!token) { setStatus('Entre na sua conta do GhostLens para restaurar.', false); return; }
+      let origRef = currentSplatOriginalImage || gen360SourceDataUrl;
+      if (!origRef) {
+        origRef = await new Promise((resolve) => {
+          const inp = document.createElement('input');
+          inp.type = 'file';
+          inp.accept = 'image/jpeg,image/png,image/webp';
+          inp.onchange = async (ev) => {
+            const f = ev.target.files?.[0];
+            if (!f) return resolve('');
+            resolve(await compressGen360Image(f));
+          };
+          inp.click();
+        });
+        if (!origRef) return;
+        currentSplatOriginalImage = origRef;
+        try { localStorage.setItem('ghostcam_original_ref', origRef); } catch {}
+      }
+      if (btnEl) { btnEl.disabled = true; btnEl.textContent = '⏳ Restaurando...'; }
+      setStatus('Restaurando take 3DGS com Gaussian IA (Uncensored)...', true);
+      try {
+        const res = await fetch('/api/wavespeed_proxy', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify({
+            action: 'creator_generate',
+            provider: 'eros',
+            model: 'eros_gaussian_restore',
+            engine_key: 'eros_gaussian_restore',
+            workflow_key: 'eros_gaussian_restore',
+            splat_image: take.dataUrl,
+            reference_image: origRef,
+            speed_mode: 'ghostflash',
+            use_lora: false,
+            references: []
+          })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.task_id) throw new Error(data.message || data.error || 'Falha ao iniciar restauração.');
+        let finalUrl = '';
+        for (let attempt = 0; attempt < 160; attempt++) {
+          await new Promise(r => setTimeout(r, 2500));
+          const pollRes = await fetch('/api/wavespeed_proxy', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+            body: JSON.stringify({ action: 'creator_status', task_id: data.task_id })
+          });
+          const pollData = await pollRes.json().catch(() => ({}));
+          if (!pollRes.ok) throw new Error(pollData.message || 'Erro ao consultar restauração.');
+          if (pollData.status === 'failed') throw new Error(pollData.message || 'A restauração falhou.');
+          if (pollData.status === 'success') {
+            finalUrl = pollData.image_url || (pollData.media_urls && pollData.media_urls[0]) || '';
+            break;
+          }
+        }
+        if (!finalUrl) throw new Error('Tempo limite atingido na restauração.');
+        capturedTakes.unshift({ id: Date.now(), dataUrl: finalUrl, angleDesc: `✨ Restaurada • ${take.angleDesc}`, ratio: take.ratio });
+        renderTakes();
+        setStatus('✓ Foto restaurada com EROS - GAUSSIAN POSE RESTORE adicionada aos Takes!', false);
+      } catch (err) {
+        setStatus(`Erro na restauração: ${err.message}`, false);
+      } finally {
+        if (btnEl) { btnEl.disabled = false; btnEl.textContent = '🪄 EROS - GAUSSIAN POSE RESTORE (15cr)'; }
+      }
+    }
+
+    document.getElementById('btnGen360Pick').onclick = () => gen360FileInput.click();
+    gen360FileInput.onchange = async e => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        gen360SourceDataUrl = await compressGen360Image(file);
+        currentSplatOriginalImage = gen360SourceDataUrl;
+        try { localStorage.setItem('ghostcam_original_ref', gen360SourceDataUrl); } catch {}
+        const prev = document.getElementById('imgGen360Preview');
+        prev.src = gen360SourceDataUrl;
+        prev.style.display = 'block';
+        lblGen360Status.textContent = gen3dType === 'ply'
+          ? `${file.name} pronta • clique em Gerar Cena 3DGS (.PLY).`
+          : `${file.name} pronta • clique em Gerar Panorama 360° 4K.`;
+      } catch {
+        lblGen360Status.textContent = 'Não foi possível ler a imagem selecionada.';
+      }
+    };
+
+    btnRunGen360.onclick = async () => {
+      if (gen360InFlight) return;
+      if (!gen360SourceDataUrl) {
+        lblGen360Status.textContent = 'Escolha uma foto primeiro.';
+        gen360FileInput.click();
+        return;
+      }
+      const token = await resolveGhostLensAuthToken();
+      if (!token) {
+        lblGen360Status.textContent = 'Entre na sua conta do GhostLens para gerar em 3D.';
+        return;
+      }
+      const isPly = gen3dType === 'ply';
+      gen360InFlight = true;
+      btnRunGen360.disabled = true;
+      const startedAt = Date.now();
+      const tick = setInterval(() => {
+        const sec = Math.floor((Date.now() - startedAt) / 1000);
+        const mm = String(Math.floor(sec / 60)).padStart(2, '0');
+        const ss = String(sec % 60).padStart(2, '0');
+        lblGen360Status.textContent = isPly ? `⏳ Gerando .PLY 3DGS… ${mm}:${ss}` : `⏳ Gerando 360° 4K… ${mm}:${ss} (leva ~4 min)`;
+        setStatus(isPly ? `Gerando Cena 3DGS (.PLY)… ${mm}:${ss}` : `Gerando EROS-IMAGE 360 VIEW… ${mm}:${ss}`, true);
+      }, 1000);
+
+      try {
+        const promptText = document.getElementById('txtGen360Prompt').value.trim();
+        const bodyPayload = isPly
+          ? {
+              action: 'creator_generate',
+              provider: 'eros',
+              model: 'eros_gaussian_ply',
+              engine_key: 'eros_gaussian_ply',
+              workflow_key: 'eros_gaussian_ply',
+              image: gen360SourceDataUrl,
+              focal_length_mm: 30,
+              speed_mode: 'ghostflash',
+              use_lora: false,
+              references: []
+            }
+          : {
+              action: 'creator_generate',
+              provider: 'eros',
+              model: 'eros_image_360_view',
+              engine_key: 'eros_image_360_view',
+              workflow_key: 'eros_image_360_view',
+              image: gen360SourceDataUrl,
+              prompt: promptText,
+              speed_mode: 'ghostflash',
+              use_lora: false,
+              references: []
+            };
+        const res = await fetch('/api/wavespeed_proxy', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify(bodyPayload)
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.task_id) {
+          throw new Error(data.message || data.error || 'Falha ao iniciar geração 3D.');
+        }
+
+        let finalUrl = '';
+        for (let attempt = 0; attempt < 240; attempt++) {
+          await new Promise(r => setTimeout(r, 3000));
+          const pollRes = await fetch('/api/wavespeed_proxy', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+            body: JSON.stringify({ action: 'creator_status', task_id: data.task_id })
+          });
+          const pollData = await pollRes.json().catch(() => ({}));
+          if (!pollRes.ok) throw new Error(pollData.message || 'Erro ao consultar renderização.');
+          if (pollData.status === 'failed') throw new Error(pollData.message || 'A geração 3D falhou.');
+          if (pollData.status === 'success') {
+            finalUrl = pollData.model_url || pollData.image_url || (pollData.media_urls && pollData.media_urls[0]) || '';
+            break;
+          }
+        }
+        if (!finalUrl) throw new Error('Tempo limite atingido ao aguardar o resultado 3D.');
+        if (isPly) {
+          currentSplatOriginalImage = gen360SourceDataUrl;
+          try {
+            localStorage.setItem('ghostcam_original_ref', gen360SourceDataUrl);
+            localStorage.setItem('ghostcam_last_ply_url', finalUrl);
+          } catch {}
+          setViewMode('3d');
+          document.getElementById('splatUrlInput').value = finalUrl;
+          await loadSplat(finalUrl, 'Cena 3DGS (.PLY)', true, 'ply');
+          lblGen360Status.textContent = '✓ Cena .PLY carregada! Navegue, tire foto e clique em EROS - GAUSSIAN POSE RESTORE.';
+        } else {
+          setViewMode('360');
+          loadPanorama360(finalUrl, 'EROS-IMAGE 360 VIEW (4K)');
+          lblGen360Status.textContent = '✓ Panorama 360° 4K gerado e carregado na esfera!';
+        }
+      } catch (err) {
+        lblGen360Status.textContent = `Erro: ${err.message || 'falha na geração 3D'}`;
+        setStatus('Falha ao gerar cena 3D', false);
+      } finally {
+        clearInterval(tick);
+        gen360InFlight = false;
+        btnRunGen360.disabled = false;
+      }
+    };
+
+    function clampDepth360Camera() {
+      if (viewMode !== 'depth360') return;
+      const maxR = 2.6;
+      if (camera.position.length() > maxR) camera.position.setLength(maxR);
+    }
+
+    canvas.addEventListener('wheel', e => {
+      if (viewMode !== 'depth360') return;
+      e.preventDefault();
+      moveCamera(-e.deltaY * 0.004, 0);
+    }, { passive: false });
+
     renderer.setAnimationLoop(() => {
-      handleKeyboard();
-      controls.update();
-      if (currentSplat) angleHint.textContent = describeCurrentAngle();
-      renderer.render(scene, camera);
+      if (viewMode === '3d') {
+        handleKeyboard();
+        controls.update();
+        if (currentSplat) angleHint.textContent = describeCurrentAngle();
+        renderer.setScissorTest(false);
+        renderer.setViewport(0, 0, viewportWrap.clientWidth, viewportWrap.clientHeight);
+        renderer.render(scene, camera);
+      } else if (viewMode === 'depth360') {
+        handleKeyboard();
+        clampDepth360Camera();
+        controls.update();
+        angleHint.textContent = '360° Depth 3D (W A S D / Q E)';
+        renderer.setScissorTest(false);
+        renderer.setViewport(0, 0, viewportWrap.clientWidth, viewportWrap.clientHeight);
+        renderer.render(scene, camera);
+      } else if (viewMode === '360') {
+        controls.update();
+        angleHint.textContent = '360° View';
+        renderer.setScissorTest(false);
+        renderer.setViewport(0, 0, viewportWrap.clientWidth, viewportWrap.clientHeight);
+        renderer.render(scene, camera);
+      } else {
+        controls.update();
+        angleHint.textContent = 'VR 360° Stereo';
+        const w = viewportWrap.clientWidth;
+        const h = viewportWrap.clientHeight;
+        const halfW = Math.floor(w / 2);
+        const eyeOffset = 0.032;
+        const right = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion).multiplyScalar(eyeOffset);
+
+        stereoCamL.fov = camera.fov;
+        stereoCamL.aspect = halfW / Math.max(1, h);
+        stereoCamL.updateProjectionMatrix();
+        stereoCamL.position.copy(camera.position).sub(right);
+        stereoCamL.quaternion.copy(camera.quaternion);
+
+        stereoCamR.fov = camera.fov;
+        stereoCamR.aspect = halfW / Math.max(1, h);
+        stereoCamR.updateProjectionMatrix();
+        stereoCamR.position.copy(camera.position).add(right);
+        stereoCamR.quaternion.copy(camera.quaternion);
+
+        renderer.setScissorTest(true);
+        renderer.setViewport(0, 0, halfW, h);
+        renderer.setScissor(0, 0, halfW, h);
+        renderer.render(scene, stereoCamL);
+
+        renderer.setViewport(halfW, 0, w - halfW, h);
+        renderer.setScissor(halfW, 0, w - halfW, h);
+        renderer.render(scene, stereoCamR);
+      }
     });
+
+    // ─── 3D ANGLES STUDIO (2133831405573505025) ───
+    let camAngleH = 180, camAngleV = 0, camAngleZ = 5.0, camAnglesSourceImg = '', camAnglesBusy = false;
+    function syncCamAnglesSource() {
+      const src = camAnglesSourceImg || currentSplatOriginalImage || gen360SourceDataUrl;
+      if (src) {
+        camAnglesSourceImg = src;
+        const prev = document.getElementById('imgCamAnglesPreview');
+        if (prev) { prev.src = src; prev.style.display = 'block'; }
+      }
+    }
+    function describeCamAnglesSks(h, v, z) {
+      const hN = ((Math.round(h) % 360) + 360) % 360;
+      let hL = 'front view';
+      if (hN >= 22.5 && hN < 67.5) hL = 'front-right quarter view';
+      else if (hN >= 67.5 && hN < 112.5) hL = 'right side view';
+      else if (hN >= 112.5 && hN < 157.5) hL = 'back-right quarter view';
+      else if (hN >= 157.5 && hN < 202.5) hL = 'back view';
+      else if (hN >= 202.5 && hN < 247.5) hL = 'back-left quarter view';
+      else if (hN >= 247.5 && hN < 292.5) hL = 'left side view';
+      else if (hN >= 292.5 && hN < 337.5) hL = 'front-left quarter view';
+      const vL = v < -15 ? 'low-angle shot' : (v < 15 ? 'eye-level shot' : (v < 45 ? 'elevated shot' : 'high-angle shot'));
+      const zL = z < 2 ? 'wide shot' : (z < 6 ? 'medium shot' : 'close-up');
+      return `<sks> ${hL} ${vL} ${zL}`;
+    }
+    function drawCamAngles3d() {
+      const cvs = document.getElementById('cvsCamAngles3d');
+      if (!cvs) return;
+      const ctx = cvs.getContext('2d');
+      const W = cvs.width, H = cvs.height;
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = '#06070c'; ctx.fillRect(0, 0, W, H);
+
+      const yaw = -0.58, pitch = 0.44, fov = 3.8, scale = Math.min(W, H) * 0.72;
+      const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+      function proj(x, y, z) {
+        const yy = y - 0.35;
+        const rx = x * cy - z * sy;
+        const rz0 = x * sy + z * cy;
+        const ry = yy * cp - rz0 * sp;
+        const rz = yy * sp + rz0 * cp;
+        const d = fov / Math.max(0.4, fov + rz + 2.4);
+        return { x: W * 0.5 + rx * scale * d, y: H * 0.52 - ry * scale * d, z: rz, d };
+      }
+      function stroke3d(pts, color, lw = 2) {
+        ctx.beginPath();
+        pts.forEach((p, i) => { const q = proj(p[0], p[1], p[2]); i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y); });
+        ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.stroke();
+      }
+      function sphere3d(x, y, z, r, fill, glow) {
+        const q = proj(x, y, z);
+        const rr = r * q.d;
+        if (glow) { ctx.beginPath(); ctx.arc(q.x, q.y, rr * 1.7, 0, Math.PI * 2); ctx.fillStyle = glow; ctx.fill(); }
+        ctx.beginPath(); ctx.arc(q.x, q.y, rr, 0, Math.PI * 2); ctx.fillStyle = fill; ctx.fill();
+      }
+
+      for (let g = -1.6; g <= 1.61; g += 0.4) {
+        stroke3d([[g, 0, -1.6], [g, 0, 1.6]], 'rgba(255,255,255,0.05)', 1);
+        stroke3d([[-1.6, 0, g], [1.6, 0, g]], 'rgba(255,255,255,0.05)', 1);
+      }
+      stroke3d([[0, 0, 0], [0.55, 0, 0]], 'rgba(248,113,113,0.45)', 1.2);
+      stroke3d([[0, 0, 0], [0, 0.55, 0]], 'rgba(74,222,128,0.45)', 1.2);
+      stroke3d([[0, 0, 0], [0, 0, 0.55]], 'rgba(96,165,250,0.45)', 1.2);
+
+      const innerRing = [];
+      for (let a = 0; a <= 48; a++) { const t = (a / 48) * Math.PI * 2; innerRing.push([Math.cos(t) * 0.42, 0, Math.sin(t) * 0.42]); }
+      stroke3d(innerRing, 'rgba(219,39,119,0.45)', 1.5);
+
+      const R = 1.15;
+      const hRing = [];
+      for (let a = 0; a <= 64; a++) { const t = (a / 64) * Math.PI * 2; hRing.push([Math.sin(t) * R, 0, Math.cos(t) * R]); }
+      stroke3d(hRing, '#be185d', 3.5);
+
+      const vArc = [];
+      for (let deg = -30; deg <= 60; deg += 4) { const vr = (deg * Math.PI) / 180; vArc.push([-0.95 * Math.cos(vr), 0.45 + Math.sin(vr) * 0.95, 0]); }
+      stroke3d(vArc, '#2dd4bf', 3.2);
+
+      const cw = 0.34, ch = 0.9;
+      const cardPts = [[-cw, 0, 0], [cw, 0, 0], [cw, ch, 0], [-cw, ch, 0]].map(p => proj(p[0], p[1], p[2]));
+      ctx.beginPath(); cardPts.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.closePath();
+      ctx.fillStyle = 'rgba(100,116,139,0.38)'; ctx.fill();
+      ctx.strokeStyle = 'rgba(244,114,182,0.8)'; ctx.lineWidth = 1.8; ctx.stroke();
+
+      const hRad = (camAngleH * Math.PI) / 180, vRad = (camAngleV * Math.PI) / 180;
+      sphere3d(Math.sin(hRad) * R, 0, Math.cos(hRad) * R, 8, '#f472b6', 'rgba(244,114,182,0.28)');
+      sphere3d(-0.95 * Math.cos(vRad), 0.45 + Math.sin(vRad) * 0.95, 0, 8.5, '#5eead4', 'rgba(45,212,191,0.28)');
+
+      const visualDist = 1.55 - (camAngleZ / 10) * 0.72;
+      const cx3 = visualDist * Math.sin(hRad) * Math.cos(vRad);
+      const cy3 = 0.45 + visualDist * Math.sin(vRad);
+      const cz3 = visualDist * Math.cos(hRad) * Math.cos(vRad);
+      const tailDist = visualDist + 0.34;
+      const tx3 = tailDist * Math.sin(hRad) * Math.cos(vRad);
+      const ty3 = 0.45 + tailDist * Math.sin(vRad);
+      const tz3 = tailDist * Math.cos(hRad) * Math.cos(vRad);
+      stroke3d([[0, 0.45, 0], [cx3, cy3, cz3]], 'rgba(251,191,36,0.22)', 1);
+      stroke3d([[cx3, cy3, cz3], [tx3, ty3, tz3]], '#fbbf24', 2.6);
+      sphere3d(cx3, cy3, cz3, 8.5, '#fbbf24', 'rgba(251,191,36,0.32)');
+      sphere3d(tx3, ty3, tz3, 6.5, '#db2777', null);
+    }
+    document.getElementById('selCamAngleH')?.addEventListener('change', e => setCamAnglesVal(e.target.value, null, null));
+    document.getElementById('selCamAngleV')?.addEventListener('change', e => setCamAnglesVal(null, e.target.value, null));
+    document.getElementById('selCamAngleZ')?.addEventListener('change', e => setCamAnglesVal(null, null, e.target.value));
+    function setCamAnglesVal(h, v, z) {
+      if (h !== null && h !== undefined) camAngleH = Math.max(0, Math.min(360, Number(h)));
+      if (v !== null && v !== undefined) camAngleV = Math.max(-30, Math.min(60, Number(v)));
+      if (z !== null && z !== undefined) camAngleZ = Math.max(0, Math.min(10, Number(z)));
+      document.getElementById('rngCamAngleH').value = camAngleH;
+      document.getElementById('rngCamAngleV').value = camAngleV;
+      document.getElementById('rngCamAngleZ').value = camAngleZ;
+      document.getElementById('valCamAngleH').textContent = `${Math.round(camAngleH)}°`;
+      document.getElementById('valCamAngleV').textContent = `${Math.round(camAngleV)}°`;
+      document.getElementById('valCamAngleZ').textContent = Number(camAngleZ).toFixed(1);
+      document.getElementById('lblCamAnglesSks').textContent = describeCamAnglesSks(camAngleH, camAngleV, camAngleZ);
+      drawCamAngles3d();
+    }
+    document.getElementById('rngCamAngleH').oninput = e => setCamAnglesVal(e.target.value, null, null);
+    document.getElementById('rngCamAngleV').oninput = e => setCamAnglesVal(null, e.target.value, null);
+    document.getElementById('rngCamAngleZ').oninput = e => setCamAnglesVal(null, null, e.target.value);
+    document.getElementById('btnCamAnglesReset').onclick = () => setCamAnglesVal(0, 0, 5);
+    (() => {
+      const cvs = document.getElementById('cvsCamAngles3d');
+      let drag = false, lx = 0, ly = 0;
+      cvs.addEventListener('pointerdown', e => { drag = true; lx = e.clientX; ly = e.clientY; cvs.setPointerCapture(e.pointerId); });
+      cvs.addEventListener('pointermove', e => {
+        if (!drag) return;
+        setCamAnglesVal((camAngleH + (e.clientX - lx) * 1.3 + 360) % 360, camAngleV - (e.clientY - ly) * 0.5, null);
+        lx = e.clientX; ly = e.clientY;
+      });
+      cvs.addEventListener('pointerup', () => { drag = false; });
+      cvs.addEventListener('wheel', e => { e.preventDefault(); setCamAnglesVal(null, null, camAngleZ - Math.sign(e.deltaY) * 0.5); }, { passive: false });
+    })();
+    document.getElementById('btnCamAnglesPick').onclick = () => document.getElementById('camAnglesFileInput').click();
+    document.getElementById('camAnglesFileInput').onchange = async e => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      camAnglesSourceImg = await compressGen360Image(file);
+      currentSplatOriginalImage = camAnglesSourceImg;
+      try { localStorage.setItem('ghostcam_original_ref', camAnglesSourceImg); } catch {}
+      const prev = document.getElementById('imgCamAnglesPreview');
+      prev.src = camAnglesSourceImg; prev.style.display = 'block';
+    };
+    document.getElementById('btnRunCamAngles').onclick = async () => {
+      if (camAnglesBusy) return;
+      syncCamAnglesSource();
+      if (!camAnglesSourceImg) { document.getElementById('camAnglesFileInput').click(); return; }
+      const token = await resolveGhostLensAuthToken();
+      if (!token) { document.getElementById('lblCamAnglesStatus').textContent = 'Entre na conta do GhostLens para gerar.'; return; }
+      camAnglesBusy = true;
+      const btn = document.getElementById('btnRunCamAngles');
+      btn.disabled = true; btn.textContent = '⏳ Gerando ângulo...';
+      document.getElementById('lblCamAnglesStatus').textContent = 'Gerando foto no EROS MULTI-ÂNGULO 3D (~30s)...';
+      try {
+        const res = await fetch('/api/wavespeed_proxy', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify({
+            action: 'creator_generate',
+            provider: 'eros',
+            model: 'eros_multi_angle_rh',
+            engine_key: 'eros_multi_angle_rh',
+            workflow_key: 'eros_multi_angle_rh',
+            image: camAnglesSourceImg,
+            horizontal_angle: Math.round(camAngleH),
+            vertical_angle: Math.round(camAngleV),
+            zoom: Number(camAngleZ),
+            speed_mode: 'ghostflash',
+            use_lora: false,
+            references: []
+          })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.task_id) throw new Error(data.message || data.error || 'Falha ao iniciar geração.');
+        let finalUrl = '';
+        for (let i = 0; i < 160; i++) {
+          await new Promise(r => setTimeout(r, 2500));
+          const pr = await fetch('/api/wavespeed_proxy', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+            body: JSON.stringify({ action: 'creator_status', task_id: data.task_id })
+          });
+          const pd = await pr.json().catch(() => ({}));
+          if (!pr.ok) throw new Error(pd.message || 'Erro ao consultar.');
+          if (pd.status === 'failed') throw new Error(pd.message || 'Falha ao gerar ângulo.');
+          if (pd.status === 'success') { finalUrl = pd.image_url || (pd.media_urls && pd.media_urls[0]) || ''; break; }
+        }
+        if (!finalUrl) throw new Error('Tempo limite atingido.');
+        capturedTakes.unshift({ id: Date.now(), dataUrl: finalUrl, angleDesc: `📐 ${describeCamAnglesSks(camAngleH, camAngleV, camAngleZ)}`, ratio: activeRatio });
+        renderTakes();
+        document.getElementById('lblCamAnglesStatus').textContent = '✓ Ângulo gerado! Veja nos Takes Capturados à direita.';
+      } catch (err) {
+        document.getElementById('lblCamAnglesStatus').textContent = `Erro: ${err.message}`;
+      } finally {
+        camAnglesBusy = false; btn.disabled = false; btn.textContent = '📸 Gerar Foto deste Ângulo (15cr)';
+      }
+    };
+
+    try {
+      const savedTakes = JSON.parse(localStorage.getItem('ghostcam_saved_takes') || '[]');
+      if (Array.isArray(savedTakes) && savedTakes.length) { capturedTakes = savedTakes; renderTakes(); }
+    } catch {}
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const paramMode = urlParams.get('mode');
+    const paramImage = urlParams.get('image');
+    const paramPly = urlParams.get('ply');
+    const paramGlb = urlParams.get('glb');
+    const paramDepth = urlParams.get('depth');
+    if (paramPly) {
+      try { localStorage.setItem('ghostcam_last_ply_url', paramPly); } catch {}
+      setViewMode('3d');
+      document.getElementById('splatUrlInput').value = paramPly;
+      loadSplat(paramPly, 'Cena 3DGS (.PLY)', true, 'ply');
+    } else if (paramGlb) {
+      setViewMode('3d');
+      document.getElementById('splatUrlInput').value = paramGlb;
+      loadSplat(paramGlb, 'Modelo 3D (.GLB)', false, 'glb');
+    } else if (paramImage) {
+      if (['360', 'depth360', 'vr'].includes(paramMode)) setViewMode(paramMode);
+      loadPanorama360(paramImage, 'Panorama 360°', paramDepth || '');
+    } else {
+      if (['360', 'depth360', 'vr', 'angles'].includes(paramMode)) setViewMode(paramMode);
+      try {
+        const lastPly = localStorage.getItem('ghostcam_last_ply_url');
+        if (lastPly && (!paramMode || paramMode === '3d')) {
+          document.getElementById('splatUrlInput').value = lastPly;
+          loadSplat(lastPly, 'Última Cena 3DGS (.PLY)', true, 'ply');
+        }
+      } catch {}
+    }
   </script>
 </body>
 </html>

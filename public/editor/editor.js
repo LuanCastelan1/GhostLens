@@ -12,13 +12,35 @@
   const CLOUD_API = 'https://www.ghostlens.cloud/api';
   const DB_NAME = 'ghoststudio-pro';
   const DB_VERSION = 1;
+  let workspaceOwnerId;
+  let workspaceRevoked = false;
   const SAVE_DEBOUNCE = 650;
+
+  const CAPTION_PRESET_KEY = 'ghoststudio:caption-presets';
+  const CAPTION_SAMPLE_RATE = 16000;
+  const CAPTION_MAX_SECONDS = 90;
+  const CAPTION_STYLES = [
+    { id: 'clean', name: 'Limpa · DM Sans', style: { font: 'DM Sans', weight: '700', color: '#ffffff', stroke: '#141414', strokeWidth: 4, size: 55, y: 83 } },
+    { id: 'bold', name: 'Destaque · Rubik', style: { font: 'Rubik', weight: '800', color: '#faff74', stroke: '#111111', strokeWidth: 7, size: 64, y: 80, animation: 'pop' } },
+    { id: 'soft', name: 'Suave · Nunito', style: { font: 'Nunito', weight: '800', color: '#fff5ee', bg: '#432a36', bgOpacity: 0.78, size: 52, y: 84, animation: 'fade' } },
+    { id: 'editorial', name: 'Editorial · Playfair Display', style: { font: 'Playfair Display', weight: '700', color: '#fff1cf', stroke: '#2b1920', strokeWidth: 4, size: 62, y: 82 } },
+    { id: 'vertical', name: 'Vertical · Barlow Condensed', style: { font: 'Barlow Condensed', weight: '800', color: '#ffffff', strokeWidth: 6, size: 72, y: 82, animation: 'slideup' } },
+    { id: 'mono', name: 'Retrô · Space Mono', style: { font: 'Space Mono', weight: '700', color: '#c2ffe0', strokeWidth: 5, size: 49, y: 84 } },
+    { id: 'classic', name: 'Clássica · Inter', style: { font: 'Inter', color: '#ffffff', bg: '#111111', bgOpacity: 0.65, size: 55, y: 83 } }
+  ];
+  const CAPTION_STYLE_KEYS = ['font', 'size', 'weight', 'color', 'bg', 'bgOpacity', 'stroke', 'strokeWidth', 'align', 'x', 'y', 'animation', 'captionWidth'];
 
   const ASPECTS = {
     '9:16': { w: 1080, h: 1920, label: '9:16' },
     '16:9': { w: 1920, h: 1080, label: '16:9' },
     '1:1': { w: 1080, h: 1080, label: '1:1' },
     '4:5': { w: 1080, h: 1350, label: '4:5' }
+  };
+
+  // Preview guides are approximate. Placement varies with device, post and UI.
+  const SAFE_ZONES = {
+    reels: { top: 14, right: 6, bottom: 35, left: 6 },
+    tiktok: { top: 12, right: 14, bottom: 28, left: 7 }
   };
 
   const EFFECTS = [
@@ -208,6 +230,8 @@
     playhead: 0,
     duration: 0,
     playing: false,
+    pauseSuggestions: [],
+    pauseVoiceSnapshot: null,
     playStartWall: 0,
     zoom: 60,
     snap: true,
@@ -228,13 +252,10 @@
     recorder: null,
     recordStream: null,
     exporting: false,
-    exportCancel: false,
-    exportAborted: false,
-    exportStart: 0,
-    exportDuration: 0,
-    exportChunks: [],
-    exportMime: '',
+    exportStream: null,
+    exportRun: null,
     exportUrl: '',
+    exportCleanUrl: '',
     editSnapshot: null,
     dirty: false,
     scrub: false,
@@ -256,18 +277,21 @@
       'btnAccount', 'accountBox', 'btnSave', 'btnExport', 'btnImportMedia', 'mediaInput',
       'dropzone', 'mediaList', 'effectCategories', 'effectGrid', 'transitionGrid',
       'textTemplates', 'btnAddText', 'btnImportAudio', 'audioInput', 'audioList',
-      'btnRecordVoice', 'ttsText', 'ttsCount', 'ttsCost', 'ttsVoice', 'ttsLanguage',
+      'btnAutoCaptions', 'btnAutoCaptionsTimeline', 'captionStatus', 'captionPreset', 'captionPresetName', 'btnApplyCaptionPreset', 'btnSaveCaptionPreset', 'captionReview', 'museKitStatus', 'btnSaveMuseKit',
+      'btnRecordVoice', 'btnAnalyzeMix', 'autoMixEnabled', 'autoMixVoiceTrim', 'autoMixDuck',
+      'autoMixVoiceValue', 'autoMixDuckValue', 'autoMixStatus', 'btnFindPauses', 'btnFindPausesTimeline', 'pauseStatus', 'pauseSuggestions', 'ttsText', 'ttsCount', 'ttsCost', 'ttsVoice', 'ttsLanguage',
       'ttsStyle', 'btnGenerateTTS', 'ttsLoginNote', 'voiceFxSelect', 'btnApplyVoiceFx',
       'previewShell', 'previewFrame', 'previewCanvas', 'previewEmpty', 'aspectGroup',
+      'safeZoneMode', 'previewSafeZone', 'btnFitCaptionsSafe',
       'resolutionLabel', 'fpsLabel', 'btnPlay', 'currentTime', 'totalTime',
-      'masterVolume', 'btnFullscreen', 'inspectorEmpty', 'inspectorBody', 'btnSplit',
+      'masterVolume', 'btnFullscreen', 'inspectorEmpty', 'inspectorBody', 'btnSplit', 'btnDetachAudio',
       'btnDelete', 'btnDuplicate', 'btnZoomOut', 'timelineZoom', 'btnZoomIn', 'btnSnap',
       'trackLabels', 'timelineScroll', 'timelineContent', 'ruler', 'tracks', 'playhead',
       'toastWrap', 'loginModal', 'loginForm', 'loginEmail', 'loginPassword', 'loginError',
       'btnLoginSubmit', 'exportModal', 'exportSettings', 'exportResolution', 'exportFps',
-      'exportFormat', 'exportSummary', 'btnStartExport', 'exportProgress', 'exportStatus',
+      'exportFormat', 'exportSummary', 'btnStartExport', 'btnStartDualExport', 'exportProgress', 'exportStatus',
       'exportPercent', 'exportFill', 'exportMeta', 'btnCancelExport', 'exportDone',
-      'exportDoneMeta', 'btnDownloadExport', 'btnExportAgain'
+      'exportDoneTitle', 'exportDoneMeta', 'btnDownloadExport', 'btnDownloadCleanExport', 'btnMetadataExport', 'btnMetadataCleanExport', 'btnGalleryExport', 'btnGalleryCleanExport', 'exportGalleryStatus', 'exportGalleryPicker', 'exportGalleryMuse', 'btnExportAgain'
     ];
     for (const id of ids) els[id] = document.getElementById(id);
     els.previewCtx = els.previewCanvas.getContext('2d', { alpha: false });
@@ -278,17 +302,31 @@
 
   async function init() {
     cacheEls();
+    initSupabase();
+    await restoreAuth();
+    if (!state.user?.id) {
+      location.replace('/entrar?destino=editor');
+      return;
+    }
+    workspaceOwnerId = state.user.id;
+    state.supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'INITIAL_SESSION' || session?.user?.id === workspaceOwnerId) return;
+      lockEditorWorkspace();
+    });
     state.project = (await loadProjectFromDB()) || defaultProject();
     normalizeProject();
     buildStaticPanels();
     bindGlobalEvents();
     bindPanelEvents();
+    bindCaptionEvents();
+    bindPauseEvents();
+    bindAutoMixEvents();
+    applyMuseKit();
     bindTimelineEvents();
     bindInspectorEvents();
     bindExportEvents();
     bindLoginEvents();
     bindKeyboard();
-    initSupabase();
     state.zoom = Number(els.timelineZoom.value) || 60;
     renderAll();
     checkDaemon();
@@ -299,7 +337,11 @@
     }, 250);
     updateTTSMeta();
     updateAuthUI();
-    restoreAuth();
+    if (workspaceRevoked) return;
+    document.getElementById('app').hidden = false;
+    importErosVideo();
+    importCreatorVoice();
+    setupLegacyEditorRecovery();
     window.addEventListener('beforeunload', () => {
       if (state.dirty) saveProjectToDB().catch(() => {});
     });
@@ -310,18 +352,75 @@
     }
   }
 
+  async function importErosVideo() {
+    try {
+      const source = sessionStorage.getItem('ghoststudio:eros-video') || localStorage.getItem('ghoststudio:eros-video');
+      if (!source) return;
+      sessionStorage.removeItem('ghoststudio:eros-video');
+      localStorage.removeItem('ghoststudio:eros-video');
+      const incoming = JSON.parse(source);
+      if (incoming.user_id !== workspaceOwnerId || workspaceRevoked) return;
+      const url = new URL(incoming.url);
+      if (!['https:', 'http:'].includes(url.protocol)) throw new Error('URL inválida');
+      toast('Importando o vídeo do EROS…');
+      const response = await fetch(url, { credentials: 'omit', signal: AbortSignal.timeout(60000) });
+      if (!response.ok) throw new Error(`Download falhou (${response.status})`);
+      const blob = await response.blob();
+      if (workspaceRevoked) return;
+      if (!blob.size) throw new Error('Vídeo vazio');
+      const basename = url.pathname.split('/').pop();
+      const media = await addMediaFromBlob(blob, basename || 'EROS.mp4', 'video', null, true);
+      state.project.muse = incoming.muse?.id ? {
+        id: String(incoming.muse.id).slice(0, 120),
+        name: String(incoming.muse.name || 'Musa do EROS').slice(0, 80)
+      } : null;
+      applyMuseKit();
+      addMediaToTimeline(media.id, 'video');
+    } catch (err) {
+      console.warn('[editor] importação do EROS:', err);
+      toast('Não foi possível importar o vídeo do EROS. Use Baixar original no EROS e importe o arquivo aqui.', 'error', 6500);
+    }
+  }
+
+  async function importCreatorVoice() {
+    try {
+      const key = 'ghoststudio:creator-voice';
+      const source = sessionStorage.getItem(key);
+      if (!source) return;
+      const incoming = JSON.parse(source);
+      if (incoming.user_id !== workspaceOwnerId || workspaceRevoked) {
+        sessionStorage.removeItem(key);
+        return;
+      }
+      const url = new URL(incoming.url);
+      if (url.protocol !== 'https:') throw new Error('URL de áudio inválida');
+      const response = await fetch(url, { credentials: 'omit', signal: AbortSignal.timeout(60000) });
+      if (!response.ok) throw new Error('Falha ao baixar áudio');
+      const blob = await response.blob();
+      if (workspaceRevoked) return;
+      if (!blob.size || !blob.type.startsWith('audio/')) throw new Error('Áudio inválido');
+      const media = await addMediaFromBlob(blob, 'Voz do GhostCreator.mp3', 'audio');
+      if (!media || workspaceRevoked) return;
+      addMediaToTimeline(media.id, 'voice', true);
+      sessionStorage.removeItem(key);
+    } catch {
+      toast('Não foi possível importar a voz. Baixe o áudio no GhostCreator e importe no editor.', 'error', 6500);
+    }
+  }
+
   function defaultProject() {
     return {
       version: 1,
       name: 'Meu projeto',
       aspect: '9:16',
+      safeZoneMode: 'off',
       fps: 30,
       background: '#000000',
       tracks: [
-        { id: 'video', name: 'Vídeo', type: 'video', clips: [] },
-        { id: 'overlay', name: 'Sobreposição', type: 'overlay', clips: [] },
-        { id: 'audio', name: 'Música', type: 'audio', clips: [] },
-        { id: 'voice', name: 'Voz', type: 'audio', clips: [] }
+        { id: 'video', base: 'video', name: 'Vídeo', type: 'video', clips: [] },
+        { id: 'overlay', base: 'overlay', name: 'Sobreposição', type: 'overlay', clips: [] },
+        { id: 'audio', base: 'audio', name: 'Música', type: 'audio', clips: [] },
+        { id: 'voice', base: 'voice', name: 'Voz', type: 'audio', clips: [] }
       ],
       createdAt: Date.now(),
       updatedAt: Date.now()
@@ -333,6 +432,7 @@
     state.project.version = 1;
     state.project.name = String(state.project.name || 'Meu projeto');
     if (!ASPECTS[state.project.aspect]) state.project.aspect = '9:16';
+    if (!Object.hasOwn(SAFE_ZONES, state.project.safeZoneMode)) state.project.safeZoneMode = 'off';
     state.project.fps = [24, 30, 60].includes(Number(state.project.fps)) ? Number(state.project.fps) : 30;
     state.project.background = state.project.background || '#000000';
     const defaults = defaultProject().tracks;
@@ -346,19 +446,32 @@
           state.project.tracks.push(track);
         }
         track.name = track.name || def.name;
-        track.type = def.type;
+        track.base = trackBase(track) || def.base || def.id;
+        track.type = track.base === 'audio' || track.base === 'voice' ? 'audio' : track.base;
         if (!Array.isArray(track.clips)) track.clips = [];
         for (const clip of track.clips) normalizeClip(clip, track.id);
       }
+      state.project.tracks.forEach((track, index) => {
+        track.base = trackBase(track) || (track.type === 'audio' ? 'audio' : track.type) || 'audio';
+        track.type = track.base === 'audio' || track.base === 'voice' ? 'audio' : track.base;
+        if (!track.name) track.name = track.base === 'voice' ? 'Voz' : track.base === 'audio' ? 'Música' : track.base === 'overlay' ? 'Sobreposição' : 'Vídeo';
+        if (!Number.isFinite(Number(track.order))) track.order = index;
+        if (!Array.isArray(track.clips)) track.clips = [];
+        for (const clip of track.clips) normalizeClip(clip, track.id);
+      });
     }
+    const baseOrder = { video: 0, overlay: 1, audio: 2, voice: 3 };
     state.project.tracks.sort((a, b) => {
-      const order = { video: 0, overlay: 1, audio: 2, voice: 3 };
-      return (order[a.id] ?? 9) - (order[b.id] ?? 9);
+      const byBase = (baseOrder[trackBase(a)] ?? 9) - (baseOrder[trackBase(b)] ?? 9);
+      if (byBase) return byBase;
+      return (Number(a.order) || 0) - (Number(b.order) || 0);
     });
     recalcDuration();
   }
 
   function normalizeClip(clip, trackId) {
+    const base = trackBase(trackId) || trackId;
+    clip.trackId = trackId;
     clip.id = clip.id || uid('clip');
     clip.mediaId = clip.mediaId || null;
     clip.name = clip.name || 'Clipe';
@@ -375,7 +488,7 @@
     clip.transform = clip.transform || { x: 0, y: 0, scale: 1, rotate: 0, opacity: 1 };
     clip.fadeIn = clamp(clip.fadeIn || 0, 0, 10);
     clip.fadeOut = clamp(clip.fadeOut || 0, 0, 10);
-    if (trackId === 'overlay' && (clip.text != null || !clip.mediaId)) {
+    if (base === 'overlay' && (clip.text != null || !clip.mediaId)) {
       clip.text = clip.text ?? 'Seu texto';
       clip.font = clip.font || 'Inter';
       clip.size = clamp(clip.size || 64, 8, 300);
@@ -390,12 +503,12 @@
       clip.y = clamp(clip.y ?? 50, 0, 100);
       clip.animation = clip.animation || 'fade';
     }
-    if (trackId === 'video' || trackId === 'overlay') {
+    if (base === 'video' || base === 'overlay') {
       if (clip.mediaId) {
         clip.kind = clip.kind || (clip.text != null && !clip.mediaId ? 'text' : 'media');
       }
     }
-    if (trackId === 'audio' || trackId === 'voice') clip.kind = 'audio';
+    if (base === 'audio' || base === 'voice') clip.kind = 'audio';
     return clip;
   }
 
@@ -450,6 +563,7 @@
     const dims = ASPECTS[state.project.aspect];
     els.resolutionLabel.textContent = `${dims.w} × ${dims.h}`;
     els.fpsLabel.textContent = `${state.project.fps} fps`;
+    renderSafeZone();
     els.previewFrame.style.aspectRatio = `${dims.w} / ${dims.h}`;
     if (els.previewCanvas.width !== dims.w || els.previewCanvas.height !== dims.h) {
       els.previewCanvas.width = dims.w;
@@ -460,6 +574,11 @@
   function showPanel(name) {
     state.activePanel = name;
     $$('.panel-tab').forEach((tab) => tab.classList.toggle('active', tab.dataset.tab === name));
+    if (name === 'text') renderCaptionReview();
+    if (name === 'audio') {
+      renderPauseSuggestions();
+      renderAutoMixControls();
+    }
     $$('.panel-view').forEach((view) => view.classList.toggle('active', view.id === `view${name[0].toUpperCase()}${name.slice(1)}`));
   }
 
@@ -488,10 +607,18 @@
       btn.addEventListener('click', () => setAspect(btn.dataset.aspect));
     });
 
+    els.safeZoneMode.addEventListener('change', () => {
+      const mode = els.safeZoneMode.value;
+      commit(() => {
+        state.project.safeZoneMode = mode;
+        if (mode !== 'off') state.project.aspect = '9:16';
+      });
+    });
+    els.btnFitCaptionsSafe.addEventListener('click', fitCaptionsToSafeZone);
     els.btnPlay.addEventListener('click', togglePlay);
     els.masterVolume.addEventListener('input', () => {
       state.masterVolume = clamp(els.masterVolume.value, 0, 100) / 100;
-      if (state.monitorGain) state.monitorGain.gain.value = state.masterVolume;
+      if (state.monitorGain && !state.exporting) state.monitorGain.gain.value = state.masterVolume;
       if (state.playing) syncMedia(state.playhead, true);
     });
     els.btnFullscreen.addEventListener('click', toggleFullscreen);
@@ -528,6 +655,7 @@
     });
 
     els.btnSplit.addEventListener('click', splitSelected);
+    els.btnDetachAudio.addEventListener('click', detachSelectedAudio);
     els.btnDelete.addEventListener('click', deleteSelected);
     els.btnDuplicate.addEventListener('click', duplicateSelected);
 
@@ -541,13 +669,16 @@
     document.addEventListener('pointerdown', (e) => {
       if (e.target.closest('[data-close]')) {
         const modal = document.getElementById(e.target.closest('[data-close]').dataset.close);
-        if (modal) modal.hidden = true;
+        if (modal === els.exportModal && state.exporting) cancelExport();
+        else if (modal) modal.hidden = true;
       }
     });
 
     $$('.modal-backdrop').forEach((modal) => {
       modal.addEventListener('pointerdown', (e) => {
-        if (e.target === modal) modal.hidden = true;
+        if (e.target !== modal) return;
+        if (modal === els.exportModal && state.exporting) cancelExport();
+        else modal.hidden = true;
       });
     });
 
@@ -651,6 +782,7 @@
       if (!el.dataset.prop) return;
       updateSelectedProp(el.dataset.prop, el.type === 'checkbox' ? el.checked : el.value, true);
       endEdit();
+      if (selectedClip()?.autoCaption) renderCaptionReview();
     });
     els.inspectorBody.addEventListener('focusout', (e) => {
       if (e.target.matches('input, textarea, select')) endEdit();
@@ -663,17 +795,20 @@
       if (act === 'delete') deleteSelected();
       if (act === 'applyTransition') showPanel('transitions');
       if (act === 'applyEffect') showPanel('effects');
+      if (act === 'vertical-cover' || act === 'vertical-contain') {
+        setVerticalFraming(act === 'vertical-contain' ? 'contain' : 'cover');
+      }
     });
   }
 
   function bindExportEvents() {
-    els.btnStartExport.addEventListener('click', startExport);
+    els.btnStartExport.addEventListener('click', () => startExport());
+    els.btnStartDualExport.addEventListener('click', () => startExport(true));
     els.btnCancelExport.addEventListener('click', cancelExport);
     els.btnExportAgain.addEventListener('click', resetExportModal);
     els.exportResolution.addEventListener('change', updateExportSummary);
     els.exportFps.addEventListener('change', updateExportSummary);
     els.exportFormat.addEventListener('change', updateExportSummary);
-    els.exportDone.querySelector('#btnDownloadExport')?.addEventListener('click', () => {});
   }
 
   function bindLoginEvents() {
@@ -708,6 +843,10 @@
 
   function bindKeyboard() {
     document.addEventListener('keydown', (e) => {
+      if (state.exporting) {
+        if (e.key === 'Escape') cancelExport();
+        return;
+      }
       const tag = (e.target.tagName || '').toLowerCase();
       const typing = tag === 'input' || tag === 'textarea' || tag === 'select' || e.target.isContentEditable;
       if (e.key === 'Escape') {
@@ -748,7 +887,8 @@
   function openDB() {
     return new Promise((resolve, reject) => {
       if (!('indexedDB' in window)) return reject(new Error('IndexedDB indisponível'));
-      const req = indexedDB.open(DB_NAME, DB_VERSION);
+      if (!workspaceOwnerId || workspaceRevoked) return reject(new Error('Sessão do editor indisponível'));
+      const req = indexedDB.open(`${DB_NAME}:${workspaceOwnerId}`, DB_VERSION);
       req.onupgradeneeded = () => {
         const db = req.result;
         if (!db.objectStoreNames.contains('kv')) db.createObjectStore('kv');
@@ -756,6 +896,120 @@
       };
       req.onsuccess = () => resolve(req.result);
       req.onerror = () => reject(req.error);
+    });
+  }
+
+  async function canRecoverLegacyEditor() {
+    if (workspaceRevoked) return false;
+    const { data } = await state.supabase.auth.getSession();
+    const session = data?.session;
+    if (session?.user?.id !== workspaceOwnerId || !session?.access_token) return false;
+    const response = await fetch(`${CLOUD_API}/wavespeed_proxy`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
+      body: JSON.stringify({ action: 'legacy_workspace_recovery_access' }),
+      signal: AbortSignal.timeout(8000)
+    });
+    return !workspaceRevoked && response.ok && (await response.json()).allowed === true;
+  }
+
+  function readLegacyEditorProject() {
+    return new Promise((resolve, reject) => {
+      const open = indexedDB.open(DB_NAME);
+      let absent = false;
+      open.onupgradeneeded = () => {
+        absent = true;
+        open.transaction.abort();
+      };
+      open.onerror = () => absent ? resolve(null) : reject(open.error);
+      open.onsuccess = () => {
+        const db = open.result;
+        if (!db.objectStoreNames.contains('kv') || !db.objectStoreNames.contains('media')) {
+          db.close();
+          resolve(null);
+          return;
+        }
+        const tx = db.transaction(['kv', 'media'], 'readonly');
+        const project = tx.objectStore('kv').get('project');
+        const media = tx.objectStore('media').getAll();
+        tx.oncomplete = () => {
+          db.close();
+          resolve(project.result ? { project: project.result, media: media.result } : null);
+        };
+        tx.onabort = () => {
+          db.close();
+          reject(tx.error);
+        };
+      };
+    });
+  }
+
+  function projectHasClips(project) {
+    return project?.tracks?.some(track => track.clips?.length);
+  }
+
+  async function copyLegacyEditorProject(snapshot) {
+    const db = await openDB();
+    try {
+      return await new Promise((resolve, reject) => {
+        const tx = db.transaction(['kv', 'media'], 'readwrite');
+        const kv = tx.objectStore('kv');
+        const media = tx.objectStore('media');
+        const current = kv.get('project');
+        const count = media.count();
+        let copied = false;
+        count.onsuccess = () => {
+          if (workspaceRevoked || projectHasClips(current.result) || count.result) return;
+          for (const record of snapshot.media) {
+            if (record?.id && record.blob) media.put(record, record.id);
+          }
+          kv.put(snapshot.project, 'project');
+          kv.put(true, 'legacy_editor_copied');
+          copied = true;
+        };
+        tx.oncomplete = () => resolve(copied);
+        tx.onabort = () => reject(tx.error);
+      });
+    } finally {
+      db.close();
+    }
+  }
+
+  async function setupLegacyEditorRecovery() {
+    const button = document.getElementById('btnRecoverLegacy');
+    try {
+      if (!await canRecoverLegacyEditor() || await idbGet('kv', 'legacy_editor_copied')) return;
+    } catch {
+      return;
+    }
+    button.hidden = false;
+    button.addEventListener('click', async () => {
+      button.disabled = true;
+      const app = document.getElementById('app');
+      app.inert = true;
+      try {
+        if (state.exporting || state.dirty || projectHasClips(state.project) || state.media.size) {
+          toast('Use um projeto vazio para recuperar a edição antiga.', 'error');
+          return;
+        }
+        if (!await canRecoverLegacyEditor()) return;
+        const snapshot = await readLegacyEditorProject();
+        if (workspaceRevoked) return;
+        if (!snapshot || (!projectHasClips(snapshot.project) && !snapshot.media.length)) {
+          toast('Nenhuma edição antiga encontrada neste navegador.');
+          return;
+        }
+        if (!await copyLegacyEditorProject(snapshot)) {
+          toast('Já existe um projeto neste espaço. A recuperação foi interrompida.', 'error');
+          return;
+        }
+        location.replace('/editor');
+      } catch {
+        toast('Não foi possível recuperar a edição antiga neste navegador.', 'error');
+      } finally {
+        app.inert = false;
+        button.disabled = false;
+      }
     });
   }
 
@@ -891,11 +1145,15 @@
     })();
   }
 
-  async function addMediaFromBlob(blob, name, type, autoAdd) {
+  async function addMediaFromBlob(blob, name, type, autoAdd, requireVideoMetadata = false) {
     const mediaType = type === 'audio' ? 'audio' : (type === 'image' ? 'image' : 'video');
     const id = uid('media');
     const url = URL.createObjectURL(blob);
     const meta = await probeMedia(url, mediaType);
+    if (requireVideoMetadata && (!meta.width || !meta.height)) {
+      URL.revokeObjectURL(url);
+      throw new Error('Vídeo não decodificável');
+    }
     const media = {
       id,
       name: name || `${mediaType}-${id}`,
@@ -1060,6 +1318,65 @@
   /* ─────────────────────────── TRACKS / CLIPS ─────────────────────────── */
 
   function trackById(id) { return state.project.tracks.find((t) => t.id === id); }
+  function baseFromTrack(track) {
+    if (!track) return '';
+    if (track.base) return track.base;
+    const id = String(track.id || '');
+    if (id.startsWith('video')) return 'video';
+    if (id.startsWith('overlay')) return 'overlay';
+    if (id.startsWith('voice')) return 'voice';
+    if (id.startsWith('audio')) return 'audio';
+    return ['video', 'overlay'].includes(track.type) ? track.type : 'audio';
+  }
+  function trackBase(trackOrId) {
+    if (typeof trackOrId === 'string') {
+      const track = trackById(trackOrId);
+      if (track) return baseFromTrack(track);
+      const id = trackOrId;
+      if (id.startsWith('video')) return 'video';
+      if (id.startsWith('overlay')) return 'overlay';
+      if (id.startsWith('voice')) return 'voice';
+      if (id.startsWith('audio')) return 'audio';
+      return id;
+    }
+    return baseFromTrack(trackOrId);
+  }
+  function tracksOfType(base) { return state.project.tracks.filter((track) => trackBase(track) === base); }
+  function clipsOfType(base) { return tracksOfType(base).flatMap((track) => track.clips); }
+  function trackProjectIndex(trackId) { return state.project.tracks.findIndex((track) => track.id === trackId); }
+  function trackHasRoom(track, start, duration) {
+    return !track.clips.some((clip) => start < clipEnd(clip) - 0.0001 && start + duration > clip.start + 0.0001);
+  }
+  function createTrack(base, options = {}) {
+    const orderMap = { video: 0, overlay: 1, audio: 2, voice: 3 };
+    if (!Object.hasOwn(orderMap, base)) base = 'overlay';
+    const same = tracksOfType(base);
+    let number = same.length + 1;
+    let id = `${base}${number}`;
+    while (trackById(id)) { number += 1; id = `${base}${number}`; }
+    const labels = { video: 'Vídeo', overlay: 'Texto', audio: 'Música', voice: 'Voz' };
+    let name = options.name || `${labels[base]} ${number}`;
+    if (same.some((item) => item.name === name)) name = `${name} ${number}`;
+    const track = {
+      id, base,
+      name,
+      type: base === 'audio' || base === 'voice' ? 'audio' : base,
+      order: Date.now() + number,
+      clips: []
+    };
+    let insertAt = state.project.tracks.length;
+    for (let i = 0; i < state.project.tracks.length; i += 1) {
+      if ((orderMap[trackBase(state.project.tracks[i])] ?? 9) > orderMap[base]) { insertAt = i; break; }
+    }
+    state.project.tracks.splice(insertAt, 0, track);
+    return track;
+  }
+  function ensureTrack(base, start, duration, preferredId) {
+    const preferred = preferredId ? trackById(preferredId) : trackById(base);
+    if (preferred && trackBase(preferred) === base && trackHasRoom(preferred, start, duration)) return preferred;
+    const free = tracksOfType(base).find((track) => trackHasRoom(track, start, duration));
+    return free || createTrack(base);
+  }
   function findClip(trackId, clipId) {
     const track = trackById(trackId);
     return track ? track.clips.find((c) => c.id === clipId) || null : null;
@@ -1084,34 +1401,31 @@
     if (state.playhead > state.duration) state.playhead = state.duration;
   }
 
-  function addMediaToTimeline(mediaId, targetTrackId) {
+  function addMediaToTimeline(mediaId, targetTrackId, newVoiceTrack = false) {
     const media = state.media.get(mediaId);
     if (!media) return;
-    let trackId = targetTrackId;
-    if (!trackId) trackId = media.type === 'audio' ? 'audio' : 'video';
-    const track = trackById(trackId);
-    if (!track) return;
-    if (media.type === 'audio' && trackId !== 'audio' && trackId !== 'voice') {
-      toast('Áudio só pode entrar nas trilhas de música ou voz.', 'error');
-      return;
-    }
-    if (media.type !== 'audio' && !['video', 'overlay'].includes(trackId)) {
-      toast('Este clipe só pode entrar nas trilhas de vídeo ou sobreposição.', 'error');
-      return;
-    }
+    const isAudio = media.type === 'audio';
+    let base;
+    if (isAudio) base = targetTrackId === 'voice' ? 'voice' : 'audio';
+    else if (targetTrackId === 'overlay' || media.type === 'image') base = 'overlay';
+    else base = 'video';
 
-    const isVideo = media.type === 'video';
     const isImage = media.type === 'image';
     const defaultDuration = isImage ? 5 : Math.max(0.2, media.duration || 5);
+    const existing = clipsOfType(base);
     let start;
-    if (trackId === 'overlay') start = Math.max(0, state.playhead);
-    else if (trackId === 'audio' || trackId === 'voice') start = Math.max(0, state.playhead);
-    else start = trackEnd(track);
+    if (base === 'overlay' || base === 'audio' || base === 'voice') {
+      start = Math.max(0, state.playhead);
+    } else {
+      const activeAtPlayhead = existing.some((clip) => state.playhead >= clip.start && state.playhead < clipEnd(clip));
+      start = activeAtPlayhead ? Math.max(0, state.playhead) : existing.reduce((max, clip) => Math.max(max, clipEnd(clip)), 0);
+    }
+    const track = newVoiceTrack && base === 'voice' ? createTrack('voice', {name: 'Voz do GhostCreator'}) : ensureTrack(base, start, defaultDuration, base);
     const clip = normalizeClip({
       id: uid('clip'),
       mediaId: media.id,
       name: media.name,
-      kind: isImage ? 'image' : 'video',
+      kind: isImage ? 'image' : (isAudio ? 'audio' : 'video'),
       start,
       in: 0,
       out: defaultDuration,
@@ -1121,15 +1435,15 @@
       effect: 'none',
       effectIntensity: 100,
       transition: { type: 'none', duration: 0.5 },
-      transform: trackId === 'overlay'
+      transform: base === 'overlay'
         ? { x: 12, y: 12, scale: 0.38, rotate: 0, opacity: 1 }
         : { x: 0, y: 0, scale: 1, rotate: 0, opacity: 1 }
-    }, trackId);
+    }, track.id);
     commit(() => {
       track.clips.push(clip);
-      state.selected = { trackId, clipId: clip.id };
+      state.selected = { trackId: track.id, clipId: clip.id };
     });
-    toast(`${media.type === 'audio' ? 'Áudio' : 'Clipe'} adicionado à timeline.`, 'success');
+    toast(`${isAudio ? 'Áudio' : 'Clipe'} adicionado em ${track.name}.`, 'success');
     seekPlayhead(start, true);
   }
 
@@ -1151,6 +1465,7 @@
     };
     const props = { ...base, ...(overrides || {}) };
     const start = Math.max(0, state.playhead);
+    const track = ensureTrack('overlay', start, 4, 'overlay');
     const clip = normalizeClip({
       id: uid('text'),
       mediaId: null,
@@ -1163,13 +1478,611 @@
       speed: 1,
       volume: 1,
       ...props
-    }, 'overlay');
+    }, track.id);
     commit(() => {
-      trackById('overlay').clips.push(clip);
-      state.selected = { trackId: 'overlay', clipId: clip.id };
+      track.clips.push(clip);
+      state.selected = { trackId: track.id, clipId: clip.id };
     });
     showPanel('text');
     toast('Texto adicionado. Edite no inspetor.', 'success');
+  }
+
+  function loadCaptionPresets() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(`${CAPTION_PRESET_KEY}:${workspaceOwnerId}`) || '[]');
+      return Array.isArray(saved) ? saved : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function bindCaptionEvents() {
+    els.btnSaveMuseKit.addEventListener('click', saveMuseKit);
+    els.btnAutoCaptions.addEventListener('click', generateCaptions);
+    els.btnAutoCaptionsTimeline.addEventListener('click', () => {
+      showPanel('text');
+      generateCaptions();
+    });
+    els.btnApplyCaptionPreset.addEventListener('click', () => {
+      const captions = captionReviewClips();
+      if (!captions.length) return toast('Gere legendas antes de aplicar um estilo.', 'error');
+      commit(() => {
+        for (const clip of captions) Object.assign(clip, selectedCaptionStyle());
+      });
+    });
+    els.btnSaveCaptionPreset.addEventListener('click', () => {
+      const clip = selectedClip();
+      const name = els.captionPresetName.value.trim();
+      if (!clip?.autoCaption || !name) return toast('Selecione uma legenda e dê um nome ao preset.', 'error');
+      const presets = loadCaptionPresets();
+      const style = Object.fromEntries(CAPTION_STYLE_KEYS.map((key) => [key, clip[key]]));
+      const existing = presets.find((preset) => preset.name.toLowerCase() === name.toLowerCase());
+      const id = existing?.id || uid('caption-style');
+      try {
+        localStorage.setItem(`${CAPTION_PRESET_KEY}:${workspaceOwnerId}`, JSON.stringify([
+          ...presets.filter((preset) => preset.id !== id).slice(-19), { id, name, style }
+        ]));
+        renderCaptionPresets(id);
+        els.captionPresetName.value = '';
+        toast('Preset de legenda salvo neste navegador.', 'success');
+      } catch {
+        toast('Não foi possível salvar o preset.', 'error');
+      }
+    });
+  }
+
+  function availableCaptionPresets() {
+    const kit = loadMuseKit();
+    const presets = [...CAPTION_STYLES, ...loadCaptionPresets()];
+    if (kit?.style) presets.push({ id: 'muse-kit', name: `Kit · ${state.project.muse.name}`, style: kit.style });
+    return presets;
+  }
+
+  function renderCaptionPresets(selected) {
+    const presets = availableCaptionPresets();
+    els.captionPreset.replaceChildren(...presets.map((preset) => new Option(preset.name, preset.id)));
+    if (selected) els.captionPreset.value = selected;
+  }
+
+  function selectedCaptionStyle() {
+    const preset = availableCaptionPresets().find((item) => item.id === els.captionPreset.value);
+    return {
+      font: 'Inter', weight: '800', align: 'center', x: 50, animation: 'none',
+      bg: '#000000', bgOpacity: 0, stroke: '#000000', strokeWidth: 0, captionWidth: 88, ...(preset || CAPTION_STYLES[0]).style
+    };
+  }
+
+  function captionReviewClips() {
+    return clipsOfType('overlay').filter((clip) => clip.autoCaption).sort((a, b) => a.start - b.start);
+  }
+
+  function renderCaptionReview() {
+    const captions = captionReviewClips();
+    const rows = captions.map((clip, index) => {
+      const row = document.createElement('div');
+      row.className = 'caption-review-row';
+      const jump = document.createElement('button');
+      jump.type = 'button';
+      jump.className = 'mini-action';
+      jump.textContent = formatTime(clip.start);
+      jump.setAttribute('aria-label', `Ir para legenda ${index + 1} em ${formatTime(clip.start)}`);
+      const text = document.createElement('textarea');
+      text.rows = 2;
+      text.value = clip.text;
+      text.setAttribute('aria-label', `Texto da legenda ${index + 1}`);
+      const select = () => {
+        if (state.exporting) return;
+        if (state.playing) pausePlayback();
+        selectClip(clip.trackId || 'overlay', clip.id);
+        seekPlayhead(clip.start, true);
+      };
+      jump.addEventListener('click', select);
+      text.addEventListener('focus', select);
+      text.addEventListener('change', () => {
+        if (state.exporting || clip.text === text.value) return;
+        beginEdit();
+        clip.text = text.value;
+        clip.name = clip.text.split('\n')[0].slice(0, 34) || 'Legenda';
+        endEdit();
+        updateClipElementInTimeline(clip);
+        renderInspector();
+        renderPreview();
+      });
+      row.append(jump, text);
+      return row;
+    });
+    if (!rows.length) {
+      const empty = document.createElement('p');
+      empty.className = 'panel-note';
+      empty.textContent = 'As frases aparecem aqui depois da transcrição.';
+      rows.push(empty);
+    }
+    els.captionReview.replaceChildren(...rows);
+  }
+
+  function loadMuseKit() {
+    const muse = state.project.muse;
+    if (!muse?.id) return null;
+    try { return JSON.parse(localStorage.getItem(`ghoststudio:kit:${workspaceOwnerId}:${muse.id}`) || 'null'); }
+    catch { return null; }
+  }
+
+  function renderMuseKitStatus() {
+    const musa = state.project.muse;
+    els.btnSaveMuseKit.disabled = !musa?.id;
+    if (!musa?.id) {
+      els.museKitStatus.textContent = 'Abra um render do EROS com uma musa selecionada para salvar um kit.';
+      return;
+    }
+    els.museKitStatus.textContent = `${musa.name} · ${state.project.aspect} · ${els.exportResolution.value}p · ${els.exportFps.value} fps · ${els.exportFormat.value.toUpperCase()}`;
+  }
+
+  function applyMuseKit() {
+    const kit = loadMuseKit();
+    if (kit) {
+      if (Object.hasOwn(ASPECTS, kit.aspect)) state.project.aspect = kit.aspect;
+      state.project.safeZoneMode = Object.hasOwn(SAFE_ZONES, kit.safeZoneMode) ? kit.safeZoneMode : 'off';
+      for (const [key, value] of [['exportResolution', kit.resolution], ['exportFps', kit.fps], ['exportFormat', kit.format]]) {
+        if (Array.from(els[key].options).some((option) => option.value === value)) els[key].value = value;
+      }
+    }
+    renderCaptionPresets(kit?.style ? 'muse-kit' : undefined);
+    renderMuseKitStatus();
+  }
+
+  function saveMuseKit() {
+    const muse = state.project.muse;
+    if (!muse?.id) return;
+    const clip = selectedClip();
+    const style = clip?.autoCaption
+      ? Object.fromEntries(CAPTION_STYLE_KEYS.map((key) => [key, clip[key]]))
+      : selectedCaptionStyle();
+    const kit = {
+      style, aspect: state.project.aspect, safeZoneMode: state.project.safeZoneMode,
+      resolution: els.exportResolution.value,
+      fps: els.exportFps.value, format: els.exportFormat.value
+    };
+    try {
+      localStorage.setItem(`ghoststudio:kit:${workspaceOwnerId}:${muse.id}`, JSON.stringify(kit));
+      renderCaptionPresets('muse-kit');
+      renderMuseKitStatus();
+      toast(`Kit de ${muse.name} salvo neste navegador.`, 'success');
+    } catch {
+      toast('Não foi possível salvar o kit.', 'error');
+    }
+  }
+
+  function captionBlocks(words, offset, duration) {
+    const blocks = [];
+    let current = null;
+    for (const entry of words) {
+      const word = String(entry.word || '').trim();
+      const start = Math.max(0, entry.start);
+      const end = Math.min(duration, entry.end);
+      if (!word || !Number.isFinite(start) || !Number.isFinite(end) || end <= start) continue;
+      if (current && (start - current.end > 0.45 || /[.!?]$/.test(current.text)
+        || current.text.length + word.length > 42 || end - current.start > 3)) {
+        blocks.push(current);
+        current = null;
+      }
+      if (!current) current = { start, end, text: word };
+      else {
+        current.text += ' ' + word;
+        current.end = Math.max(current.end, end);
+      }
+    }
+    if (current) blocks.push(current);
+    return blocks.map((block, index) => {
+      const end = Math.min(duration, blocks[index + 1]?.start ?? duration, Math.max(block.end, block.start + 0.08));
+      return { start: offset + block.start, duration: end - block.start, text: block.text };
+    }).filter((block) => block.duration >= 0.079);
+  }
+
+  async function renderVoiceSamples(clips, start, duration) {
+    const OfflineContext = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    if (!OfflineContext) throw new Error('Este navegador não consegue preparar o áudio para transcrição.');
+    const context = new OfflineContext(1, Math.ceil(duration * CAPTION_SAMPLE_RATE), CAPTION_SAMPLE_RATE);
+    const decoded = new Map();
+    for (const clip of clips) {
+      const media = state.media.get(clip.mediaId);
+      if (!media?.blob) throw new Error(`Importe novamente a mídia de "${clip.name}".`);
+      if (!decoded.has(media.id)) {
+        try {
+          decoded.set(media.id, await context.decodeAudioData(await media.blob.arrayBuffer()));
+        } catch {
+          throw new Error(`Não foi possível ler o áudio de "${clip.name}".`);
+        }
+      }
+      const buffer = decoded.get(media.id);
+      const source = context.createBufferSource();
+      source.buffer = buffer;
+      source.playbackRate.value = clip.speed;
+      const playable = Math.min(clip.out - clip.in, clip.duration * clip.speed, buffer.duration - clip.in);
+      if (playable <= 0) continue;
+      const gain = context.createGain();
+      gain.gain.value = clip.volume;
+      if (clip.fadeIn > 0 || clip.fadeOut > 0) {
+        const playbackDuration = playable / clip.speed;
+        const curve = Float32Array.from({ length: 128 }, (_, index) => {
+          const local = playbackDuration * index / 127;
+          return clipAudioVolume(clip, local);
+        });
+        gain.gain.setValueCurveAtTime(curve, clip.start - start, playbackDuration);
+      }
+      source.connect(gain).connect(context.destination);
+      source.start(clip.start - start, clip.in, playable);
+    }
+    return (await context.startRendering()).getChannelData(0);
+  }
+
+  async function mixCaptionAudio(clips, start, duration) {
+    const audio = await renderVoiceSamples(clips, start, duration);
+    if (!audio.some((sample) => Math.abs(sample) > 0.001)) throw new Error('A faixa Voz está silenciosa.');
+    const wav = new DataView(new ArrayBuffer(44 + audio.length * 2));
+    for (const [offset, tag] of [[0, 'RIFF'], [8, 'WAVEfmt '], [36, 'data']]) {
+      for (let i = 0; i < tag.length; i++) wav.setUint8(offset + i, tag.charCodeAt(i));
+    }
+    wav.setUint32(4, wav.byteLength - 8, true);
+    wav.setUint32(16, 16, true);
+    wav.setUint16(20, 1, true);
+    wav.setUint16(22, 1, true);
+    wav.setUint32(24, CAPTION_SAMPLE_RATE, true);
+    wav.setUint32(28, CAPTION_SAMPLE_RATE * 2, true);
+    wav.setUint16(32, 2, true);
+    wav.setUint16(34, 16, true);
+    wav.setUint32(40, audio.length * 2, true);
+    for (let i = 0; i < audio.length; i++) wav.setInt16(44 + 2 * i, clamp(audio[i], -1, 1) * 32767, true);
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result).split(',')[1]);
+      reader.onerror = () => reject(reader.error);
+      reader.readAsDataURL(new Blob([wav.buffer], { type: 'audio/wav' }));
+    });
+  }
+
+  async function generateCaptions() {
+    if (els.btnAutoCaptions.disabled || state.exporting) return;
+    const clips = clipsOfType('voice').filter((clip) => clip.volume > 0);
+    if (!clips.length) return toast('Separe ou adicione áudio à trilha Voz antes de legendar.', 'error');
+    const start = Math.min(...clips.map((clip) => clip.start));
+    const duration = Math.max(...clips.map(clipEnd)) - start;
+    if (duration > CAPTION_MAX_SECONDS) return toast('A área ocupada pela faixa Voz deve ter até 90 segundos.', 'error');
+    const overlay = trackById('overlay') || createTrack('overlay', { name: 'Legendas' });
+    if (clipsOfType('overlay').some((clip) => clip.autoCaption)
+      && !window.confirm('Gerar de novo e substituir as legendas automáticas atuais?')) return;
+    const snapshot = JSON.stringify(clips);
+    const style = selectedCaptionStyle();
+    els.btnAutoCaptions.disabled = true;
+    els.btnAutoCaptionsTimeline.disabled = true;
+    els.captionStatus.textContent = 'Preparando a faixa Voz…';
+    try {
+      if (!(await ensureAuth('Faça login para gerar legendas.'))) return;
+      const { data } = await state.supabase.auth.getSession();
+      const token = data?.session?.access_token;
+      if (!token) throw new Error('Sessão expirada. Entre novamente.');
+      const audio = await mixCaptionAudio(JSON.parse(snapshot), start, duration);
+      els.captionStatus.textContent = 'Transcrevendo e sincronizando…';
+      const response = await fetch(`${CLOUD_API}/wavespeed_proxy`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ action: 'editor_transcribe', audio })
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.message || 'Não foi possível gerar as legendas.');
+      if (state.exporting || JSON.stringify(clipsOfType('voice').filter((clip) => clip.volume > 0)) !== snapshot) {
+        throw new Error('A edição mudou durante a transcrição. Gere as legendas novamente.');
+      }
+      const blocks = captionBlocks(result.words || [], start, duration);
+      if (!blocks.length) throw new Error('Nenhuma fala foi reconhecida na faixa Voz.');
+      const captions = blocks.map((block) => normalizeClip({
+        id: uid('text'), kind: 'text', autoCaption: true,
+        name: block.text, ...style, ...block, out: block.duration
+      }, overlay.id));
+      commit(() => {
+        for (const track of tracksOfType('overlay')) {
+          track.clips = track.clips.filter((clip) => !clip.autoCaption);
+        }
+        overlay.clips.push(...captions);
+        state.selected = { trackId: overlay.id, clipId: captions[0].id };
+      });
+      seekPlayhead(captions[0].start, true);
+      els.captionStatus.textContent = `${captions.length} blocos na timeline. Selecione um para editar.`;
+    } catch (err) {
+      els.captionStatus.textContent = err.message;
+      toast(err.message, 'error');
+    } finally {
+      if (els.captionStatus.textContent === 'Preparando a faixa Voz…') els.captionStatus.textContent = '';
+      els.btnAutoCaptions.disabled = false;
+      els.btnAutoCaptionsTimeline.disabled = false;
+    }
+  }
+
+  function bindPauseEvents() {
+    els.btnFindPauses.addEventListener('click', findPauses);
+    els.btnFindPausesTimeline.addEventListener('click', () => {
+      showPanel('audio');
+      findPauses();
+    });
+  }
+
+  function voiceClips() {
+    return clipsOfType('voice').filter((clip) => clip.volume > 0);
+  }
+
+  function sampleLevels(samples) {
+    const frameSize = CAPTION_SAMPLE_RATE / 50;
+    const levels = [];
+    for (let first = 0; first + frameSize <= samples.length; first += frameSize) {
+      let sum = 0;
+      for (let i = first; i < first + frameSize; i++) sum += samples[i] ** 2;
+      levels.push(Math.sqrt(sum / frameSize));
+    }
+    return levels;
+  }
+
+  function voiceMixKey(clips = voiceClips()) {
+    return JSON.stringify(clips.map((clip) => [
+      clip.mediaId, clip.start, clip.in, clip.out, clip.duration, clip.speed, clip.volume, clip.fadeIn, clip.fadeOut
+    ]));
+  }
+
+  function analyzeVoiceMix(samples, offset) {
+    const levels = sampleLevels(samples);
+    const maxLevel = levels.reduce((max, level) => Math.max(max, level), 0);
+    if (maxLevel < 0.001) throw new Error('A faixa Voz está silenciosa.');
+    const sorted = levels.slice().sort((a, b) => a - b);
+    const floor = sorted[Math.floor(sorted.length * 0.15)];
+    const threshold = clamp(Math.max(maxLevel * 0.045, floor * 2.5), 0.001, maxLevel * 0.45);
+    const speech = [];
+    let start = -1;
+    let energy = 0;
+    let count = 0;
+    for (let i = 0; i <= levels.length; i++) {
+      if (i < levels.length && levels[i] >= threshold) {
+        if (start < 0) start = i;
+        energy += levels[i] ** 2;
+        count++;
+      } else if (start >= 0) {
+        if (i - start >= 4) {
+          const from = offset + start / 50;
+          const to = offset + i / 50;
+          const last = speech[speech.length - 1];
+          if (last && from - last.end < 0.24) last.end = to;
+          else speech.push({ start: from, end: to });
+        }
+        start = -1;
+      }
+    }
+    if (!speech.length) throw new Error('Não encontrei trechos de voz audíveis.');
+    const peak = samples.reduce((max, sample) => Math.max(max, Math.abs(sample)), 0);
+    const rms = Math.sqrt(energy / count);
+    return {
+      speech,
+      voiceDb: clamp(-20 - 20 * Math.log10(rms), -12, 6),
+      maxVoiceDb: -4 - 20 * Math.log10(peak)
+    };
+  }
+
+  function renderAutoMixControls() {
+    const mix = state.project.autoMix;
+    const current = Boolean(mix && mix.voiceKey === voiceMixKey());
+    els.autoMixEnabled.checked = Boolean(current && mix.enabled);
+    for (const input of [els.autoMixEnabled, els.autoMixVoiceTrim, els.autoMixDuck]) input.disabled = !current;
+    els.autoMixVoiceTrim.value = mix?.trimDb ?? 0;
+    els.autoMixDuck.value = mix?.duckDb ?? 12;
+    els.autoMixVoiceValue.textContent = `${els.autoMixVoiceTrim.value} dB`;
+    els.autoMixDuckValue.textContent = `${els.autoMixDuck.value} dB`;
+    if (!els.btnAnalyzeMix.disabled) {
+      els.autoMixStatus.textContent = !mix ? '' : !current ? 'A faixa Voz mudou. Analise de novo para atualizar o mix.'
+        : mix.enabled ? 'Mix ativo no preview e na exportação.' : 'Mix desligado.';
+    }
+  }
+
+  function bindAutoMixEvents() {
+    els.btnAnalyzeMix.addEventListener('click', prepareAutoMix);
+    const controls = [
+      [els.autoMixEnabled, 'enabled', (input) => input.checked],
+      [els.autoMixVoiceTrim, 'trimDb', (input) => Number(input.value)],
+      [els.autoMixDuck, 'duckDb', (input) => Number(input.value)]
+    ];
+    for (const [input, key, value] of controls) {
+      input.addEventListener('change', () => {
+        const mix = state.project.autoMix;
+        if (!mix || mix.voiceKey !== voiceMixKey() || state.exporting) {
+          renderAutoMixControls();
+          return;
+        }
+        commit(() => { mix[key] = value(input); });
+        if (state.playing) syncMedia(state.playhead, true);
+      });
+    }
+    els.autoMixVoiceTrim.addEventListener('input', () => {
+      els.autoMixVoiceValue.textContent = `${els.autoMixVoiceTrim.value} dB`;
+    });
+    els.autoMixDuck.addEventListener('input', () => {
+      els.autoMixDuckValue.textContent = `${els.autoMixDuck.value} dB`;
+    });
+  }
+
+  async function prepareAutoMix() {
+    if (state.exporting || els.btnAnalyzeMix.disabled) return;
+    const clips = voiceClips();
+    if (!clips.length) return toast('Adicione ou separe áudio para a faixa Voz.', 'error');
+    const offset = Math.min(...clips.map((clip) => clip.start));
+    const duration = Math.max(...clips.map(clipEnd)) - offset;
+    if (duration > CAPTION_MAX_SECONDS) return toast('O mix cobre até 90 segundos da faixa Voz.', 'error');
+    const voiceKey = voiceMixKey(clips);
+    els.btnAnalyzeMix.disabled = true;
+    els.autoMixStatus.textContent = 'Analisando a faixa Voz…';
+    try {
+      const samples = await renderVoiceSamples(clips.map((clip) => ({ ...clip })), offset, duration);
+      if (state.exporting || voiceMixKey() !== voiceKey) throw new Error('A faixa Voz mudou. Analise novamente.');
+      const analysis = analyzeVoiceMix(samples, offset);
+      const old = state.project.autoMix;
+      commit(() => {
+        state.project.autoMix = {
+          ...analysis, voiceKey, enabled: true,
+          trimDb: old?.trimDb ?? 0, duckDb: old?.duckDb ?? 12
+        };
+      });
+      if (state.playing) syncMedia(state.playhead, true);
+      els.autoMixStatus.textContent = 'Mix ativo no preview e na exportação.';
+    } catch (err) {
+      els.autoMixStatus.textContent = err.message;
+    } finally {
+      els.btnAnalyzeMix.disabled = false;
+    }
+  }
+
+  function autoMixGains(time) {
+    const mix = state.project.autoMix;
+    if (!mix?.enabled || mix.voiceKey !== voiceMixKey()) return { voice: 1, music: 1 };
+    let amount = 0;
+    for (const range of mix.speech) {
+      if (range.start - 0.15 > time) break;
+      const attack = clamp((time - range.start + 0.15) / 0.15, 0, 1);
+      const release = clamp((range.end + 0.35 - time) / 0.35, 0, 1);
+      amount = Math.max(amount, Math.min(attack, release));
+    }
+    return {
+      voice: 10 ** (Math.min(mix.voiceDb + mix.trimDb, mix.maxVoiceDb) / 20),
+      music: 10 ** (-mix.duckDb * amount / 20)
+    };
+  }
+
+  function pauseRanges(samples, offset) {
+    const levels = sampleLevels(samples);
+    const peak = levels.reduce((max, level) => Math.max(max, level), 0);
+    if (peak < 0.001) return [];
+    const threshold = clamp(peak * 0.04, 0.001, 0.01);
+    const startVoice = levels.findIndex((level) => level >= threshold);
+    let endVoice = levels.length - 1;
+    while (endVoice > startVoice && levels[endVoice] < threshold) endVoice--;
+    const ranges = [];
+    let quiet = -1;
+    for (let i = startVoice + 1; i <= endVoice; i++) {
+      if (levels[i] < threshold) {
+        if (quiet === -1) quiet = i;
+      } else if (quiet !== -1) {
+        if (i - quiet >= 35) {
+          ranges.push({ start: offset + quiet / 50 + 0.16, end: offset + i / 50 - 0.16 });
+        }
+        quiet = -1;
+      }
+    }
+    return ranges;
+  }
+
+  async function findPauses() {
+    if (els.btnFindPauses.disabled || state.exporting) return;
+    const clips = voiceClips();
+    if (!clips.length) return toast('Separe ou adicione áudio à faixa Voz antes de procurar pausas.', 'error');
+    const start = Math.min(...clips.map((clip) => clip.start));
+    const duration = Math.max(...clips.map(clipEnd)) - start;
+    if (duration > CAPTION_MAX_SECONDS) return toast('A análise de pausas cobre até 90 segundos da faixa Voz.', 'error');
+    const snapshot = JSON.stringify(clips);
+    state.pauseVoiceSnapshot = null;
+    state.pauseSuggestions = [];
+    renderPauseSuggestions();
+    els.btnFindPauses.disabled = true;
+    els.btnFindPausesTimeline.disabled = true;
+    els.pauseStatus.textContent = 'Analisando a faixa Voz…';
+    try {
+      const samples = await renderVoiceSamples(JSON.parse(snapshot), start, duration);
+      if (JSON.stringify(voiceClips()) !== snapshot) throw new Error('A faixa Voz mudou. Analise novamente.');
+      state.pauseSuggestions = pauseRanges(samples, start);
+      state.pauseVoiceSnapshot = snapshot;
+      els.pauseStatus.textContent = state.pauseSuggestions.length
+        ? 'Ouça cada pausa antes de aplicar o corte.'
+        : 'Nenhuma pausa interna longa encontrada.';
+      renderPauseSuggestions();
+    } catch (err) {
+      els.pauseStatus.textContent = err.message;
+    } finally {
+      els.btnFindPauses.disabled = false;
+      els.btnFindPausesTimeline.disabled = false;
+    }
+  }
+
+  function renderPauseSuggestions() {
+    if (state.pauseVoiceSnapshot && JSON.stringify(voiceClips()) !== state.pauseVoiceSnapshot) {
+      state.pauseVoiceSnapshot = null;
+      state.pauseSuggestions = [];
+      els.pauseStatus.textContent = 'A faixa Voz mudou. Analise novamente.';
+    }
+    const rows = state.pauseSuggestions.map((range) => {
+      const row = document.createElement('div');
+      row.className = 'pause-suggestion';
+      const label = document.createElement('span');
+      label.textContent = `${formatTime(range.start)} – ${formatTime(range.end)} · ${(range.end - range.start).toFixed(2)} s`;
+      const actions = document.createElement('div');
+      const makeButton = (text, action) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'mini-action';
+        button.textContent = text;
+        button.addEventListener('click', action);
+        return button;
+      };
+      actions.append(makeButton('Ouvir', () => {
+        if (state.exporting) return;
+        if (state.playing) pausePlayback();
+        seekPlayhead(Math.max(0, range.start - 0.25), true);
+        startPlayback(Math.min(state.duration, range.end + 0.25));
+      }), makeButton('Cortar', () => applyPauseCut(range)), makeButton('Ignorar', () => {
+        state.pauseSuggestions = state.pauseSuggestions.filter((item) => item !== range);
+        if (!state.pauseSuggestions.length) els.pauseStatus.textContent = 'Sugestões revisadas.';
+        renderPauseSuggestions();
+      }));
+      row.append(label, actions);
+      return row;
+    });
+    els.pauseSuggestions.replaceChildren(...rows);
+  }
+
+  function cutClipRange(clip, start, end) {
+    const finish = clipEnd(clip);
+    const removed = end - start;
+    if (finish <= start) return [clip];
+    if (clip.start >= end) return [{ ...clip, start: clip.start - removed }];
+    const pieces = [];
+    const addPiece = (from, to, right) => {
+      if (to - from < 0.08) return;
+      const piece = { ...clip, start: right ? from - removed : from, duration: to - from };
+      if (clip.text == null) {
+        piece.in = clip.in + (from - clip.start) * clip.speed;
+        piece.out = Math.min(clip.out, clip.in + (to - clip.start) * clip.speed);
+      }
+      if (right) {
+        if (pieces.length) piece.id = uid('clip');
+        piece.transition = { type: 'none', duration: 0.5 };
+      }
+      pieces.push(piece);
+    };
+    addPiece(clip.start, start, false);
+    addPiece(end, finish, true);
+    return pieces;
+  }
+
+  function applyPauseCut(range) {
+    if (state.exporting) return;
+    if (JSON.stringify(voiceClips()) !== state.pauseVoiceSnapshot) {
+      renderPauseSuggestions();
+      return;
+    }
+    if (state.playing) pausePlayback();
+    const removed = range.end - range.start;
+    commit(() => {
+      for (const track of state.project.tracks) {
+        track.clips = track.clips.flatMap((clip) => cutClipRange(clip, range.start, range.end));
+      }
+      state.selected = null;
+      state.pauseSuggestions = state.pauseSuggestions.filter((item) => item !== range)
+        .map((item) => item.start >= range.end ? { start: item.start - removed, end: item.end - removed } : item);
+      state.pauseVoiceSnapshot = JSON.stringify(voiceClips());
+    });
+    seekPlayhead(range.start, true);
+    els.pauseStatus.textContent = `Corte de ${removed.toFixed(2)} s aplicado a todas as faixas. Você pode desfazer.`;
   }
 
   function commit(mutator) {
@@ -1280,6 +2193,29 @@
     toast('Clipe dividido.', 'success');
   }
 
+  function detachSelectedAudio() {
+    const clip = selectedClip();
+    if (!clip || !canDetachAudio(clip)) return;
+    const track = ensureTrack('voice', clip.start, clip.duration, 'voice');
+    const audio = normalizeClip({
+      id: uid('clip'), mediaId: clip.mediaId, kind: 'audio',
+      name: `${clip.name} · áudio`, start: clip.start, in: clip.in,
+      out: clip.out, speed: clip.speed, duration: clip.duration,
+      volume: clip.volume
+    }, track.id);
+    commit(() => {
+      clip.audioDetached = true;
+      track.clips.push(audio);
+      state.selected = { trackId: track.id, clipId: audio.id };
+    });
+    toast('Áudio separado para a trilha Voz.', 'success');
+  }
+
+  function canDetachAudio(clip) {
+    return clip && !clip.audioDetached && clip.kind !== 'audio'
+      && state.media.get(clip.mediaId)?.type === 'video';
+  }
+
   function deleteSelected() {
     if (!state.selected) return;
     const { trackId, clipId } = state.selected;
@@ -1328,7 +2264,7 @@
       return;
     }
     const track = selectedTrack();
-    if (!track || track.id !== 'video') {
+    if (!track || trackBase(track) !== 'video') {
       toast('Transições são aplicadas na trilha de vídeo.', 'error');
       return;
     }
@@ -1347,6 +2283,19 @@
 
   function renderAll() {
     if (!state.project) return;
+    const activeKeys = new Set(state.project.tracks.flatMap((track) =>
+      track.clips.filter((clip) => state.media.get(clip.mediaId)?.type !== 'image').map((clip) => clip.id)));
+    for (const [key, el] of state.mediaElements) {
+      if (el instanceof HTMLMediaElement && !activeKeys.has(key)) {
+        el.pause();
+        const graph = state.mediaNodes.get(el);
+        graph?.source.disconnect();
+        graph?.gain.disconnect();
+        el.removeAttribute('src');
+        el.load();
+        state.mediaElements.delete(key);
+      }
+    }
     els.projectName.value = state.project.name;
     renderAspectButtons();
     renderMediaList();
@@ -1354,6 +2303,10 @@
     renderTrackLabels();
     renderTimeline();
     renderInspector();
+    renderCaptionReview();
+    renderMuseKitStatus();
+    renderPauseSuggestions();
+    renderAutoMixControls();
     updatePanelSelection();
     updateTTSMeta();
     updateTimeLabels();
@@ -1370,16 +2323,18 @@
 
   function renderTrackLabels() {
     const icons = { video: '🎞', overlay: 'T', audio: '♪', voice: '🎙' };
-    els.trackLabels.innerHTML = state.project.tracks.map((track) => (
-      `<div class="track-label ${track.id}" style="height:${trackHeight(track.id)}px">
-        <span class="track-icon">${icons[track.id] || '•'}</span>
+    els.trackLabels.innerHTML = state.project.tracks.map((track) => {
+      const base = trackBase(track);
+      return `<div class="track-label ${base}" style="height:${trackHeight(track.id)}px">
+        <span class="track-icon">${icons[base] || '•'}</span>
         <span>${escapeHtml(track.name)}</span>
-      </div>`
-    )).join('');
+      </div>`;
+    }).join('');
   }
 
   function trackHeight(id) {
-    return { video: 58, overlay: 44, audio: 48, voice: 48 }[id] || 48;
+    const base = trackBase(id);
+    return { video: 58, overlay: 44, audio: 48, voice: 48 }[base] || 48;
   }
 
   function renderTimeline() {
@@ -1405,11 +2360,12 @@
     const isSelected = state.selected && state.selected.trackId === track.id && state.selected.clipId === clip.id;
     const media = clip.mediaId ? state.media.get(clip.mediaId) : null;
     const thumb = media ? state.thumbs.get(media.id) : null;
-    const kind = clip.text != null ? 'text' : (track.id === 'voice' ? 'voice' : (media?.type === 'audio' ? 'audio' : 'video'));
+    const base = trackBase(track);
+    const kind = clip.text != null ? 'text' : (base === 'voice' ? 'voice' : (media?.type === 'audio' ? 'audio' : 'video'));
     const title = clip.text != null
       ? String(clip.text || 'Texto').split('\n')[0].slice(0, 40)
       : (clip.name || media?.name || 'Clipe');
-    const showTransition = clip.transition && clip.transition.type !== 'none' && idx > 0 && track.id === 'video';
+    const showTransition = clip.transition && clip.transition.type !== 'none' && idx > 0 && base === 'video';
     return `<div class="clip ${isSelected ? 'selected' : ''}" data-kind="${kind}" data-track="${track.id}" data-clip="${clip.id}" style="left:${left}px;width:${width}px" title="${escapeHtml(title)}">
       ${thumb ? `<img class="clip-thumb" src="${thumb}" alt="">` : ''}
       <div class="clip-shade"></div>
@@ -1451,6 +2407,44 @@
     state.zoom = clamp(zoom, 20, 240);
     els.timelineZoom.value = state.zoom;
     renderTimeline();
+  }
+
+  function renderSafeZone() {
+    const mode = state.project.safeZoneMode;
+    const zone = Object.hasOwn(SAFE_ZONES, mode) ? SAFE_ZONES[mode] : null;
+    els.safeZoneMode.value = zone ? mode : 'off';
+    const visible = Boolean(zone) && state.project.aspect === '9:16';
+    els.previewSafeZone.hidden = !visible;
+    els.btnFitCaptionsSafe.disabled = !visible;
+    if (!visible) return;
+    const { top, right, bottom, left } = zone;
+    els.previewSafeZone.style.inset = `${top}% ${right}% ${bottom}% ${left}%`;
+  }
+
+  function fitCaptionsToSafeZone() {
+    const zone = SAFE_ZONES[state.project.safeZoneMode];
+    if (!zone || state.project.aspect !== '9:16' || state.exporting) return;
+    const captions = captionReviewClips();
+    if (!captions.length) return toast('Gere legendas na timeline antes de reposicionar.', 'error');
+    const width = 100 - zone.left - zone.right;
+    commit(() => {
+      for (const clip of captions) {
+        clip.x = zone.left + width / 2;
+        clip.y = 100 - zone.bottom - 9;
+        clip.align = 'center';
+        clip.captionWidth = width * 0.84;
+      }
+    });
+    toast('Legendas reposicionadas. Confira as frases mais longas no preview.', 'success');
+  }
+
+  function setVerticalFraming(fit) {
+    const clip = selectedClip();
+    if (!clip?.transform || trackBase(selectedTrack()) !== 'video' || state.exporting) return;
+    commit(() => {
+      state.project.aspect = '9:16';
+      Object.assign(clip.transform, { fit, x: 0, y: 0, scale: 1, rotate: 0 });
+    });
   }
 
   function setAspect(aspect) {
@@ -1607,6 +2601,7 @@
 
   function renderInspector() {
     const clip = selectedClip();
+    els.btnDetachAudio.disabled = !canDetachAudio(clip);
     if (!clip) {
       els.inspectorEmpty.hidden = false;
       els.inspectorBody.hidden = true;
@@ -1617,7 +2612,7 @@
     els.inspectorBody.hidden = false;
     const track = selectedTrack();
     const media = clip.mediaId ? state.media.get(clip.mediaId) : null;
-    const kind = clip.text != null ? 'TEXTO' : (media?.type === 'audio' ? 'ÁUDIO' : (media?.type === 'image' ? 'IMAGEM' : 'VÍDEO'));
+    const kind = clip.text != null ? 'TEXTO' : (clip.kind === 'audio' || media?.type === 'audio' ? 'ÁUDIO' : (media?.type === 'image' ? 'IMAGEM' : 'VÍDEO'));
     const title = clip.text != null ? 'Texto' : (clip.name || media?.name || 'Clipe');
     let html = `<div class="inspector-head">
       <h2>${escapeHtml(title)}</h2>
@@ -1647,7 +2642,7 @@
         <div class="inspector-row">
           <label class="inspector-field"><span>Fonte</span>
             <select data-prop="font">
-              ${['Inter', 'Georgia', 'Impact', 'Arial', 'Courier New', 'Trebuchet MS'].map((f) => `<option value="${f}" ${clip.font === f ? 'selected' : ''}>${f}</option>`).join('')}
+              ${['Inter', 'DM Sans', 'Rubik', 'Nunito', 'Playfair Display', 'Barlow Condensed', 'Space Mono', 'Georgia', 'Impact', 'Arial', 'Courier New', 'Trebuchet MS'].map((f) => `<option value="${f}" ${clip.font === f ? 'selected' : ''}>${f}</option>`).join('')}
             </select>
           </label>
           <label class="inspector-field"><span>Tamanho <b>${clip.size}px</b></span>
@@ -1680,6 +2675,9 @@
           <label class="inspector-field"><span>Opacidade do fundo <b>${Math.round(clip.bgOpacity * 100)}%</b></span>
             <input type="range" data-prop="bgOpacity" min="0" max="100" step="1" value="${Math.round(clip.bgOpacity * 100)}">
           </label>
+          <label class="inspector-field"><span>Cor do contorno</span>
+            <input type="color" data-prop="stroke" value="${/^#[0-9a-f]{6}$/i.test(clip.stroke) ? clip.stroke : '#000000'}">
+          </label>
           <label class="inspector-field"><span>Contorno <b>${clip.strokeWidth}px</b></span>
             <input type="range" data-prop="strokeWidth" min="0" max="20" step="1" value="${clip.strokeWidth}">
           </label>
@@ -1698,7 +2696,7 @@
           </select>
         </label>
       </div>`;
-    } else if (media?.type === 'audio') {
+    } else if (clip.kind === 'audio' || media?.type === 'audio') {
       html += `<div class="inspector-group">
         <h3>Áudio</h3>
         <div class="inspector-row">
@@ -1717,16 +2715,20 @@
             <input type="range" data-prop="fadeOut" min="0" max="5" step="0.1" value="${clip.fadeOut}">
           </label>
         </div>
-        <label class="inspector-field"><span>Efeito de voz (motor local)</span>
+        ${media?.type === 'audio' ? `<label class="inspector-field"><span>Efeito de voz (motor local)</span>
           <select id="inspVoiceFx">
             ${VOICE_FX.map((fx) => `<option value="${fx.id}">${escapeHtml(fx.name)}</option>`).join('')}
           </select>
         </label>
-        <button class="mini-action" data-action="applyVoiceFx">Aplicar efeito de voz</button>
+        <button class="mini-action" data-action="applyVoiceFx">Aplicar efeito de voz</button>` : ''}
       </div>`;
     } else {
       html += `<div class="inspector-group">
         <h3>${media?.type === 'image' ? 'Imagem & movimento' : 'Vídeo & movimento'}</h3>
+        ${track?.id === 'video' ? `<div class="framing-actions">
+          <button type="button" class="mini-action" data-action="vertical-cover">Preencher 9:16</button>
+          <button type="button" class="mini-action" data-action="vertical-contain">Encaixar quadro inteiro</button>
+        </div>` : ''}
         <div class="inspector-row">
           <label class="inspector-field"><span>Velocidade <b>${clip.speed.toFixed(2)}×</b></span>
             <input type="range" data-prop="speed" min="0.25" max="4" step="0.05" value="${clip.speed}">
@@ -1776,12 +2778,24 @@
       </div>`;
     }
 
+    const baseType = track ? trackBase(track) : '';
+    if (baseType === 'voice' || baseType === 'audio' || clip.kind === 'audio' || media?.type === 'audio') {
+      html += `<div class="inspector-group">
+        <h3>Voz IA</h3>
+        <button type="button" class="primary-btn wide" data-action="voiceChange">Mudar voz (ElevenLabs)</button>
+        <p class="muted">Gera uma nova camada de voz abaixo. O clipe original é mantido.</p>
+      </div>`;
+    }
+
     html += `<div class="inspector-actions">
       <button class="mini-action" data-action="duplicate">Duplicar</button>
       <button class="mini-action danger" data-action="delete">Excluir</button>
     </div>`;
 
     els.inspectorBody.innerHTML = html;
+
+    const voiceChangeBtn = els.inspectorBody.querySelector('[data-action="voiceChange"]');
+    if (voiceChangeBtn) voiceChangeBtn.addEventListener('click', openVoiceChangeModal);
 
     const applyVoiceBtn = els.inspectorBody.querySelector('[data-action="applyVoiceFx"]');
     if (applyVoiceBtn) applyVoiceBtn.addEventListener('click', applyVoiceFx);
@@ -1833,6 +2847,7 @@
       case 'bg': clip.bg = String(value); break;
       case 'bgText': clip.bg = String(value); break;
       case 'bgOpacity': clip.bgOpacity = clamp(value, 0, 100) / 100; break;
+      case 'stroke': clip.stroke = String(value); break;
       case 'strokeWidth': clip.strokeWidth = clamp(value, 0, 30); break;
       case 'x':
         if (clip.text != null) clip.x = clamp(value, 0, 100);
@@ -1906,15 +2921,16 @@
 
   /* ─────────────────────────── PREVIEW ENGINE ─────────────────────────── */
 
-  function getMediaElement(media) {
+  function getMediaElement(media, clip) {
     if (!media) return null;
-    if (state.mediaElements.has(media.id)) return state.mediaElements.get(media.id);
+    const key = media.type === 'image' ? media.id : clip.id;
+    if (state.mediaElements.has(key)) return state.mediaElements.get(key);
     let el;
     if (media.type === 'image') {
       el = new Image();
       el.src = media.url;
       el.decoding = 'async';
-    } else if (media.type === 'audio') {
+    } else if (media.type === 'audio' || clip.kind === 'audio') {
       el = document.createElement('audio');
       el.src = media.url;
       el.preload = 'auto';
@@ -1936,7 +2952,7 @@
       el.addEventListener('canplay', repaint);
       el.addEventListener('seeked', repaint);
     }
-    state.mediaElements.set(media.id, el);
+    state.mediaElements.set(key, el);
     return el;
   }
 
@@ -1958,10 +2974,12 @@
   function connectMediaElement(el) {
     if (!state.audioCtx || !el || state.mediaNodes.has(el)) return;
     try {
-      const node = state.audioCtx.createMediaElementSource(el);
-      node.connect(state.monitorGain);
-      node.connect(state.recordDest);
-      state.mediaNodes.set(el, node);
+      const source = state.audioCtx.createMediaElementSource(el);
+      const gain = state.audioCtx.createGain();
+      source.connect(gain);
+      gain.connect(state.monitorGain);
+      gain.connect(state.recordDest);
+      state.mediaNodes.set(el, { source, gain });
     } catch (err) {
       // Elemento já conectado ou sem áudio.
     }
@@ -1970,9 +2988,11 @@
   function activeClipsAt(time) {
     const result = { video: [], overlay: [], audio: [], voice: [] };
     for (const track of state.project.tracks) {
+      const base = trackBase(track);
+      if (!result[base]) result[base] = [];
       for (const clip of track.clips) {
         if (time >= clip.start - 0.0001 && time < clip.start + clip.duration + 0.0001) {
-          result[track.id]?.push(clip);
+          result[base].push(clip);
         }
       }
     }
@@ -2018,7 +3038,8 @@
   function drawCover(ctx, source, sw, sh, W, H, clip, alpha) {
     if (!sw || !sh) return;
     const transform = clip.transform || { scale: 1, x: 0, y: 0, rotate: 0, opacity: 1 };
-    const scale = Math.max(W / sw, H / sh) * (Number(transform.scale) || 1);
+    const baseScale = transform.fit === 'contain' ? Math.min(W / sw, H / sh) : Math.max(W / sw, H / sh);
+    const scale = baseScale * (Number(transform.scale) || 1);
     const dw = sw * scale;
     const dh = sh * scale;
     const cx = W / 2 + (Number(transform.x) || 0) * W / 100;
@@ -2035,7 +3056,7 @@
   function drawClipMedia(ctx, clip, time, alpha, W, H) {
     const media = clip.mediaId ? state.media.get(clip.mediaId) : null;
     if (!media) return;
-    const el = getMediaElement(media);
+    const el = getMediaElement(media, clip);
     if (!el) return;
     if (media.type === 'image') {
       if (el.complete && el.naturalWidth) drawCover(ctx, el, el.naturalWidth, el.naturalHeight, W, H, clip, alpha);
@@ -2233,7 +3254,7 @@
     ctx.textAlign = clip.align || 'center';
     ctx.globalAlpha = clamp(alpha, 0, 1);
     if (blur > 0.1) ctx.filter = `blur(${blur * unit}px)`;
-    const maxWidth = W * 0.88;
+    const maxWidth = W * clamp(clip.captionWidth ?? 88, 20, 100) / 100;
     const lines = wrapText(ctx, visibleText, maxWidth);
     const lineHeight = fontSize * 1.18;
     const blockH = Math.max(lineHeight, lines.length * lineHeight);
@@ -2308,31 +3329,39 @@
     ctx.fillStyle = state.project.background || '#000000';
     ctx.fillRect(0, 0, W, H);
     const active = activeClipsAt(time);
-    const videoTrack = trackById('video');
-    const videoClips = videoTrack ? videoTrack.clips.slice().sort((a, b) => a.start - b.start) : [];
-    let activeIndex = -1;
-    for (let i = 0; i < videoClips.length; i++) {
-      const c = videoClips[i];
-      if (time >= c.start - 0.0001 && time < c.start + c.duration + 0.0001) { activeIndex = i; break; }
-    }
-    if (activeIndex >= 0) {
+
+    // Cada trilha de vídeo é uma camada. A base é desenhada primeiro; as
+    // camadas criadas depois aparecem por cima.
+    let activeVideo = null;
+    for (const track of tracksOfType('video')) {
+      const videoClips = track.clips.slice().sort((a, b) => a.start - b.start);
+      let activeIndex = -1;
+      for (let i = 0; i < videoClips.length; i++) {
+        const c = videoClips[i];
+        if (time >= c.start - 0.0001 && time < c.start + c.duration + 0.0001) { activeIndex = i; break; }
+      }
+      if (activeIndex < 0) continue;
       const clip = videoClips[activeIndex];
       const prev = activeIndex > 0 ? videoClips[activeIndex - 1] : null;
       const d = transitionWindow(prev, clip);
       const inTransition = d > 0 && time < clip.start + d;
       if (inTransition) drawTransition(ctx, prev, clip, time, W, H);
       else drawClipMedia(ctx, clip, time, 1, W, H);
+      activeVideo = clip;
     }
 
-    // Sobreposição / texto
-    const overlays = active.overlay.slice().sort((a, b) => a.start - b.start);
+    // Sobreposição / texto — todas as camadas de sobreposição.
+    const overlays = active.overlay.slice().sort((a, b) => {
+      const byLayer = trackProjectIndex(a.trackId) - trackProjectIndex(b.trackId);
+      return byLayer || a.start - b.start;
+    });
     for (const clip of overlays) {
+      if (options.hideAutoCaptions && clip.autoCaption) continue;
       if (clip.text != null) drawTextClip(ctx, clip, time, W, H);
       else drawClipMedia(ctx, clip, time, 1, W, H);
     }
 
     // Efeitos pós-processados (grão, vinheta, brilho)
-    const activeVideo = activeIndex >= 0 ? videoClips[activeIndex] : null;
     if (activeVideo) applyPostEffect(ctx, W, H, activeVideo, time);
     ctx.restore();
   }
@@ -2397,74 +3426,79 @@
     els.previewCanvas.style.opacity = hasClips ? '1' : '0.12';
   }
 
+  function clipAudioVolume(clip, local) {
+    const fadeIn = clip.fadeIn > 0 ? clamp(local / clip.fadeIn, 0, 1) : 1;
+    const fadeOut = clip.fadeOut > 0 ? clamp((clip.duration - local) / clip.fadeOut, 0, 1) : 1;
+    return clip.volume * fadeIn * fadeOut;
+  }
+
   function syncMedia(time, playing) {
     ensureAudioGraph();
     const active = activeClipsAt(time);
     const wanted = new Map();
 
-    const addWanted = (clip, sourceTime, volume, playbackRate, crossfade = 1) => {
+    const addWanted = (clip, sourceTime, volume, playbackRate, mixGain = 1) => {
       const media = clip.mediaId ? state.media.get(clip.mediaId) : null;
       if (!media || media.type === 'image') return;
-      const el = getMediaElement(media);
+      const el = getMediaElement(media, clip);
       if (!el) return;
       const existing = wanted.get(el);
-      if (!existing || (existing.volume * existing.crossfade) < volume * crossfade) {
-        wanted.set(el, { sourceTime, volume, playbackRate, crossfade });
+      if (!existing || existing.volume < volume) {
+        wanted.set(el, { sourceTime, volume, playbackRate, mixGain, media });
       }
     };
 
     for (const clip of active.video) {
-      addWanted(clip, sourceTimeForClip(clip, time), clip.volume, clip.speed);
+      addWanted(clip, sourceTimeForClip(clip, time), clip.audioDetached ? 0 : clip.volume, clip.speed);
     }
     for (const clip of active.overlay) {
-      if (clip.text == null) addWanted(clip, sourceTimeForClip(clip, time), clip.volume, clip.speed);
+      if (clip.text == null) addWanted(clip, sourceTimeForClip(clip, time), clip.audioDetached ? 0 : clip.volume, clip.speed);
     }
-    for (const clip of active.audio.concat(active.voice)) {
-      let vol = clip.volume;
-      const local = time - clip.start;
-      if (clip.fadeIn > 0) vol *= clamp(local / clip.fadeIn, 0, 1);
-      if (clip.fadeOut > 0) vol *= clamp((clip.duration - local) / clip.fadeOut, 0, 1);
-      addWanted(clip, sourceTimeForClip(clip, time), vol, clip.speed);
+    const mix = autoMixGains(time);
+    for (const [clips, gain] of [[active.audio, mix.music], [active.voice, mix.voice]]) {
+      for (const clip of clips) {
+        addWanted(clip, sourceTimeForClip(clip, time), clipAudioVolume(clip, time - clip.start), clip.speed, gain);
+      }
     }
 
     // Transição: mantém o frame anterior visível e o áudio do anterior abaixando.
-    const videoClips = state.project.tracks.find((t) => t.id === 'video')?.clips.slice().sort((a, b) => a.start - b.start) || [];
-    for (let i = 1; i < videoClips.length; i++) {
-      const clip = videoClips[i];
-      const prev = videoClips[i - 1];
-      const d = transitionWindow(prev, clip);
-      if (!d) continue;
-      if (time >= clip.start && time < clip.start + d) {
-        const media = prev.mediaId ? state.media.get(prev.mediaId) : null;
-        if (media && media.type !== 'image') {
-          const el = getMediaElement(media);
-          if (el) {
-            const ease = (time - clip.start) / d;
-            const existing = wanted.get(el);
-            const vol = prev.volume * (1 - ease);
-            if (!existing || existing.volume < vol) {
-              wanted.set(el, { sourceTime: Math.max(prev.in, prev.out - 0.05), volume: vol, playbackRate: prev.speed, crossfade: 1 });
+    // Cada trilha de vídeo tem sua própria sequência de transições.
+    for (const track of tracksOfType('video')) {
+      const videoClips = track.clips.slice().sort((a, b) => a.start - b.start);
+      for (let i = 1; i < videoClips.length; i++) {
+        const clip = videoClips[i];
+        const prev = videoClips[i - 1];
+        const d = transitionWindow(prev, clip);
+        if (!d) continue;
+        if (time >= clip.start && time < clip.start + d) {
+          const media = prev.mediaId ? state.media.get(prev.mediaId) : null;
+          if (media && media.type !== 'image') {
+            const el = getMediaElement(media, prev);
+            if (el) {
+              const ease = (time - clip.start) / d;
+              const existing = wanted.get(el);
+              const vol = prev.audioDetached ? 0 : prev.volume * (1 - ease);
+              if (!existing || existing.volume < vol) {
+                wanted.set(el, { sourceTime: Math.max(prev.in, prev.out - 0.05), volume: vol, playbackRate: prev.speed, mixGain: 1, media });
+              }
             }
           }
         }
       }
     }
 
-    for (const [mediaId, el] of state.mediaElements) {
-      const media = state.media.get(mediaId);
-      if (!media) continue;
-      if (!wanted.has(el)) {
-        try { el.pause(); } catch {}
-      }
+    for (const el of state.mediaElements.values()) {
+      if (!wanted.has(el) && el instanceof HTMLMediaElement) el.pause();
     }
 
     for (const [el, info] of wanted) {
       connectMediaElement(el);
-      const media = [...state.media.values()].find((m) => state.mediaElements.get(m.id) === el);
-      if (!media) continue;
-      const volume = clamp(info.volume * state.masterVolume, 0, 1);
+      const media = info.media;
+      const graph = state.mediaNodes.get(el);
+      if (graph) graph.gain.gain.value = info.mixGain;
+      const volume = clamp(info.volume * (state.audioCtx && !state.exporting ? 1 : state.masterVolume), 0, 1);
       try {
-        el.volume = volume;
+        el.volume = graph ? volume : clamp(volume * info.mixGain, 0, 1);
         el.playbackRate = clamp(info.playbackRate || 1, 0.25, 4);
         if (playing) {
           if (Math.abs((el.currentTime || 0) - info.sourceTime) > 0.28) {
@@ -2488,7 +3522,7 @@
     else startPlayback();
   }
 
-  function startPlayback() {
+  function startPlayback(previewEnd = state.duration) {
     if (state.exporting) return;
     if (state.playhead >= state.duration - 0.02) state.playhead = 0;
     ensureAudioGraph();
@@ -2507,8 +3541,8 @@
       }
       last = now;
       const t = (now - state.playStartWall) / 1000;
-      if (t >= state.duration) {
-        state.playhead = state.duration;
+      if (t >= previewEnd) {
+        state.playhead = previewEnd;
         state.playing = false;
         syncMedia(state.playhead, false);
         updatePlayheadUI();
@@ -2538,6 +3572,7 @@
   /* ─────────────────────────── AUDIO RECORD / TTS ─────────────────────────── */
 
   async function toggleRecordVoice() {
+    if (state.exporting) return;
     if (state.recordStream) {
       stopVoiceRecording();
       return;
@@ -2651,13 +3686,21 @@
   async function restoreAuth() {
     if (!state.supabase) return;
     try {
-      const { data } = await state.supabase.auth.getSession();
-      state.user = data?.session?.user || null;
-      updateAuthUI();
+      const { data, error } = await state.supabase.auth.getUser();
+      state.user = error ? null : data?.user || null;
     } catch {
       state.user = null;
-      updateAuthUI();
     }
+  }
+
+  function lockEditorWorkspace() {
+    if (workspaceRevoked) return;
+    workspaceRevoked = true;
+    document.getElementById('app').hidden = true;
+    document.querySelectorAll('.modal-backdrop').forEach(modal => { modal.hidden = true; });
+    clearTimeout(state.saveTimer);
+    state.exportRun?.abort();
+    location.replace('/editor');
   }
 
   function updateAuthUI() {
@@ -2683,13 +3726,17 @@
   }
 
   async function logout() {
-    try { await state.supabase?.auth.signOut(); } catch {}
-    state.user = null;
-    updateAuthUI();
-    toast('Sessão encerrada.');
+    try {
+      if (state.dirty) await saveProjectToDB();
+      const { error } = await state.supabase.auth.signOut();
+      if (error) throw error;
+      lockEditorWorkspace();
+    } catch {
+      toast('Não foi possível sair agora. Tente novamente.', 'error');
+    }
   }
 
-  async function ensureAuth() {
+  async function ensureAuth(loginMessage = 'Faça login para gerar vozes IA.') {
     if (!state.supabase) {
       toast('SDK do Supabase não carregou. Verifique a internet.', 'error');
       return false;
@@ -2700,7 +3747,7 @@
     } catch {}
     if (!state.user) {
       openLogin();
-      toast('Faça login para gerar vozes IA.', 'error');
+      toast(loginMessage, 'error');
       return false;
     }
     return true;
@@ -2745,18 +3792,19 @@
       const pollUrl = job.urls?.get || job.urls?.result || job.poll_url;
       if (!pollUrl) throw new Error('A WaveSpeed não retornou a URL de acompanhamento.');
 
-      let audioUrl = '';
+      let audioUrl = '', audioTicket;
       for (let attempt = 0; attempt < 90; attempt++) {
         await sleep(2000);
         const pollRes = await fetch(`${CLOUD_API}/wavespeed_proxy`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-          body: JSON.stringify({ action: 'poll', poll_url: pollUrl })
+          body: JSON.stringify({ action: 'poll', poll_url: pollUrl, poll_ticket: submitJson.poll_ticket })
         });
         const pollJson = await pollRes.json().catch(() => ({}));
         if (!pollRes.ok) throw new Error(pollJson.error || 'Falha ao consultar a voz IA.');
         const result = pollJson.data || pollJson;
         if (result.status === 'completed') {
+          audioTicket = pollJson.audio_ticket;
           audioUrl = Array.isArray(result.outputs) ? result.outputs[0] : '';
           break;
         }
@@ -2766,20 +3814,13 @@
       }
       if (!audioUrl) throw new Error('A voz IA não ficou pronta em tempo hábil.');
 
-      let blob = null;
-      try {
-        const audioRes = await fetch(`${CLOUD_API}/wavespeed_proxy`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-          body: JSON.stringify({ action: 'fetch_audio', url: audioUrl })
-        });
-        if (audioRes.ok) blob = await audioRes.blob();
-      } catch {}
-      if (!blob) {
-        const direct = await fetch(audioUrl);
-        if (!direct.ok) throw new Error('Falha ao baixar o áudio gerado.');
-        blob = await direct.blob();
-      }
+      const audioRes = await fetch(`${CLOUD_API}/wavespeed_proxy`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ action: 'fetch_audio', url: audioUrl, audio_ticket: audioTicket })
+      });
+      if (!audioRes.ok) throw new Error('Falha ao baixar o áudio gerado.');
+      const blob = await audioRes.blob();
       const media = await addMediaFromBlob(blob, `Voz-IA-${voice}-${Date.now().toString(36)}.mp3`, 'audio');
       if (media) {
         addMediaToTimeline(media.id, 'voice');
@@ -2794,6 +3835,215 @@
       state.ttsBusy = false;
       btn.disabled = false;
       btn.innerHTML = old;
+    }
+  }
+
+
+  /* ─────────────────────────── VOZ IA (ElevenLabs) ─────────────────────────── */
+
+  let editorVoiceChange = { mode: 'tts', trackId: null, clipId: null, catalog: null };
+
+  function voiceChangeClip() {
+    return findClip(editorVoiceChange.trackId, editorVoiceChange.clipId) || selectedClip();
+  }
+
+  function openVoiceChangeModal() {
+    const clip = selectedClip();
+    const track = selectedTrack();
+    if (!clip || !track) return toast('Selecione um clipe de áudio ou voz na timeline.', 'error');
+    const media = clip.mediaId ? state.media.get(clip.mediaId) : null;
+    const base = trackBase(track);
+    if (!(base === 'voice' || base === 'audio' || clip.kind === 'audio' || media?.type === 'audio')) {
+      return toast('Mudar voz só está disponível para clipes de áudio/voz.', 'error');
+    }
+    editorVoiceChange.trackId = track.id;
+    editorVoiceChange.clipId = clip.id;
+    editorVoiceChange.mode = 'tts';
+    const modal = document.getElementById('voiceChangeModal');
+    if (!modal) return;
+    const ttsBtn = document.getElementById('btnVoiceChangeTts');
+    const stsBtn = document.getElementById('btnVoiceChangeSts');
+    const generateBtn = document.getElementById('btnVoiceChangeGenerate');
+    if (ttsBtn) ttsBtn.onclick = () => setVoiceChangeMode('tts');
+    if (stsBtn) stsBtn.onclick = () => setVoiceChangeMode('sts');
+    if (generateBtn) generateBtn.onclick = generateVoiceChange;
+    modal.hidden = false;
+    setVoiceChangeMode('tts');
+    loadVoiceChangeCatalog();
+  }
+  window.openVoiceChangeModal = openVoiceChangeModal;
+
+  async function loadVoiceChangeCatalog() {
+    const status = document.getElementById('voiceChangeStatus');
+    const select = document.getElementById('voiceChangeVoice');
+    if (status) status.textContent = 'Carregando as vozes da ElevenLabs…';
+    try {
+      if (!(await ensureAuth('Entre para usar as vozes IA.'))) return;
+      const { data } = await state.supabase.auth.getSession();
+      const token = data?.session?.access_token;
+      if (!token) throw new Error('Sessão expirada. Entre novamente.');
+      const response = await fetch(`${CLOUD_API}/wavespeed_proxy`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ action: 'voice_catalog' })
+      });
+      const catalog = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(catalog.message || 'Não foi possível carregar as vozes.');
+      editorVoiceChange.catalog = catalog;
+      const voices = Array.isArray(catalog.voices) ? catalog.voices : [];
+      if (select) {
+        select.replaceChildren(...(voices.length
+          ? voices.map((voice) => new Option(`${voice.name}${voice.category === 'cloned' ? ' · clonada' : voice.category === 'professional' ? ' · profissional' : ''}`, voice.voice_id))
+          : [new Option('Nenhuma voz encontrada', '')]));
+      }
+      const subscription = catalog.subscription || {};
+      const slots = document.getElementById('voiceChangeSlots');
+      if (slots) {
+        const used = Number(subscription.voice_slots_used) || 0;
+        const limit = Number(subscription.voice_limit) || 0;
+        const chars = Number(subscription.character_count) || 0;
+        const charLimit = Number(subscription.character_limit) || 0;
+        const hasCloned = voices.some((voice) => voice.category === 'cloned' || voice.category === 'professional');
+        const warning = String(subscription.tier || '').toLowerCase() === 'free' && hasCloned
+          ? ' Plano Free: vozes clonadas exigem Starter; profissionais exigem Creator.'
+          : '';
+        slots.textContent = `${subscription.tier || 'conta'} · ${used}/${limit} vozes · ${chars}/${charLimit} caracteres.${warning}`;
+      }
+      setVoiceChangeMode(editorVoiceChange.mode);
+      if (status) status.textContent = voices.length ? `${voices.length} vozes carregadas.` : 'Nenhuma voz encontrada na conta.';
+    } catch (err) {
+      if (status) status.textContent = err.message || 'Não foi possível carregar as vozes.';
+      toast(err.message || 'Não foi possível carregar as vozes.', 'error');
+    }
+  }
+
+  function setVoiceChangeMode(mode) {
+    editorVoiceChange.mode = mode === 'sts' ? 'sts' : 'tts';
+    const textWrap = document.getElementById('voiceChangeTextWrap');
+    const audioWrap = document.getElementById('voiceChangeAudioWrap');
+    const ttsBtn = document.getElementById('btnVoiceChangeTts');
+    const stsBtn = document.getElementById('btnVoiceChangeSts');
+    if (textWrap) textWrap.hidden = editorVoiceChange.mode === 'sts';
+    if (audioWrap) audioWrap.hidden = editorVoiceChange.mode !== 'sts';
+    if (ttsBtn) ttsBtn.classList.toggle('active', editorVoiceChange.mode === 'tts');
+    if (stsBtn) stsBtn.classList.toggle('active', editorVoiceChange.mode === 'sts');
+    const info = document.getElementById('voiceChangeAudioInfo');
+    if (info) {
+      const clip = voiceChangeClip();
+      info.textContent = clip
+        ? `O áudio de "${clip.name || 'clipe selecionado'}" (${clip.duration.toFixed(1)}s) será usado como referência.`
+        : 'Selecione um clipe de áudio na timeline.';
+    }
+    const catalog = editorVoiceChange.catalog;
+    const modelSelect = document.getElementById('voiceChangeModel');
+    if (modelSelect) {
+      const models = ((catalog && catalog.models) || []).filter((model) => (
+        editorVoiceChange.mode === 'tts' ? model.can_do_text_to_speech : model.can_do_voice_conversion
+      ));
+      const fallback = editorVoiceChange.mode === 'tts'
+        ? [
+            { model_id: 'eleven_multilingual_v2', name: 'Multilingual v2' },
+            { model_id: 'eleven_turbo_v2_5', name: 'Turbo v2.5' },
+            { model_id: 'eleven_flash_v2_5', name: 'Flash v2.5' }
+          ]
+        : [
+            { model_id: 'eleven_voice_changer_v2', name: 'Voice Changer v2' },
+            { model_id: 'eleven_multilingual_sts_v2', name: 'Multilingual STS v2' },
+            { model_id: 'eleven_english_sts_v2', name: 'English STS v2' }
+          ];
+      const list = models.length ? models : fallback;
+      modelSelect.replaceChildren(...list.map((model) => new Option(model.name || model.model_id, model.model_id)));
+    }
+    const status = document.getElementById('voiceChangeStatus');
+    if (status) status.textContent = editorVoiceChange.mode === 'tts'
+      ? 'O texto será falado pela voz escolhida e entrará numa nova camada de voz.'
+      : 'A voz do clipe será convertida para a voz escolhida e entrará numa nova camada de voz.';
+  }
+
+  async function generateVoiceChange() {
+    const clip = voiceChangeClip();
+    if (!clip) return toast('Selecione um clipe de áudio ou voz.', 'error');
+    const voiceSelect = document.getElementById('voiceChangeVoice');
+    const modelSelect = document.getElementById('voiceChangeModel');
+    const voiceId = voiceSelect?.value || '';
+    const modelId = modelSelect?.value || '';
+    if (!voiceId) return toast('Escolha uma voz.', 'error');
+    const mode = editorVoiceChange.mode;
+    const text = String(document.getElementById('voiceChangeText')?.value || '').trim();
+    if (mode === 'tts' && !text) return toast('Digite o texto da nova voz.', 'error');
+    const status = document.getElementById('voiceChangeStatus');
+    const button = document.getElementById('btnVoiceChangeGenerate');
+    const preview = document.getElementById('voiceChangePreview');
+    if (button) { button.disabled = true; button.style.opacity = '0.55'; }
+    if (status) status.textContent = mode === 'tts' ? 'Gerando voz…' : 'Convertendo a voz do clipe…';
+    try {
+      const { data } = await state.supabase.auth.getSession();
+      const token = data?.session?.access_token;
+      if (!token) throw new Error('Sessão expirada. Entre novamente.');
+      let audio;
+      let durationSeconds;
+      if (mode === 'sts') {
+        if (!clip.mediaId || !state.media.get(clip.mediaId)?.blob) {
+          throw new Error('Este clipe não tem um arquivo de áudio disponível. Importe o áudio novamente.');
+        }
+        const source = { ...clip, volume: clip.volume > 0 ? clip.volume : 1 };
+        const base64 = await mixCaptionAudio([source], source.start, Math.max(0.2, source.duration));
+        audio = `data:audio/wav;base64,${base64}`;
+        durationSeconds = source.duration;
+      }
+      const response = await fetch(`${CLOUD_API}/wavespeed_proxy`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({
+          action: 'voice_generate',
+          mode,
+          voice_id: voiceId,
+          text: mode === 'tts' ? text : undefined,
+          audio: mode === 'sts' ? audio : undefined,
+          duration_seconds: durationSeconds,
+          model_id: modelId,
+          output_format: 'mp3_44100_128',
+          voice_settings: {
+            stability: Number(document.getElementById('voiceChangeStability')?.value || 0.5),
+            similarity_boost: Number(document.getElementById('voiceChangeSimilarity')?.value || 0.75),
+            style: 0,
+            use_speaker_boost: true,
+            speed: 1
+          }
+        })
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.message || 'Não foi possível gerar a voz.');
+      if (preview) {
+        preview.src = result.audio_url;
+        preview.hidden = false;
+      }
+      const audioResponse = await fetch(result.audio_url);
+      if (!audioResponse.ok) throw new Error('A voz foi gerada, mas não foi possível baixar o áudio.');
+      const blob = await audioResponse.blob();
+      const voiceName = voiceSelect.options[voiceSelect.selectedIndex]?.textContent || 'Eros Voice';
+      const media = await addMediaFromBlob(blob, `Voz-IA-${Date.now().toString(36)}.mp3`, 'audio');
+      if (!media) throw new Error('Não foi possível adicionar o áudio gerado.');
+      const track = createTrack('voice', { name: 'Voz IA' });
+      const duration = Math.max(0.2, Number(media.duration) || clip.duration);
+      const generated = normalizeClip({
+        id: uid('clip'), mediaId: media.id, kind: 'audio',
+        name: `${voiceName} · ${mode === 'tts' ? 'TTS' : 'Voice Changer'}`,
+        start: Math.max(0, clip.start), in: 0, out: duration,
+        speed: 1, duration, volume: 1
+      }, track.id);
+      commit(() => {
+        track.clips.push(generated);
+        state.selected = { trackId: track.id, clipId: generated.id };
+      });
+      toast(`Nova camada de voz criada · ${result.credits_charged || 0} créditos.`, 'success');
+      const modal = document.getElementById('voiceChangeModal');
+      if (modal) modal.hidden = true;
+    } catch (err) {
+      if (status) status.textContent = err.message || 'Falha ao gerar a voz.';
+      toast(err.message || 'Falha ao gerar a voz.', 'error');
+    } finally {
+      if (button) { button.disabled = false; button.style.opacity = '1'; }
     }
   }
 
@@ -2827,6 +4077,7 @@
   /* ─────────────────────────── EXPORT ─────────────────────────── */
 
   function openExportModal() {
+    if (state.exporting) return;
     if (!state.project.tracks.some((t) => t.clips.length)) {
       toast('Adicione pelo menos um clipe na timeline.', 'error');
       return;
@@ -2846,16 +4097,23 @@
     els.exportDoneMeta.textContent = '';
     els.btnStartExport.disabled = false;
     els.btnCancelExport.disabled = false;
-    state.exportCancel = false;
-    state.exportAborted = false;
-    state.exporting = false;
-    if (state.exportUrl) {
-      URL.revokeObjectURL(state.exportUrl);
-      state.exportUrl = '';
+    els.btnDownloadCleanExport.hidden = true;
+    for (const button of [els.btnGalleryExport, els.btnGalleryCleanExport, els.btnMetadataExport, els.btnMetadataCleanExport]) {
+      button.hidden = true;
+      button.onclick = null;
+    }
+    els.exportGalleryPicker.hidden = true;
+    els.exportGalleryMuse.replaceChildren();
+    els.exportGalleryStatus.hidden = true;
+    els.exportGalleryStatus.textContent = '';
+    for (const key of ['exportUrl', 'exportCleanUrl']) {
+      if (state[key]) URL.revokeObjectURL(state[key]);
+      state[key] = '';
     }
   }
 
   function updateExportSummary() {
+    renderMuseKitStatus();
     const res = Number(els.exportResolution.value) || 1080;
     const fps = Number(els.exportFps.value) || 30;
     const dims = ASPECTS[state.project.aspect];
@@ -2864,217 +4122,400 @@
     const H = even(dims.h * scale);
     const duration = state.duration;
     const estimate = (W * H * fps * duration * 0.08) / (1024 * 1024);
-    els.exportSummary.textContent = `${W}×${H} • ${fps} fps • ${formatTime(duration)} • estimativa ${Math.max(1, estimate).toFixed(0)} MB (pode variar). ${state.daemonOnline ? 'Motor local pronto para converter em MP4.' : 'Motor local offline: o Chrome exportará WebM.'}`;
+    if (fps === 60) {
+      els.exportSummary.textContent = `60 FPS interpolados · MP4 · Até 10 s, 3 MB e 720 px no lado maior por versão. Usa a cota do GhostPhone ou 50 créditos por versão.`;
+      return;
+    }
+    const fixedMp4 = els.exportFormat.value === 'mp4' && state.daemonOnline;
+    els.exportSummary.textContent = `${W}×${H} • ${fps} fps • ${formatTime(duration)} • estimativa ${Math.max(1, estimate).toFixed(0)} MB (pode variar). ${fixedMp4 ? 'MP4 com FPS constante pelo motor local.' : 'Gravação pelo navegador, sujeita a variações de FPS.'}`;
   }
 
-  async function startExport() {
+  async function startExport(dual = false) {
     if (state.exporting) return;
-    if (!state.project.tracks.some((t) => t.clips.length)) {
-      toast('Nada para exportar.', 'error');
-      return;
+    if (state.recordStream) return toast('Pare a gravação de voz antes de exportar.', 'error');
+    if (!state.project.tracks.some((track) => track.clips.length)) return toast('Nada para exportar.', 'error');
+    if (dual && !captionReviewClips().length) return toast('Gere legendas automáticas antes de exportar as duas versões.', 'error');
+    if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) {
+      return toast('Seu navegador não suporta exportação local. Use Chrome ou Edge atualizado.', 'error');
     }
     const resolution = Number(els.exportResolution.value) || 1080;
     const fps = Number(els.exportFps.value) || 30;
-    const preferredFormat = els.exportFormat.value;
+    const interpolate = fps === 60;
+    const preferredFormat = dual || interpolate ? 'mp4' : els.exportFormat.value;
     const dims = ASPECTS[state.project.aspect];
-    const scale = resolution / Math.min(dims.w, dims.h);
+    const scale = interpolate ? Math.min(resolution / Math.min(dims.w, dims.h), 720 / Math.max(dims.w, dims.h))
+      : resolution / Math.min(dims.w, dims.h);
     const W = even(dims.w * scale);
     const H = even(dims.h * scale);
     const duration = state.duration;
-
-    if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) {
-      toast('Seu navegador não suporta exportação local. Use Chrome ou Edge atualizado.', 'error');
-      return;
+    if (interpolate && duration > 10) return toast('A interpolação aceita timelines de até 10 segundos.', 'error');
+    const nativeMp4 = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4']
+      .find((type) => MediaRecorder.isTypeSupported(type));
+    if (dual && !interpolate && !nativeMp4 && !state.daemonOnline) {
+      return toast('Para dois MP4s, use um navegador que grave em MP4 ou conecte o motor local.', 'error');
     }
-
-    await warmUpMedia();
-
-    const exportCanvas = document.createElement('canvas');
-    exportCanvas.width = W;
-    exportCanvas.height = H;
-    const exportCtx = exportCanvas.getContext('2d', { alpha: false });
-    exportCtx.imageSmoothingEnabled = true;
-    exportCtx.imageSmoothingQuality = 'high';
-
+    const webm = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm']
+      .find((type) => MediaRecorder.isTypeSupported(type));
+    const mime = (preferredFormat === 'mp4' && nativeMp4) || webm || '';
+    const muse = state.project.muse;
+    const run = new AbortController();
+    state.exportRun = run;
     state.exporting = true;
-    state.exportCancel = false;
-    state.exportAborted = false;
-    state.exportChunks = [];
-    state.exportDuration = duration;
-    state.exportStart = 0;
-    state.playing = false;
-    els.btnPlay.querySelector('.icon-play').hidden = false;
-    els.btnPlay.querySelector('.icon-pause').hidden = true;
+    if (state.playing) pausePlayback();
     els.exportSettings.hidden = true;
     els.exportProgress.hidden = false;
     els.exportDone.hidden = true;
     els.exportStatus.textContent = 'Preparando mídias…';
-    els.exportMeta.textContent = 'O navegador vai gravar em tempo real. Mantenha esta aba ativa.';
-    els.exportFill.style.width = '0%';
-    els.exportPercent.textContent = '0%';
-
-    const audioCtx = ensureAudioGraph();
-    if (audioCtx && state.monitorGain) state.monitorGain.gain.value = 0;
+    els.exportMeta.textContent = dual ? 'Duas gravações em tempo real. Mantenha esta aba ativa.' : 'Mantenha esta aba ativa.';
+    setExportProgress(0);
+    ensureAudioGraph();
+    if (state.monitorGain) state.monitorGain.gain.value = 0;
 
     try {
-      const stream = exportCanvas.captureStream(fps);
-      if (state.recordDest?.stream) {
-        for (const track of state.recordDest.stream.getAudioTracks()) stream.addTrack(track);
+      const fonts = new Set(clipsOfType('overlay')
+        .filter((clip) => clip.text != null)
+        .map((clip) => `${clip.weight || 700} 16px "${clip.font || 'Inter'}"`));
+      await Promise.all(Array.from(fonts, (font) => document.fonts?.load(font).catch(() => {})));
+      const outputs = [];
+      const passes = dual ? ['com-legendas', 'limpo'] : [''];
+      for (const [index, variant] of passes.entries()) {
+        run.signal.throwIfAborted();
+        await warmUpMedia();
+        run.signal.throwIfAborted();
+        const prefix = dual ? `${index + 1}/2 · ${variant === 'limpo' ? 'Limpo' : 'Com legendas'}` : 'Vídeo';
+        const blob = await recordExportPass({
+          W, H, fps: interpolate ? 30 : fps, duration, mime, run, prefix, hideAutoCaptions: variant === 'limpo',
+          onProgress: (fraction) => setExportProgress((index + fraction) * 100 / passes.length)
+        });
+        const output = interpolate
+          ? await interpolateTimelineExport(blob, run.signal)
+          : await prepareExportFile(blob, preferredFormat, fps, run.signal);
+        run.signal.throwIfAborted();
+        if (dual && output.extension !== 'mp4') throw new Error('A conversão para MP4 falhou. Verifique o motor local e tente novamente.');
+        outputs.push({ ...output, variant });
       }
-      const candidates = preferredFormat === 'webm'
-        ? ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm']
-        : ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
-      const mime = candidates.find((type) => MediaRecorder.isTypeSupported(type)) || '';
-      state.exportMime = mime;
+      finishExportRun();
+      showExportResults(outputs, W, H, fps, muse);
+    } catch (err) {
+      if (run.signal.aborted) return;
+      console.error('[editor] exportação:', err);
+      run.abort();
+      finishExportRun();
+      els.exportProgress.hidden = true;
+      els.exportSettings.hidden = false;
+      toast(err.message || 'Falha ao exportar.', 'error');
+    }
+  }
+
+  function setExportProgress(percent) {
+    els.exportFill.style.width = `${percent.toFixed(1)}%`;
+    els.exportPercent.textContent = `${Math.round(percent)}%`;
+  }
+
+  function recordExportPass({ W, H, fps, duration, mime, run, prefix, hideAutoCaptions, onProgress }) {
+    return new Promise((resolve, reject) => {
+      const canvas = document.createElement('canvas');
+      canvas.width = W;
+      canvas.height = H;
+      const ctx = canvas.getContext('2d', { alpha: false });
+      ctx.imageSmoothingQuality = 'high';
+      const draw = (time) => composeFrame(ctx, W, H, time, { hideAutoCaptions });
+      draw(0);
+      const stream = canvas.captureStream(fps);
+      state.exportStream = stream;
+      for (const track of state.recordDest?.stream.getAudioTracks() || []) stream.addTrack(track.clone());
       const recorder = new MediaRecorder(stream, {
         mimeType: mime || undefined,
         videoBitsPerSecond: Math.round(clamp(W * H * fps * 0.1, 2_000_000, 24_000_000)),
         audioBitsPerSecond: 192000
       });
       state.recorder = recorder;
-      recorder.ondataavailable = (e) => {
-        if (e.data && e.data.size) state.exportChunks.push(e.data);
+      const chunks = [];
+      const onAbort = () => reject(run.signal.reason);
+      run.signal.addEventListener('abort', onAbort, { once: true });
+      recorder.ondataavailable = (event) => {
+        if (!run.signal.aborted && event.data.size) chunks.push(event.data);
       };
       recorder.onstop = () => {
-        if (state.exportAborted) return;
-        const blob = new Blob(state.exportChunks, { type: recorder.mimeType || state.exportMime || 'video/webm' });
-        finalizeExport(blob, preferredFormat, W, H, fps);
+        run.signal.removeEventListener('abort', onAbort);
+        if (run.signal.aborted) return;
+        state.recorder = null;
+        releaseExportStream();
+        const blob = new Blob(chunks, { type: recorder.mimeType || mime || 'video/webm' });
+        if (blob.size) resolve(blob);
+        else reject(new Error('O navegador gerou um arquivo vazio.'));
       };
-      recorder.onerror = (e) => {
-        console.error('[editor] MediaRecorder:', e.error || e);
-        toast('Falha na gravação do vídeo.', 'error');
-        abortExport();
-      };
+      recorder.onerror = () => reject(new Error('Falha na gravação do vídeo.'));
       recorder.start(250);
-      els.exportStatus.textContent = 'Renderizando vídeo…';
-      state.exportStart = performance.now();
+      const start = performance.now();
       state.playhead = 0;
       syncMedia(0, true);
+      els.exportStatus.textContent = `${prefix} · Renderizando…`;
 
       const tick = () => {
-        if (!state.exporting) return;
-        if (state.exportCancel) {
-          abortExport();
-          return;
-        }
-        const t = (performance.now() - state.exportStart) / 1000;
-        if (t >= state.exportDuration) {
-          state.playhead = state.exportDuration;
-          composeFrame(exportCtx, W, H, state.exportDuration);
-          syncMedia(state.exportDuration, false);
+        if (run.signal.aborted) return;
+        const time = (performance.now() - start) / 1000;
+        if (time >= duration) {
+          state.playhead = duration;
+          for (const el of state.mediaElements.values()) {
+            if (el instanceof HTMLMediaElement) el.pause();
+          }
           updatePlayheadUI();
-          renderPreview();
-          els.exportFill.style.width = '100%';
-          els.exportPercent.textContent = '100%';
-          els.exportStatus.textContent = 'Finalizando…';
-          setTimeout(() => {
-            try { recorder.stop(); } catch (err) { console.error(err); }
-          }, 350);
+          onProgress(1);
+          els.exportStatus.textContent = `${prefix} · Finalizando…`;
+          recorder.stop();
           return;
         }
-        state.playhead = t;
-        syncMedia(t, true);
-        composeFrame(exportCtx, W, H, t);
+        state.playhead = time;
+        syncMedia(time, true);
+        draw(time);
         updatePlayheadUI();
-        renderPreview();
-        const pct = clamp((t / Math.max(0.01, state.exportDuration)) * 100, 0, 100);
-        els.exportFill.style.width = `${pct.toFixed(1)}%`;
-        els.exportPercent.textContent = `${Math.round(pct)}%`;
-        els.exportMeta.textContent = `${formatTime(t)} de ${formatTime(state.exportDuration)} • ${W}×${H} • ${fps} fps`;
+        onProgress(time / duration);
+        els.exportMeta.textContent = `${formatTime(time)} de ${formatTime(duration)} · ${W}×${H} · ${fps} fps`;
         requestAnimationFrame(tick);
       };
       requestAnimationFrame(tick);
-    } catch (err) {
-      console.error(err);
-      toast(err.message || 'Falha ao exportar.', 'error');
-      abortExport();
-    }
+    });
   }
 
   async function warmUpMedia() {
-    const mediaList = new Set();
-    for (const track of state.project.tracks) {
-      for (const clip of track.clips) {
-        if (clip.mediaId && state.media.has(clip.mediaId)) mediaList.add(state.media.get(clip.mediaId));
+    await Promise.all(state.project.tracks.flatMap((track) => track.clips.map(async (clip) => {
+      if (!clip.mediaId) return;
+      const media = state.media.get(clip.mediaId);
+      if (!media) throw new Error(`Importe novamente a mídia de "${clip.name}".`);
+      const el = getMediaElement(media, clip);
+      if (media.type === 'image') {
+        await el.decode();
+        return;
       }
-    }
-    await Promise.all(Array.from(mediaList).map((media) => new Promise((resolve) => {
-      if (media.type === 'image') return resolve();
-      const el = getMediaElement(media);
-      if (!el) return resolve();
-      if (el.readyState >= 2) return resolve();
-      let done = false;
-      const finish = () => { if (!done) { done = true; resolve(); } };
-      el.addEventListener('loadeddata', finish, { once: true });
-      el.addEventListener('error', finish, { once: true });
-      setTimeout(finish, 3500);
+      await new Promise((resolve, reject) => {
+        const readyEvents = ['loadedmetadata', 'loadeddata', 'canplay', 'seeked'];
+        const finish = (error) => {
+          clearTimeout(timeout);
+          clearInterval(poll);
+          for (const event of readyEvents) el.removeEventListener(event, prepare);
+          el.removeEventListener('error', fail);
+          if (error) reject(error);
+          else resolve();
+        };
+        const fail = () => finish(new Error(`Não foi possível carregar "${clip.name}" para exportar.`));
+        const prepare = () => {
+          if (el.readyState < 1 || el.seeking) return;
+          const time = clamp(clip.in, 0, Math.max(0, (el.duration || media.duration) - 0.02));
+          if (Math.abs(el.currentTime - time) > 0.02) {
+            el.currentTime = time;
+          } else if (el.readyState >= 2) finish();
+        };
+        const timeout = setTimeout(fail, 8000);
+        const poll = setInterval(prepare, 50);
+        for (const event of readyEvents) el.addEventListener(event, prepare);
+        el.addEventListener('error', fail);
+        if (el.error) fail();
+        else prepare();
+      });
     })));
   }
 
-  async function finalizeExport(blob, preferredFormat, W, H, fps) {
-    state.exporting = false;
-    state.recorder = null;
-    syncMedia(state.playhead, false);
-    if (state.audioCtx && state.monitorGain) state.monitorGain.gain.value = state.masterVolume;
-    let finalBlob = blob;
-    let extension = (blob.type || '').includes('mp4') ? 'mp4' : 'webm';
-    const wantsMp4 = preferredFormat === 'mp4';
-    const isWebm = (blob.type || '').includes('webm');
+  function releaseExportStream() {
+    state.exportStream?.getTracks().forEach((track) => track.stop());
+    state.exportStream = null;
+  }
 
-    if (wantsMp4 && isWebm && state.daemonOnline) {
+  async function interpolateTimelineExport(blob, signal) {
+    if (blob.size > 3 * 1024 * 1024) throw new Error('A versão excede 3 MB. Reduza a resolução de exportação.');
+    const { data } = await state.supabase.auth.getSession();
+    const token = data?.session?.access_token;
+    if (!token) throw new Error('Entre na sua conta para interpolar o vídeo.');
+    const media = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result).replace(/^data:[^,]+,/, blob.type.includes('mp4') ? 'data:video/mp4;base64,' : 'data:video/webm;base64,'));
+      reader.onerror = reject;
+      reader.readAsDataURL(blob);
+    });
+    els.exportStatus.textContent = 'Interpolando a 60 FPS…';
+    const response = await fetch('/api/wavespeed_proxy', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+      body: JSON.stringify({ action: 'media_tools_run', tool: 'fps', request_id: crypto.randomUUID(), media }),
+      signal
+    });
+    const result = await response.json();
+    if (!response.ok) {
+      throw new Error(result.message || (result.error === 'insufficient_credits' ? 'Saldo insuficiente para interpolar.' : 'Falha na interpolação.'));
+    }
+    const output = await fetch(result.url, { signal });
+    if (!output.ok) throw new Error('Não foi possível abrir o resultado da interpolação.');
+    return { blob: await output.blob(), extension: 'mp4' };
+  }
+
+  async function prepareExportFile(blob, preferredFormat, fps, signal) {
+    const extension = blob.type.includes('mp4') ? 'mp4' : 'webm';
+    if (preferredFormat === 'mp4' && state.daemonOnline) {
       els.exportStatus.textContent = 'Convertendo para MP4…';
-      els.exportMeta.textContent = 'Usando o FFmpeg do seu computador. Não feche o GhostLens.';
       try {
-        const res = await fetch(`${DAEMON}/api/editor/transcode`, {
+        const res = await fetch(`${DAEMON}/api/editor/transcode?fps=${fps}`, {
           method: 'POST',
-          headers: { 'Content-Type': blob.type || 'video/webm' },
-          body: blob
+          headers: { 'Content-Type': blob.type },
+          body: blob,
+          signal
         });
         if (!res.ok) throw new Error(await res.text());
-        finalBlob = await res.blob();
-        extension = 'mp4';
+        return { blob: await res.blob(), extension: 'mp4' };
       } catch (err) {
+        if (signal.aborted) throw err;
         console.warn('[editor] transcode falhou:', err);
-        toast('Não foi possível converter para MP4. O vídeo será baixado em WebM.', 'error');
+        if (extension === 'webm') toast('O motor local falhou. A gravação original está em WebM.', 'error');
       }
     }
+    return { blob, extension };
+  }
 
-    const url = URL.createObjectURL(finalBlob);
-    state.exportUrl = url;
+  function showExportResults(outputs, W, H, fps, muse) {
     const base = slug(state.project.name);
-    const filename = `${base}-${W}x${H}-${fps}fps.${extension}`;
-    els.btnDownloadExport.href = url;
-    els.btnDownloadExport.download = filename;
-    els.exportDoneMeta.textContent = `${filename} • ${formatBytes(finalBlob.size)} • ${extension.toUpperCase()}`;
-    els.exportStatus.textContent = 'Vídeo pronto';
-    els.exportFill.style.width = '100%';
-    els.exportPercent.textContent = '100%';
-    setTimeout(() => {
-      els.exportProgress.hidden = true;
-      els.exportDone.hidden = false;
-    }, 300);
-
-    try {
-      const media = await addMediaFromBlob(finalBlob, filename, 'video');
-      if (media) renderMediaList();
-    } catch {}
+    const links = [els.btnDownloadExport, els.btnDownloadCleanExport];
+    const keys = ['exportUrl', 'exportCleanUrl'];
+    const galleryButtons = [els.btnGalleryExport, els.btnGalleryCleanExport];
+    const metadataButtons = [els.btnMetadataExport, els.btnMetadataCleanExport];
+    const dual = outputs.length === 2;
+    els.exportDoneTitle.textContent = dual ? 'Dois MP4s prontos' : 'Vídeo pronto';
+    els.btnDownloadExport.textContent = dual ? 'Baixar MP4 com legendas original' : 'Baixar vídeo original';
+    els.btnDownloadCleanExport.hidden = !dual;
+    const names = outputs.map(({ blob, extension, variant }, index) => {
+      const filename = `${base}-${W}x${H}-${fps}fps${variant ? '-' + variant : ''}.${extension}`;
+      const url = URL.createObjectURL(blob);
+      state[keys[index]] = url;
+      links[index].href = url;
+      links[index].download = filename;
+      const metadataButton = metadataButtons[index];
+      metadataButton.hidden = !['mp4', 'mov'].includes(extension);
+      metadataButton.onclick = async () => {
+        metadataButton.disabled = true;
+        try {
+          const { blob: copy } = sanitizeVideoBufferToAppleQuickTime(await blob.arrayBuffer(), 'iphone16pro');
+          const copyUrl = URL.createObjectURL(copy);
+          const link = document.createElement('a');
+          link.href = copyUrl;
+          link.download = filename.replace(/\.[^.]+$/, '-com-metadados.mov');
+          link.click();
+          setTimeout(() => URL.revokeObjectURL(copyUrl), 30000);
+        } catch (error) {
+          toast(error.message || 'Não foi possível preparar a cópia com metadados.', 'error');
+        } finally {
+          metadataButton.disabled = false;
+        }
+      };
+      const label = dual ? (variant === 'limpo' ? 'Enviar limpo à galeria' : 'Enviar com legendas à galeria') : 'Enviar à galeria da musa';
+      setupExportGalleryButton(galleryButtons[index], { blob, filename, extension, muse, label });
+      if (!dual) addMediaFromBlob(blob, filename, 'video').catch(() => {});
+      return `${filename} · ${formatBytes(blob.size)}`;
+    });
+    els.exportDoneMeta.textContent = names.join(' • ');
+    setExportProgress(100);
+    els.exportProgress.hidden = true;
+    els.exportDone.hidden = false;
     toast('Exportação concluída.', 'success');
   }
 
-  function abortExport() {
-    state.exportCancel = false;
-    state.exportAborted = true;
+  function setupExportGalleryButton(button, { blob, filename, extension, muse, label }) {
+    const status = els.exportGalleryStatus;
+    const uniqueFilename = `GHOST_${crypto.randomUUID()}_${filename}`;
+    button.hidden = false;
+    button.disabled = extension !== 'mp4';
+    button.textContent = label;
+    status.hidden = false;
+    status.textContent = extension !== 'mp4'
+      ? 'Este vídeo saiu em WebM. Exporte em MP4 para enviar à galeria. Se precisar, use o motor local.'
+      : muse?.id ? `Destino: galeria DCIM da ${muse.name}.` : 'Escolha a musa de destino para este vídeo.';
+
+    const send = async () => {
+      if (button.disabled) return;
+      button.disabled = true;
+      let uploaded = false;
+      try {
+        if (!await ensureAuth('Entre na sua conta para enviar à galeria.')) return;
+        if (button.onclick !== send) return;
+        const destination = muse?.id ? muse : await selectExportGalleryMuse();
+        if (!destination || button.onclick !== send) return;
+
+        button.textContent = 'Enviando…';
+        const galleryToken = (await state.supabase.auth.getSession()).data?.session?.access_token;
+        if (!galleryToken) throw new Error('Sessão expirada.');
+        const directory = await fetch(`${CLOUD_API}/orchestrator_proxy?path=%2Fapi%2Fpersona%2Flist`, {
+          headers: {Authorization:'Bearer '+galleryToken}, cache:'no-store', redirect:'error'
+        });
+        if (!directory.ok) throw new Error('Não foi possível verificar o destino.');
+        const {personas: devices} = await directory.json();
+        const matches = devices.filter(p => p.name && p.name.trim().toLowerCase() === destination.name?.trim().toLowerCase());
+        const personaId = devices.find(p => p.id === destination.id)?.id || (matches.length === 1 ? matches[0].id : null);
+        if (!personaId) throw new Error('Confirme a persona de destino na galeria do GhostPhone.');
+        await window.galleryTransfer.upload((path,options)=>fetch(CLOUD_API+'/orchestrator_proxy',{
+          ...options,headers:{...options.headers,Authorization:'Bearer '+galleryToken}
+        }),personaId,uniqueFilename,blob,(i,n)=>{button.textContent=`Enviando ${i}/${n}…`;});
+        uploaded = true;
+        if (button.onclick === send) status.textContent = `Vídeo enviado à galeria DCIM da ${destination.name}.`;
+        toast(`Vídeo enviado à galeria da ${destination.name}.`, 'success');
+      } catch (error) {
+        const message = error.name === 'TimeoutError' || error instanceof TypeError
+          ? 'A conexão caiu antes da confirmação. Confira a galeria da musa antes de tentar novamente.'
+          : error.message;
+        if (button.onclick === send) status.textContent = message;
+        toast(message, 'error');
+      } finally {
+        if (button.onclick === send) {
+          button.disabled = uploaded;
+          button.textContent = uploaded ? 'Enviado à galeria' : label;
+        }
+      }
+    };
+    button.onclick = send;
+  }
+
+  async function selectExportGalleryMuse() {
+    const picker = els.exportGalleryMuse;
+    const selected = picker.selectedOptions[0];
+    if (selected?.value) return { id: selected.value, name: selected.textContent };
+    if (picker.options.length) {
+      picker.focus();
+      return null;
+    }
+    const { data } = await state.supabase.auth.getSession();
+    const token = data?.session?.access_token;
+    if (!token) throw new Error('Entre na sua conta para carregar suas musas.');
+    const response = await fetch(`${CLOUD_API}/wavespeed_proxy`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ action: 'personas_list' }),
+      signal: AbortSignal.timeout(15000)
+    });
+    if (!response.ok) throw new Error('Não foi possível carregar suas musas. Tente novamente.');
+    const { personas } = await response.json();
+    const options = (personas || []).filter((item) => item.client_key)
+      .map((item) => new Option(item.name || item.client_key, item.client_key));
+    if (!options.length) throw new Error('Nenhuma musa cadastrada. Abra um render vinculado pelo EROS ou cadastre uma musa.');
+    if (els.exportDone.hidden || picker.options.length) return null;
+    picker.replaceChildren(new Option('Selecione uma musa', ''), ...options);
+    els.exportGalleryPicker.hidden = false;
+    els.exportGalleryStatus.textContent = 'Escolha a musa e clique novamente em Enviar à galeria.';
+    picker.focus();
+    return null;
+  }
+
+  function finishExportRun() {
+    state.exportRun = null;
     state.exporting = false;
-    try {
-      if (state.recorder && state.recorder.state !== 'inactive') state.recorder.stop();
-      state.recorder?.stream?.getTracks?.().forEach((track) => track.stop());
-    } catch {}
+    if (state.recorder && state.recorder.state !== 'inactive') state.recorder.stop();
     state.recorder = null;
+    releaseExportStream();
     syncMedia(state.playhead, false);
-    if (state.audioCtx && state.monitorGain) state.monitorGain.gain.value = state.masterVolume;
+    renderPreview();
+    if (state.monitorGain) state.monitorGain.gain.value = state.masterVolume;
+  }
+
+  function abortExport() {
+    state.exportRun?.abort();
+    finishExportRun();
     els.exportProgress.hidden = true;
     els.exportSettings.hidden = false;
-    els.btnStartExport.disabled = false;
     toast('Exportação cancelada.');
   }
 

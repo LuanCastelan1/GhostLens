@@ -1,19 +1,55 @@
 {
   "cleanUrls": true,
+  "redirects": [
+    { "source": "/proposta", "destination": "/ghostphone#planos", "permanent": false },
+    { "source": "/pix", "has": [{ "type": "query", "key": "plan", "value": "(?<plano>solo|pro|agency)" }], "destination": "/entrar?plano=:plano", "permanent": false },
+    { "source": "/pix", "destination": "/ghostphone#planos", "permanent": false }
+  ],
+  "crons": [
+    { "path": "/api/wavespeed_proxy?action=ghostphone_waitlist_cron", "schedule": "0 14 * * *" }
+  ],
   "rewrites": [
+    {
+      "source": "/templates/previews/:asset(admin-[a-f0-9-]+).mp4",
+      "destination": "/api/wavespeed_proxy?action=template_asset&asset=:asset.mp4"
+    },
+    {
+      "source": "/templates/previews/:asset([a-f0-9-]{73}).mp4",
+      "destination": "/api/wavespeed_proxy?action=template_asset&asset=:asset.mp4"
+    },
+    {
+      "source": "/criador/:ref([a-f0-9]{12})",
+      "destination": "/criador"
+    },
     {
       "source": "/studio",
       "destination": "/studio.html"
     },
     {
-      "source": "/index",
-      "destination": "/studio.html"
+      "source": "/ghostdrama",
+      "destination": "/ghostdrama.html"
+    },
+    {
+      "source": "/ghostugc",
+      "destination": "/ghostugc.html"
+    },
+    {
+      "source": "/ghostdark",
+      "destination": "/ghostdark.html"
+    },
+    {
+      "source": "/erosdrama",
+      "destination": "/ghostdrama.html"
+    },
+    {
+      "source": "/admin",
+      "destination": "/studio"
     }
   ],
   "functions": {
     "api/wavespeed_proxy.js": {
       "maxDuration": 60,
-      "includeFiles": "RUNNINGHUB_WORKFLOWS.json"
+      "includeFiles": "{RUNNINGHUB_WORKFLOWS.json,node_modules/ffmpeg-static/ffmpeg,cloud/ghostphone-cloud-worker.py,cloud/ghostphone-hd-gateway.py,cloud/ghostphone-managed-hd.html,cloud/ghostphone-cax41-bootstrap.sh}"
     }
   },
   "headers": [
@@ -31,6 +67,10 @@
         {
           "key": "Referrer-Policy",
           "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "Content-Security-Policy-Report-Only",
+          "value": "default-src 'self' https: data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval' https:; style-src 'self' 'unsafe-inline' https:; img-src 'self' https: data: blob:; media-src 'self' https: data: blob:; connect-src 'self' https: wss: http://127.0.0.1:*; frame-ancestors 'self';"
         }
       ]
     }

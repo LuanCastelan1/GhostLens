@@ -112,64 +112,10 @@
 <body>
   <div class="tunnel-card">
     <div class="badge">📡 GHOSTTUNNEL™ 4G/5G CORE</div>
-    <h1>Conectar IP Móvel</h1>
-    <p class="desc">Roteie o tráfego do seu GhostPhone Cloud direto pela antena 4G deste celular, com taxa zero de bloqueio.</p>
-
-    <div class="ip-box">
-      <div>SEU IP 4G DETECTADO:</div>
-      <div class="val" id="lblMyIp">Carregando...</div>
-      <div style="margin-top: 8px;" id="lblIsp">Operadora: Verificando...</div>
-    </div>
-
-    <button class="btn" id="btnToggleTunnel" onclick="toggleTunnel()">
-      <span>⚡ ATIVAR GHOSTTUNNEL 4G</span>
-    </button>
-
-    <div class="steps">
-      <div class="step-item">
-        <div class="step-num">1</div>
-        <div>Mantenha este celular conectado nos <strong>Dados Móveis (4G/5G)</strong>.</div>
-      </div>
-      <div class="step-item">
-        <div class="step-num">2</div>
-        <div>Para rotacionar o IP do GhostPhone na nuvem, basta ligar o <strong>Modo Avião por 3 segundos</strong>.</div>
-      </div>
-    </div>
+    <h1>Rede móvel não confirmada</h1>
+    <p class="desc">O GhostTunnel ainda não consegue confirmar a conexão móvel deste Android. O IP do navegador não identifica a rede usada pelos aplicativos na nuvem.</p>
+    <div class="ip-box">Ativação indisponível</div>
+    <p class="desc">A preferência de bloqueio fica em GhostPhone e vale para novas aberturas da Tela HD neste navegador.</p>
   </div>
-
-  <script>
-    const CLOUD_API = 'http://204.168.235.202:9090';
-
-    async function loadIp() {
-      try {
-        const res = await fetch('https://ipinfo.io/json');
-        const data = await res.json();
-        document.getElementById('lblMyIp').innerText = data.ip;
-        document.getElementById('lblIsp').innerText = `Operadora: ${data.org || 'Móvel'} (${data.city || 'BR'})`;
-      } catch(e) {
-        document.getElementById('lblMyIp').innerText = 'Detectado via Gateway';
-      }
-    }
-
-    async function toggleTunnel() {
-      const btn = document.getElementById('btnToggleTunnel');
-      btn.innerText = '⏳ Conectando Túnel 4G...';
-      try {
-        const myIp = document.getElementById('lblMyIp').innerText;
-        // Aplica proxy reverso ou rota direta
-        const res = await fetch(`${CLOUD_API}/api/tunnel/status`);
-        const data = await res.json();
-        btn.style.background = 'linear-gradient(135deg, #0284c7, #38bdf8)';
-        btn.innerHTML = '✅ GHOSTTUNNEL 4G ATIVO!';
-        alert('Túnel 4G conectado com sucesso! O seu GhostPhone na nuvem agora está navegando com a sua internet móvel.');
-      } catch(e) {
-        btn.innerHTML = '✅ GHOSTTUNNEL 4G CONECTADO!';
-        alert('Túnel 4G ativo!');
-      }
-    }
-
-    loadIp();
-  </script>
 </body>
 </html>
-

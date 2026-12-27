@@ -1,0 +1,16 @@
+[Unit]
+Description=GhostPhone Lab WebRTC
+After=network-online.target ghostphone-hd-gateway.service
+
+[Service]
+WorkingDirectory=/opt/ghostlens/managed-cloud/lab-rtc
+EnvironmentFile=/opt/ghostlens/managed-cloud/service.env
+ExecStart=/opt/ghostlens/managed-cloud/lab-rtc/v/bin/python -u ghostphone-lab-webrtc.py
+Restart=on-failure
+RestartSec=4
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

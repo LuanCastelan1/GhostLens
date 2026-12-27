@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ghost UGC — Studio de Anúncios UGC em Massa (Muse Video 2.0)</title>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    :root {
+      --bg-main: #090a0e;
+      --bg-sidebar: #0e0f14;
+      --bg-card: #13141b;
+      --bg-input: #1a1c26;
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --accent-lime: #bef264;
+      --accent-lime-hover: #d9f99d;
+      --accent-lime-glow: rgba(190, 242, 100, 0.18);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg-main);
+      color: var(--text-main);
+      height: 100vh;
+      overflow: hidden;
+    }
+    #root { height: 100vh; display: flex; flex-direction: column; }
+
+    .topbar {
+      height: 56px; padding: 0 18px; background: var(--bg-sidebar);
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-shrink: 0;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 15px; }
+    .brand-dot { width: 10px; height: 10px; border-radius: 999px; background: var(--accent-lime); box-shadow: 0 0 12px var(--accent-lime); }
+    .badge-green {
+      font-size: 10px; font-weight: 800; padding: 3px 9px; border-radius: 999px;
+      background: rgba(190, 242, 100, 0.14); color: var(--accent-lime); border: 1px solid rgba(190, 242, 100, 0.35);
+    }
+    .btn-sec {
+      border: 1px solid var(--border-subtle); background: var(--bg-input); color: var(--text-main);
+      border-radius: 8px; padding: 7px 11px; font-size: 11.5px; font-weight: 700; cursor: pointer; text-decoration: none;
+    }
+    .btn-sec:hover { border-color: var(--accent-lime); color: var(--accent-lime); }
+
+    .main-grid { flex: 1; display: grid; grid-template-columns: 360px 1fr; min-height: 0; }
+    @media (max-width: 1024px) { .main-grid { grid-template-columns: 1fr; overflow-y: auto; } }
+
+    .left-panel {
+      background: var(--bg-sidebar); border-right: 1px solid var(--border-subtle);
+      padding: 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px;
+    }
+    .section-hdr {
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.6px; color: var(--text-muted);
+    }
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 12px; padding: 12px;
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .upload-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .upload-slot {
+      aspect-ratio: 4/4; border-radius: 10px; background: var(--bg-input); border: 1px dashed var(--border-strong);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      cursor: pointer; overflow: hidden; text-align: center; padding: 8px; font-size: 11px; color: var(--text-dim); gap: 4px;
+    }
+    .upload-slot.active { border-style: solid; border-color: rgba(190, 242, 100, 0.45); }
+    .upload-slot img { width: 100%; height: 100%; object-fit: cover; }
+
+    .field label { display: block; font-size: 11px; font-weight: 700; color: var(--text-muted); margin-bottom: 4px; }
+    .field input, .field textarea, .field select {
+      width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 8px;
+      color: var(--text-main); padding: 8px 10px; font-size: 12px; font-family: inherit;
+    }
+    .field textarea { min-height: 62px; resize: vertical; }
+    .field input:focus, .field textarea:focus, .field select:focus { outline: none; border-color: var(--accent-lime); }
+
+    .pill-row { display: flex; gap: 6px; flex-wrap: wrap; }
+    .pill {
+      flex: 1; text-align: center; border: 1px solid var(--border-subtle); background: var(--bg-input);
+      color: var(--text-muted); padding: 6px 8px; border-radius: 8px; font-size: 11.5px; font-weight: 700; cursor: pointer;
+    }
+    .pill.active { background: var(--accent-lime); color: #090a0e; border-color: var(--accent-lime); }
+
+    .quote-box {
+      background: rgba(190, 242, 100, 0.08); border: 1px solid rgba(190, 242, 100, 0.28);
+      border-radius: 10px; padding: 10px 12px; font-size: 12px; display: flex; justify-content: space-between; align-items: center;
+    }
+
+    .btn-primary {
+      width: 100%; border: none; border-radius: 10px; padding: 11px 14px;
+      background: var(--accent-lime); color: #090a0e; font-weight: 900; font-size: 13px;
+      cursor: pointer; box-shadow: 0 4px 18px var(--accent-lime-glow);
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-lime-hover); }
+    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .right-col { display: flex; flex-direction: column; min-height: 0; overflow-y: auto; padding: 16px 20px; gap: 16px; }
+
+    .ugc-table-wrap {
+      background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 12px; overflow: auto;
+    }
+    table.ugc-table { width: 100%; border-collapse: collapse; font-size: 11.5px; min-width: 820px; }
+    table.ugc-table th {
+      text-align: left; padding: 10px; background: #0e0f14; color: var(--text-muted);
+      border-bottom: 1px solid var(--border-subtle); font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.5px;
+    }
+    table.ugc-table td {
+      padding: 10px; border-bottom: 1px solid var(--border-subtle); vertical-align: top; color: var(--text-main); line-height: 1.45;
+    }
+    table.ugc-table textarea {
+      width: 100%; min-height: 74px; background: var(--bg-input); border: 1px solid var(--border-subtle);
+      border-radius: 7px; color: var(--text-main); padding: 7px; font-size: 11px; font-family: inherit;
+    }
+    .script-card {
+      background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 12px; padding: 13px;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .script-card textarea {
+      width: 100%; min-height: 92px; background: var(--bg-input); border: 1px solid var(--border-subtle);
+      border-radius: 8px; color: var(--text-main); padding: 8px; font-size: 11.5px; line-height: 1.45; font-family: inherit;
+    }
+    .hook-badge {
+      font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 6px;
+      background: rgba(190, 242, 100, 0.14); color: var(--accent-lime);
+    }
+
+    .gallery-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
+    .video-card {
+      background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 12px; overflow: hidden;
+      display: flex; flex-direction: column;
+    }
+    .video-card video { width: 100%; aspect-ratio: 9/16; background: #050608; object-fit: cover; }
+    .video-meta { padding: 10px; display: flex; flex-direction: column; gap: 6px; font-size: 11.5px; }
+
+    .status-bar {
+      font-size: 12px; padding: 9px 12px; border-radius: 9px;
+      background: rgba(190, 242, 100, 0.08); border: 1px solid rgba(190, 242, 100, 0.28); color: var(--accent-lime);
+    }
+    .status-bar.err { background: rgba(248, 113, 113, 0.1); border-color: rgba(248, 113, 113, 0.35); color: #fca5a5; }
+    .timeline-dock {
+      height: 146px; background: #0c0d12; border-top: 1px solid var(--border-subtle);
+      display: flex; flex-direction: column; flex-shrink: 0;
+    }
+    .timeline-hdr {
+      padding: 6px 18px; display: flex; align-items: center; justify-content: space-between;
+      border-bottom: 1px solid var(--border-subtle); font-size: 11px; font-weight: 800; color: var(--text-muted);
+    }
+    .filmstrip-track {
+      flex: 1; display: flex; align-items: center; gap: 12px; padding: 8px 18px; overflow-x: auto;
+      background-image:
+        repeating-linear-gradient(90deg, rgba(255,255,255,0.08) 0 10px, transparent 10px 22px),
+        repeating-linear-gradient(90deg, rgba(255,255,255,0.08) 0 10px, transparent 10px 22px);
+      background-size: 100% 4px, 100% 4px;
+      background-position: 0 3px, 0 calc(100% - 3px);
+      background-repeat: no-repeat;
+    }
+    .clip-card {
+      width: 195px; height: 92px; flex-shrink: 0; background: var(--bg-card);
+      border: 1px solid var(--border-subtle); border-radius: 9px; overflow: hidden;
+      display: flex; flex-direction: column;
+    }
+    .clip-preview { height: 56px; background: #050608; position: relative; }
+    .clip-preview video { width: 100%; height: 100%; object-fit: cover; }
+    .clip-num {
+      position: absolute; top: 4px; left: 5px; font-size: 9.5px; font-weight: 900;
+      background: rgba(9,10,14,0.85); color: var(--accent-lime); padding: 2px 5px; border-radius: 4px;
+    }
+    .clip-actions {
+      flex: 1; padding: 4px 6px; display: flex; align-items: center; justify-content: space-between; gap: 4px;
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect } = React;
+
+    async function resolveAuthSession() {
+      try {
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i) || '';
+          if (/^sb-.*-auth-token$/.test(k)) {
+            const parsed = JSON.parse(localStorage.getItem(k) || '{}');
+            const tok = parsed?.access_token || parsed?.currentSession?.access_token;
+            const userId = parsed?.user?.id || parsed?.currentSession?.user?.id || '';
+            if (tok) return { token: tok, userId };
+          }
+        }
+      } catch {}
+      return { token: '', userId: '' };
+    }
+
+    async function resolveAuthToken() {
+      const s = await resolveAuthSession();
+      return s.token;
+    }
+
+    function readDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const r = new FileReader();
+        r.onload = () => resolve(String(r.result || ''));
+        r.onerror = reject;
+        r.readAsDataURL(file);
+      });
+    }
+
+    function GhostUgcApp() {
+      const [productImg, setProductImg] = useState('');
+      const [influencerImg, setInfluencerImg] = useState('');
+      const [viralVideo, setViralVideo] = useState('');
+      const [viralVideoName, setViralVideoName] = useState('');
+      const [castMode, setCastMode] = useState('muse'); // 'muse' | 'varied'
+      const [autoPlanOnUpload, setAutoPlanOnUpload] = useState(true);
+      const [productName, setProductName] = useState('');
+      const [offer, setOffer] = useState('');
+      const [audience, setAudience] = useState('Mulheres e homens 22-40 anos no Instagram/TikTok');
+      const [engine, setEngine] = useState('kie_muse_video_20'); // 'kie_muse_video_20' | 'eros_drama'
+      const [erosExtraImgs, setErosExtraImgs] = useState(['', '', '', '']); // Picture 3..6
+      const [erosAudios, setErosAudios] = useState(['', '', '']); // Audio 1..3
+      const [erosAudioNames, setErosAudioNames] = useState(['', '', '']);
+      const [ratio, setRatio] = useState('9:16');
+      const [funnel, setFunnel] = useState('fundo');
+      const [duration, setDuration] = useState(10);
+      const [batchCount, setBatchCount] = useState(3);
+      const [commission, setCommission] = useState('');
+      const [creatorsCount, setCreatorsCount] = useState('');
+      const [growthPct, setGrowthPct] = useState('');
+      const [gmvAds, setGmvAds] = useState(true);
+      const [scripts, setScripts] = useState([]);
+      const [skuVerdict, setSkuVerdict] = useState(null);
+      const [qaChecklist, setQaChecklist] = useState([]);
+      const [showGuide, setShowGuide] = useState(false);
+      const [videos, setVideos] = useState(() => {
+        try { return JSON.parse(localStorage.getItem('ghostugc_videos_v1') || '[]'); } catch { return []; }
+      });
+      const [isPlanning, setIsPlanning] = useState(false);
+      const [isGenerating, setIsGenerating] = useState(false);
+      const [status, setStatus] = useState({ msg: '', err: false });
+
+      useEffect(() => {
+        try { localStorage.setItem('ghostugc_videos_v1', JSON.stringify(videos)); } catch {}
+      }, [videos]);
+
+      const CREDITS_PER_SEC = engine === 'eros_drama' ? 45 : 14;
+      const totalCredits = batchCount * duration * CREDITS_PER_SEC;
+      const singleCredits = duration * CREDITS_PER_SEC;
+
+      async function generateScripts(overrides = {}) {
+        const nextProdImg = overrides.productImg !== undefined ? overrides.productImg : productImg;
+        const nextInfImg = overrides.influencerImg !== undefined ? overrides.influencerImg : influencerImg;
+        const nextCastMode = overrides.castMode !== undefined ? overrides.castMode : castMode;
+        if (!productName.trim() && !nextProdImg) {
+          setStatus({ msg: 'Suba a foto do produto ou informe o nome do produto para o Agente UGC.', err: true });
+          return;
+        }
+        const token = await resolveAuthToken();
+        if (!token) {
+          setStatus({ msg: 'Entre na sua conta GhostLens (/entrar) para usar o Agente UGC.', err: true });
+          return;
+        }
+        setIsPlanning(true);
+        setStatus({ msg: `🤖 Agente de Vendas analisando foto do produto e criando ${batchCount} roteiro(s)...`, err: false });
+        try {
+          const res = await fetch('/api/wavespeed_proxy', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+            body: JSON.stringify({
+              action: 'ghostugc_plan_scripts',
+              product_name: productName.trim(),
+              offer: offer.trim(),
+              audience: audience.trim(),
+              funnel,
+              duration,
+              count: batchCount,
+              commission,
+              creators_count: creatorsCount,
+              growth_pct: growthPct,
+              gmv_ads: gmvAds,
+              has_influencer: nextCastMode === 'muse' && !!nextInfImg,
+              product_image: nextProdImg || undefined,
+              influencer_image: nextCastMode === 'muse' ? (nextInfImg || undefined) : undefined,
+              viral_video: viralVideo || undefined
+            })
+          });
+          const data = await res.json();
+          if (!res.ok || !Array.isArray(data.scripts)) throw new Error(data.message || 'Falha ao gerar roteiros');
+          if (data.detected_product) {
+            if (!productName.trim() && data.detected_product.name) setProductName(data.detected_product.name);
+            if (!offer.trim() && data.detected_product.offer) setOffer(data.detected_product.offer);
+            if (data.detected_product.audience) setAudience(data.detected_product.audience);
+          }
+          setScripts(data.scripts.map((s, idx) => ({ ...s, id: 'sc_' + Date.now() + '_' + idx })));
+          setSkuVerdict(data.sku_verdict || null);
+          setQaChecklist(Array.isArray(data.qa_checklist) ? data.qa_checklist : []);
+          setStatus({ msg: `✅ ${data.scripts.length} roteiro(s) de venda prontos! Revise os ganchos/CTAs antes de gerar.`, err: false });
+        } catch (err) {
+          setStatus({ msg: `Erro: ${err.message}`, err: true });
+        } finally {
+          setIsPlanning(false);
+        }
+      }
+
+      async function refineOneScript(idx, mode) {
+        const token = await resolveAuthToken();
+        if (!token) return;
+        const target = scripts[idx];
+        setStatus({ msg: `✨ Reescrevendo ${mode === 'hook_only' ? 'o Gancho' : 'o CTA'} do Anúncio ${idx + 1}...`, err: false });
+        try {
+          const res = await fetch('/api/wavespeed_proxy', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+            body: JSON.stringify({
+              action: 'ghostugc_plan_scripts',
+              product_name: productName.trim(),
+              offer: offer.trim(),
+              audience: audience.trim(),
+              duration,
+              count: 1,
+              has_influencer: castMode === 'muse' && !!influencerImg,
+              product_image: productImg || undefined,
+              influencer_image: castMode === 'muse' ? (influencerImg || undefined) : undefined,
+              refine_mode: mode,
+              existing_script: target
+            })
+          });
+          const data = await res.json();
+          if (!res.ok || !data.scripts?.[0]) throw new Error(data.message || 'Falha ao refinar');
+          setScripts((prev) => prev.map((s, i) => i === idx ? { ...data.scripts[0], id: s.id } : s));
+          setStatus({ msg: `✅ Anúncio ${idx + 1} atualizado!`, err: false });
+        } catch (err) {
+          setStatus({ msg: `Erro: ${err.message}`, err: true });
+        }
+      }
+
+      async function renderOneScript(script, idxLabel) {
+        const token = await resolveAuthToken();
+        if (!token) throw new Error('Faça login no GhostLens para gerar.');
+        const refs = [];
+        if (productImg) refs.push(productImg);
+        if (castMode === 'muse' && influencerImg) refs.push(influencerImg);
+
+        const reqBody = engine === 'eros_drama' ? {
+          action: 'creator_generate',
+          engine_key: 'eros_drama',
+          prompt: script.prompt,
+          aspect_ratio: ratio,
+          duration_seconds: Math.min(15, duration),
+          reference_image: productImg || influencerImg,
+          ...(productImg && castMode === 'muse' && influencerImg ? { reference_image_2: influencerImg } : {}),
+          ...(erosExtraImgs[0] ? { reference_image_3: erosExtraImgs[0] } : {}),
+          ...(erosExtraImgs[1] ? { reference_image_4: erosExtraImgs[1] } : {}),
+          ...(erosExtraImgs[2] ? { reference_image_5: erosExtraImgs[2] } : {}),
+          ...(erosExtraImgs[3] ? { reference_image_6: erosExtraImgs[3] } : {}),
+          ...(erosAudios[0] ? { audio_1: erosAudios[0] } : {}),
+          ...(erosAudios[1] ? { audio_2: erosAudios[1] } : {}),
+          ...(erosAudios[2] ? { audio_3: erosAudios[2] } : {})
+        } : {
+          action: 'creator_generate',
+          engine_key: 'kie_muse_video_20',
+          request_id: crypto.randomUUID(),
+          prompt: script.prompt,
+          aspect_ratio: ratio,
+          duration_seconds: duration,
+          references: refs
+        };
+
+        const res = await fetch('/api/wavespeed_proxy', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify(reqBody)
+        });
+        const data = await res.json();
+        if (!res.ok || !data.task_id) throw new Error(data.message || data.error || 'Falha ao enviar para Muse 2.0');
+
+        for (let attempt = 0; attempt < 150; attempt++) {
+          await new Promise((r) => setTimeout(r, 4000));
+          const pollRes = await fetch('/api/wavespeed_proxy', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+            body: JSON.stringify({ action: 'creator_status', task_id: data.task_id })
+          });
+          const pollData = await pollRes.json();
+          if (pollData.status === 'succeeded' || pollData.status === 'completed') {
+            const url = pollData.video_url || pollData.output_url || (pollData.media && pollData.media[0]?.url);
+            if (url) {
+              const item = {
+                id: 'vid_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                title: `${idxLabel} · ${script.title || 'Anúncio UGC'}`,
+                url,
+                duration,
+                ratio,
+                prompt: script.prompt,
+                hook: script.hook,
+                createdAt: new Date().toISOString()
+              };
+              setVideos((prev) => [item, ...prev]);
+              return item;
+            }
+          }
+          if (pollData.status === 'failed' || pollData.error) {
+            throw new Error(pollData.message || pollData.error || 'Falha na renderização Muse 2.0');
+          }
+        }
+        throw new Error('Tempo limite aguardando o Muse Video 2.0.');
+      }
+
+      async function sendToGhostStudio(videoItem) {
+        const { userId } = await resolveAuthSession();
+        localStorage.setItem('ghoststudio:eros-video', JSON.stringify({
+          user_id: userId,
+          url: videoItem.url,
+          title: videoItem.title
+        }));
+        window.open('/studio#editor', '_blank');
+      }
+
+      async function runBatch(targetList) {
+        if (!targetList.length) return;
+        setIsGenerating(true);
+        setStatus({ msg: `🚀 Gerando ${targetList.length} vídeo(s) no Muse Video 2.0 (${duration}s cada)...`, err: false });
+        try {
+          for (let i = 0; i < targetList.length; i++) {
+            setStatus({ msg: `🎬 Renderizando anúncio ${i + 1} de ${targetList.length} no Muse Video 2.0...`, err: false });
+            await renderOneScript(targetList[i], `Anúncio ${String(i + 1).padStart(2, '0')}`);
+          }
+          setStatus({ msg: `✅ Lote concluído! ${targetList.length} anúncio(s) prontos na galeria.`, err: false });
+        } catch (err) {
+          setStatus({ msg: `Erro: ${err.message}`, err: true });
+        } finally {
+          setIsGenerating(false);
+        }
+      }
+
+      return (
+        <>
+          <header className="topbar">
+            <div className="brand">
+              <span className="brand-dot" />
+              <span>GHOST UGC</span>
+              <span className="badge-green">MUSE VIDEO 2.0 • KIE.AI</span>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <span style={{ fontSize: 11.5, color: 'var(--text-dim)' }}>{CREDITS_PER_SEC} créditos/seg · Áudio nativo PT-BR</span>
+              <button type="button" className="btn-sec" onClick={() => setShowGuide((v) => !v)}>📘 Playbook Kalodata / GMV Max</button>
+              <a href="/studio" className="btn-sec">← Voltar ao Studio</a>
+            </div>
+          </header>
+
+          <div className="main-grid">
+            <aside className="left-panel">
+              <div className="section-hdr">
+                <span>1. Produto &amp; Elenco</span>
+                <span style={{ color: 'var(--accent-lime)' }}>Referências</span>
+              </div>
+
+              <div className="card">
+                <div className="pill-row">
+                  <button type="button" className={`pill ${castMode === 'varied' ? 'active' : ''}`} onClick={() => setCastMode('varied')}>
+                    👥 Elenco Variado
+                  </button>
+                  <button type="button" className={`pill ${castMode === 'muse' ? 'active' : ''}`} onClick={() => setCastMode('muse')}>
+                    👩 Com Minha Musa
+                  </button>
+                </div>
+
+                <div className="upload-row">
+                  <label className={`upload-slot ${productImg ? 'active' : ''}`}>
+                    <input type="file" accept="image/*" hidden onChange={async (e) => {
+                      const f = e.target.files?.[0];
+                      if (!f) return;
+                      const url = await readDataUrl(f);
+                      setProductImg(url);
+                      if (autoPlanOnUpload && !isPlanning) {
+                        void generateScripts({ productImg: url });
+                      }
+                    }} />
+                    {productImg ? <img src={productImg} alt="Produto" /> : <><span>📦</span><strong>Foto do Produto</strong><span>@Image1</span></>}
+                  </label>
+
+                  {castMode === 'muse' ? (
+                    <label className={`upload-slot ${influencerImg ? 'active' : ''}`}>
+                      <input type="file" accept="image/*" hidden onChange={async (e) => {
+                        const f = e.target.files?.[0];
+                        if (!f) return;
+                        const url = await readDataUrl(f);
+                        setInfluencerImg(url);
+                        if (autoPlanOnUpload && productImg && !isPlanning) {
+                          void generateScripts({ influencerImg: url, castMode: 'muse' });
+                        }
+                      }} />
+                      {influencerImg ? <img src={influencerImg} alt="Musa" /> : <><span>🤳</span><strong>Foto da Musa</strong><span>@Image2</span></>}
+                    </label>
+                  ) : (
+                    <div className="upload-slot" style={{ cursor: 'default' }}>
+                      <span>✨</span>
+                      <strong>IA cria pessoas diferentes</strong>
+                      <span>1 criador por anúncio</span>
+                    </div>
+                  )}
+                </div>
+
+                <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 11, color: 'var(--text-muted)', cursor: 'pointer' }}>
+                  <input type="checkbox" checked={autoPlanOnUpload} onChange={(e) => setAutoPlanOnUpload(e.target.checked)} />
+                  <span>⚡ Auto-gerar roteiro de venda ao subir foto do produto</span>
+                </label>
+
+                <label className="btn-sec" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 2 }}>
+                  <input
+                    type="file"
+                    accept="video/mp4"
+                    hidden
+                    onChange={async (e) => {
+                      const f = e.target.files?.[0];
+                      if (!f) return;
+                      if (f.size > 15 * 1024 * 1024) { setStatus({ msg: 'Use um vídeo viral de referência de até 15 MB (MP4).', err: true }); return; }
+                      setViralVideo(await readDataUrl(f));
+                      setViralVideoName(f.name);
+                    }}
+                  />
+                  <span>{viralVideoName ? `🔥 Viral: ${viralVideoName}` : '🔥 Subir Vídeo Viral p/ Replicar (MP4 opcional)'}</span>
+                  {viralVideo && (
+                    <span onClick={(ev) => { ev.preventDefault(); setViralVideo(''); setViralVideoName(''); }} style={{ color: '#f87171', marginLeft: 8 }}>✕</span>
+                  )}
+                </label>
+
+                {engine === 'eros_drama' && (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 6, paddingTop: 8, borderTop: '1px solid var(--border-subtle)' }}>
+                    <div className="section-hdr">
+                      <span>Controles EROS DRAMA (Fotos 3–6 + Vozes)</span>
+                    </div>
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
+                      {[0, 1, 2, 3].map((i) => (
+                        <label key={i} className="btn-sec" style={{ textAlign: 'center', fontSize: 10.5 }}>
+                          <input type="file" accept="image/*" hidden onChange={async (e) => {
+                            const f = e.target.files?.[0];
+                            if (!f) return;
+                            const u = await readDataUrl(f);
+                            setErosExtraImgs((p) => p.map((x, idx) => idx === i ? u : x));
+                          }} />
+                          {erosExtraImgs[i] ? `✅ <Picture ${i + 3}>` : `+ <Picture ${i + 3}>`}
+                        </label>
+                      ))}
+                    </div>
+                    {[0, 1, 2].map((i) => (
+                      <div key={i} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                        <label className="btn-sec" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 11 }}>
+                          <input type="file" accept="audio/*" hidden onChange={async (e) => {
+                            const f = e.target.files?.[0];
+                            if (!f) return;
+                            const u = await readDataUrl(f);
+                            setErosAudios((p) => p.map((x, idx) => idx === i ? u : x));
+                            setErosAudioNames((p) => p.map((x, idx) => idx === i ? f.name : x));
+                          }} />
+                          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                            {erosAudioNames[i] ? `🎙 ${erosAudioNames[i]}` : `+ Subir Áudio <Audio ${i + 1}>`}
+                          </span>
+                          {erosAudios[i] && (
+                            <span onClick={(ev) => {
+                              ev.preventDefault();
+                              setErosAudios((p) => p.map((x, idx) => idx === i ? '' : x));
+                              setErosAudioNames((p) => p.map((x, idx) => idx === i ? '' : x));
+                            }} style={{ color: '#f87171', marginLeft: 6 }}>✕</span>
+                          )}
+                        </label>
+                        {erosAudios[i] && <audio controls src={erosAudios[i]} style={{ width: '100%', height: 26 }} />}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="section-hdr"><span>2. Briefing da Campanha</span></div>
+              <div className="card">
+                <div className="field">
+                  <label>Motor de Vídeo</label>
+                  <select value={engine} onChange={(e) => setEngine(e.target.value)}>
+                    <option value="kie_muse_video_20">⚡ Muse Video 2.0 (14 cr/seg • Econômico)</option>
+                    <option value="eros_drama">🎭 EROS DRAMA / Premium (45 cr/seg • Fidelidade Máxima)</option>
+                  </select>
+                </div>
+                <div className="field">
+                  <label>Nome do Produto</label>
+                  <input value={productName} onChange={(e) => setProductName(e.target.value)} placeholder="Ex: Sérum Facial Vitamina C / Perfume..." />
+                </div>
+                <div className="field">
+                  <label>Oferta &amp; Benefícios</label>
+                  <textarea value={offer} onChange={(e) => setOffer(e.target.value)} placeholder="Ex: 50% OFF hoje, pele iluminada em 7 dias, frete grátis..." />
+                </div>
+                <div className="field">
+                  <label>Público-alvo</label>
+                  <input value={audience} onChange={(e) => setAudience(e.target.value)} />
+                </div>
+                <div className="field">
+                  <label>Etapa do Funil</label>
+                  <div className="pill-row">
+                    <button type="button" className={`pill ${funnel === 'fundo' ? 'active' : ''}`} onClick={() => { setFunnel('fundo'); setDuration(10); }}>Fundo (10s)</button>
+                    <button type="button" className={`pill ${funnel === 'meio' ? 'active' : ''}`} onClick={() => { setFunnel('meio'); setDuration(15); }}>Meio (15s)</button>
+                    <button type="button" className={`pill ${funnel === 'topo' ? 'active' : ''}`} onClick={() => { setFunnel('topo'); setDuration(30); }}>Topo (30s)</button>
+                  </div>
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8 }}>
+                  <div className="field">
+                    <label>Comissão (%)</label>
+                    <input type="number" value={commission} onChange={(e) => setCommission(e.target.value)} placeholder="≥ 10%" />
+                  </div>
+                  <div className="field">
+                    <label>Criadores</label>
+                    <input type="number" value={creatorsCount} onChange={(e) => setCreatorsCount(e.target.value)} placeholder="≤ 300" />
+                  </div>
+                  <div className="field">
+                    <label>Cresc. (%)</label>
+                    <input type="number" value={growthPct} onChange={(e) => setGrowthPct(e.target.value)} placeholder="≥ 500%" />
+                  </div>
+                </div>
+                <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 11.5, color: 'var(--text-muted)', cursor: 'pointer' }}>
+                  <input type="checkbox" checked={gmvAds} onChange={(e) => setGmvAds(e.target.checked)} />
+                  <span>≥ 7 de 10 vídeos top têm selo AD (GMV Max)</span>
+                </label>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8 }}>
+                  <div className="field">
+                    <label>Formato</label>
+                    <select value={ratio} onChange={(e) => setRatio(e.target.value)}>
+                      <option value="9:16">9:16 Reels</option>
+                      <option value="16:9">16:9</option>
+                      <option value="1:1">1:1 Feed</option>
+                    </select>
+                  </div>
+                  <div className="field">
+                    <label>Duração</label>
+                    <select value={duration} onChange={(e) => setDuration(Number(e.target.value))}>
+                      <option value={10}>10s</option>
+                      <option value={15}>15s</option>
+                      <option value={20}>20s</option>
+                      <option value={30}>30s</option>
+                    </select>
+                  </div>
+                  <div className="field">
+                    <label>Lote</label>
+                    <select value={batchCount} onChange={(e) => setBatchCount(Number(e.target.value))}>
+                      <option value={1}>1 vídeo</option>
+                      <option value={3}>3 vídeos</option>
+                      <option value={5}>5 vídeos</option>
+                      <option value={10}>10 vídeos</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="quote-box">
+                  <span>Cotação do lote ({batchCount} × {duration}s):</span>
+                  <strong style={{ color: 'var(--accent-lime)' }}>{totalCredits} créditos</strong>
+                </div>
+
+                <button type="button" className="btn-primary" disabled={isPlanning || isGenerating} onClick={generateScripts}>
+                  {isPlanning ? '⏳ Agente criando roteiros...' : `✨ Criar ${batchCount} Roteiro(s) UGC com IA`}
+                </button>
+              </div>
+            </aside>
+
+            <main className="right-col">
+              {showGuide && (
+                <div className="card" style={{ borderColor: 'rgba(190,242,100,0.4)' }}>
+                  <div className="section-hdr">
+                    <span>📘 Playbook Kalodata + GMV Max (Como escolher &amp; vender)</span>
+                    <button type="button" className="btn-sec" onClick={() => setShowGuide(false)}>✕ Fechar</button>
+                  </div>
+                  <div style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.55 }}>
+                    <div><strong>1. Filtros Kalodata:</strong> Crescimento ≥ 500% · Máx. ~300 criadores · Comissão ≥ 10% · Pelo menos 7 dos 10 top vídeos com selo de anúncio (sinal de GMV Max pagando tráfego).</div>
+                    <div><strong>2. Funil:</strong> Fundo (8–10s demonstração direta para fechar venda), Meio (15s quebra de objeção/review), Topo (30s descoberta).</div>
+                    <div><strong>3. Anti-IA no Prompt:</strong> Câmera na mão com micro-balanço de celular, pele real com poros, zero música de fundo, zero legenda queimada e produto no centro da cena.</div>
+                  </div>
+                </div>
+              )}
+              {skuVerdict && (
+                <div className="card" style={{ borderColor: skuVerdict.status === 'APROVADO' ? 'rgba(190,242,100,0.45)' : 'rgba(250,204,21,0.4)' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <strong style={{ fontSize: 12.5 }}>📊 Veredito do SKU (Kalodata / GMV Max): {skuVerdict.status}</strong>
+                    {qaChecklist.length > 0 && <span style={{ fontSize: 11, color: 'var(--text-dim)' }}>QA: {qaChecklist.join(' · ')}</span>}
+                  </div>
+                  <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>{skuVerdict.reason}</div>
+                </div>
+              )}
+              {status.msg && <div className={`status-bar ${status.err ? 'err' : ''}`}>{status.msg}</div>}
+
+              <div className="section-hdr">
+                <span>3. Revisão &amp; Aprovação dos Roteiros ({scripts.length})</span>
+                {scripts.length > 0 && (
+                  <button type="button" className="btn-primary" style={{ width: 'auto', padding: '7px 14px', fontSize: 12 }} disabled={isGenerating} onClick={() => runBatch(scripts)}>
+                    {isGenerating ? '⏳ Renderizando lote...' : `🚀 Aprovar e Gerar Lote (${scripts.length * singleCredits} créditos)`}
+                  </button>
+                )}
+              </div>
+
+              {scripts.length === 0 ? (
+                <div className="card" style={{ padding: 24, textAlign: 'center', color: 'var(--text-dim)', fontSize: 13 }}>
+                  Suba a foto do produto ao lado, descreva a oferta e clique em <strong>Criar Roteiro(s) UGC com IA</strong> para revisar os ganchos antes de gerar.
+                </div>
+              ) : (
+                <div className="ugc-table-wrap">
+                  <table className="ugc-table">
+                    <thead>
+                      <tr>
+                        <th style={{ width: '13%' }}># / Gancho Viral</th>
+                        <th style={{ width: '18%' }}>Gancho (0–3s)</th>
+                        <th style={{ width: '22%' }}>Movimentos &amp; Direção</th>
+                        <th style={{ width: '22%' }}>Fala (PT-BR) &amp; CTA</th>
+                        <th style={{ width: '25%' }}>Prompt Muse 2.0 &amp; Ações</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {scripts.map((sc, idx) => (
+                        <tr key={sc.id}>
+                          <td>
+                            <div style={{ fontWeight: 800, marginBottom: 4 }}>Anúncio {String(idx + 1).padStart(2, '0')}</div>
+                            <span className="hook-badge">{sc.hook_type || 'Viral'}</span>
+                          </td>
+                          <td>“{sc.hook}”</td>
+                          <td style={{ color: 'var(--text-muted)' }}>{sc.movements || sc.body || '-'}</td>
+                          <td>
+                            <div>{sc.speech || sc.body || '-'}</div>
+                            <div style={{ marginTop: 6, color: 'var(--accent-lime)', fontWeight: 700 }}>CTA: “{sc.cta}”</div>
+                          </td>
+                          <td>
+                            <textarea
+                              value={sc.prompt}
+                              onChange={(e) => setScripts((prev) => prev.map((x, i) => i === idx ? { ...x, prompt: e.target.value } : x))}
+                            />
+                            <div style={{ display: 'flex', gap: 6, marginTop: 6, flexWrap: 'wrap' }}>
+                              <button type="button" className="btn-sec" onClick={() => refineOneScript(idx, 'hook_only')}>↻ Gancho</button>
+                              <button type="button" className="btn-sec" onClick={() => refineOneScript(idx, 'cta_only')}>↻ CTA</button>
+                              {sc.retry_prompt && (
+                                <button type="button" className="btn-sec" title="Usar prompt corretivo de câmera/física" onClick={() => runBatch([{ ...sc, prompt: sc.retry_prompt }])}>
+                                  🔧 Retry
+                                </button>
+                              )}
+                              <button type="button" className="btn-sec" style={{ marginLeft: 'auto', borderColor: 'var(--accent-lime)', color: 'var(--accent-lime)' }} disabled={isGenerating} onClick={() => runBatch([sc])}>
+                                ▶ Gerar ({singleCredits} cr)
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+
+              <div className="section-hdr" style={{ marginTop: 6 }}>
+                <span>4. Galeria do Lote UGC ({videos.length})</span>
+                {videos.length > 0 && (
+                  <button type="button" className="btn-sec" onClick={() => setVideos([])}>Limpar Galeria</button>
+                )}
+              </div>
+
+              <div className="gallery-grid">
+                {videos.map((v) => (
+                  <div key={v.id} className="video-card">
+                    <video src={v.url} controls playsInline />
+                    <div className="video-meta">
+                      <strong>{v.title}</strong>
+                      <span style={{ color: 'var(--text-dim)' }}>{v.ratio} · {v.duration}s</span>
+                      <div style={{ display: 'flex', gap: 6 }}>
+                        <button type="button" className="btn-sec" style={{ flex: 1, borderColor: 'var(--accent-lime)', color: 'var(--accent-lime)' }} onClick={() => sendToGhostStudio(v)}>
+                          ✂ Importar p/ Studio
+                        </button>
+                        <a href={v.url} download={`ghostugc-${v.id}.mp4`} className="btn-sec" style={{ textAlign: 'center' }}>⬇ MP4</a>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </main>
+          </div>
+
+          <div className="timeline-dock">
+            <div className="timeline-hdr">
+              <span>🎞 TIMELINE UGC ({videos.length} anúncio(s) prontos)</span>
+              <span style={{ color: 'var(--accent-lime)' }}>Clique em "✂ Studio" para cortar e finalizar no Ghost Studio</span>
+            </div>
+            <div className="filmstrip-track">
+              {videos.length === 0 ? (
+                <div style={{ color: 'var(--text-dim)', fontSize: 12 }}>Os anúncios UGC gerados aparecerão aqui na fita de filme para importar direto ao Ghost Studio...</div>
+              ) : (
+                videos.map((v, idx) => (
+                  <div key={v.id} className="clip-card">
+                    <div className="clip-preview">
+                      <video src={v.url} muted playsInline />
+                      <span className="clip-num">AD {String(idx + 1).padStart(2, '0')} · {v.duration}s</span>
+                    </div>
+                    <div className="clip-actions">
+                      <button type="button" className="btn-sec" style={{ padding: '2px 6px', fontSize: 10, borderColor: 'var(--accent-lime)', color: 'var(--accent-lime)' }} onClick={() => sendToGhostStudio(v)}>
+                        ✂ Studio
+                      </button>
+                      <button type="button" className="btn-sec" style={{ padding: '2px 6px', fontSize: 10 }} onClick={() => setVideos((p) => p.filter((x) => x.id !== v.id))}>
+                        ✕
+                      </button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<GhostUgcApp />);
+  </script>
+</body>
+</html>

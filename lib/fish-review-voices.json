@@ -1,0 +1,732 @@
+[
+  {
+    "id": "8de5c3481bb54816855a160fec029824",
+    "name": "Aurora Âmbar",
+    "category": "Íntima e sussurrada"
+  },
+  {
+    "id": "bf3ea09847fb4639833a8b70df9806dc",
+    "name": "Brisa Âmbar",
+    "category": "Íntima e sussurrada"
+  },
+  {
+    "id": "dd2e4bff01fe4a85a0cea409aab20384",
+    "name": "Cora Âmbar",
+    "category": "Outras vozes"
+  },
+  {
+    "id": "26d7dbefa4c64fc89354e8cf7253f196",
+    "name": "Dália Âmbar",
+    "category": "Íntima e sussurrada"
+  },
+  {
+    "id": "ffb932f04ad54a06a0284ed8a82692a5",
+    "name": "Elara Âmbar",
+    "category": "Outras vozes"
+  },
+  {
+    "id": "7d59a8bfbd6c4fdb876c1cbb2a1968e9",
+    "name": "Flora Âmbar",
+    "category": "Íntima e sussurrada"
+  },
+  {
+    "id": "07772f4a731f4778846bc0e79b4a6cbe",
+    "name": "Gaia Âmbar",
+    "category": "Influencer e UGC"
+  },
+  {
+    "id": "1ae0023140f640fc8b7e9ad30999f811",
+    "name": "Íris Âmbar",
+    "category": "Influencer e UGC"
+  },
+  {
+    "id": "179892bd73c44aa9a7f590568d64a7b5",
+    "name": "Luna Âmbar",
+    "category": "Influencer e UGC"
+  },
+  {
+    "id": "3f5b6051a97046ca8c6fc8e08b0ba3f3",
+    "name": "Maia Âmbar",
+    "category": "Outras vozes"
+  },
+  {
+    "id": "5cb1655a4c4a4853a5be6d920c43eee2",
+    "name": "Nara Âmbar",
+    "category": "Influencer e UGC"
+  },
+  {
+    "id": "20886bb8078b4b3aa0f2781e7836c7f9",
+    "name": "Olívia Âmbar",
+    "category": "Outras vozes"
+  },
+  {
+    "id": "d1e18a6670e449d9888ac3e1fdbd4744",
+    "name": "Pérola Âmbar",
+    "category": "Influencer e UGC"
+  },
+  {
+    "id": "e1a147d1d5e649d08e2f95eb14811408",
+    "name": "Rosa Âmbar",
+    "category": "Outras vozes"
+  },
+  {
+    "id": "c0192ee628ac4490ac51223dc6b0c849",
+    "name": "Safira Âmbar",
+    "category": "Outras vozes"
+  },
+  {
+    "id": "abe42adbddac4b1bb789d5e0035fbf2d",
+    "name": "Violeta Âmbar",
+    "category": "Outras vozes"
+  },
+  {
+    "id": "f0f3003f90334310b74be047f7ac6893",
+    "name": "Aurora Azul",
+    "category": "Influencer e UGC"
+  },
+  {
+    "id": "767e20539bd04dd8bf71400d794d1f84",
+    "name": "Brisa Azul",
+    "category": "Outras vozes"
+  },
+  {
+    "id": "bf6856a260554191ab141bfd7eee3190",
+    "name": "Cora Azul",
+    "category": "Influencer e UGC"
+  },
+  {
+    "id": "219fa442478c46d0a46e4a2e74bdd802",
+    "name": "Dália Azul",
+    "category": "Outras vozes"
+  },
+  {
+    "id": "f0875f8e02364b7b8f4d5ba6200d6171",
+    "name": "Elara Azul",
+    "category": "Outras vozes"
+  },
+  {
+    "id": "6c16eb5469094e2fb6b1d85cc3e63b9d",
+    "name": "Flora Azul",
+    "category": "Influencer e UGC"
+  },
+  {
+    "id": "522d8d9bf6f9463f92d64070e5d70686",
+    "name": "Gaia Azul",
+    "category": "Influencer e UGC"
+  },
+  {
+    "id": "0ca46189cd644e49b50f3a3dec1064bd",
+    "name": "Íris Azul",
+    "category": "Outras vozes"
+  },
+  {
+    "id": "df7f294a4f7f40cfaf4a33bb9d68cb73",
+    "name": "Luna Azul",
+    "category": "Íntima e sussurrada"
+  },
+  {
+    "id": "82ef505b0a9b43be83a2e54e59c19a71",
+    "name": "Maia Azul",
+    "category": "Outras vozes"
+  },
+  {
+    "id": "82a66c54875c40ea83e5c802acc40b2f",
+    "name": "Nara Azul",
+    "category": "Influencer e UGC"
+  },
+  {
+    "id": "68f2e12e698e4017aa642029758a5a2b",
+    "name": "Olívia Azul",
+    "category": "Outras vozes"
+  },
+  {
+    "id": "9814594e461442f78c182ef38a53fd6d",
+    "name": "Pérola Azul",
+    "category": "Influencer e UGC"
+  },
+  {
+    "id": "85e1266d2b9c46faa0c6ed3d8a23df3b",
+    "name": "Rosa Azul",
+    "category": "Influencer e UGC"
+  },
+  {
+    "id": "b211073e6c164b9a965a8967efeb7fad",
+    "name": "Safira Azul",
+    "category": "Influencer e UGC"
+  },
+  {
+    "id": "867089e1040a4d7c80158ee3480beae7",
+    "name": "Violeta Azul",
+    "category": "Influencer e UGC"
+  },
+  {
+    "id": "e2b69c9706ac426498b88bd05c815fe9",
+    "name": "Aurora Coral",
+    "category": "Influencer e UGC"
+  },
+  {
+    "id": "a5f557ccd91645839df305ac45c23d5e",
+    "name": "Brisa Coral",
+    "category": "Influencer e UGC"
+  },
+  {
+    "id": "8d41b7a524ba442fa0dec161ac9a33c9",
+    "name": "Cora Coral",
+    "category": "Influencer e UGC"
+  },
+  {
+    "id": "09a6c315d11c4c82be812e3bcc8048b5",
+    "name": "Dália Coral",
+    "category": "Influencer e UGC"
+  },
+  {
+    "id": "0ba09c9bfaaa4e2f8ae2e2657d936128",
+    "name": "Elara Coral",
+    "category": "Influencer e UGC"
+  },
+  {
+    "id": "602db26f8adf4e10bfc84cf8640833c3",
+    "name": "Flora Coral",
+    "category": "Influencer e UGC"
+  },
+  {
+    "id": "92f8691b30d6484eb52e01d863288503",
+    "name": "Gaia Coral",
+    "category": "Influencer e UGC"
+  },
+  {
+    "id": "56ca6a510e2b45e59c7acb7278abc84f",
+    "name": "Íris Coral",
+    "category": "Influencer e UGC"
+  },
+  {
+    "id": "81fc65dffad84674b485a9528bb9223e",
+    "name": "Luna Coral",
+    "category": "Influencer e UGC"
+  },
+  {
+    "id": "05a78fc29d3b4ced8613708da9339d04",
+    "name": "Maia Coral",
+    "category": "Influencer e UGC"
+  },
+  {
+    "id": "941ff335b48b4967886e0ff1cd5e5c8d",
+    "name": "Nara Coral",
+    "category": "Influencer e UGC"
+  },
+  {
+    "id": "8df41085c51f49998901ddb79db8bc60",
+    "name": "Olívia Coral",
+    "category": "Influencer e UGC"
+  },
+  {
+    "id": "aa5170705ce149f39ecf04d71d2aa4c8",
+    "name": "Pérola Coral",
+    "category": "Influencer e UGC"
+  },
+  {
+    "id": "19f5912ffdec4727b6a57d1e1074dc20",
+    "name": "Rosa Coral",
+    "category": "Influencer e UGC"
+  },
+  {
+    "id": "953d332d5b07480fa6f99a49d66328a9",
+    "name": "Safira Coral",
+    "category": "Influencer e UGC"
+  },
+  {
+    "id": "cf27fa8bfd034ac3a6a5c04fc3269c5e",
+    "name": "Violeta Coral",
+    "category": "Influencer e UGC"
+  },
+  {
+    "id": "57a52ac9af354a55867042caf09216f0",
+    "name": "Aurora Dourada",
+    "category": "Influencer e UGC"
+  },
+  {
+    "id": "7b411c715da3464283cde3a4a5b389a2",
+    "name": "Brisa Dourada",
+    "category": "Influencer e UGC"
+  },
+  {
+    "id": "3bb5ee3750e7496b840b25e2f3a50782",
+    "name": "Cora Dourada",
+    "category": "Influencer e UGC"
+  },
+  {
+    "id": "d32d12facc2b49a6b1f5140be81c296f",
+    "name": "Dália Dourada",
+    "category": "Influencer e UGC"
+  },
+  {
+    "id": "110b738b011e43cb92bcb5c4e5809d55",
+    "name": "Elara Dourada",
+    "category": "Influencer e UGC"
+  },
+  {
+    "id": "ff264396fa5a4824bb19c1f38523e075",
+    "name": "Flora Dourada",
+    "category": "Influencer e UGC"
+  },
+  {
+    "id": "fb5f6ee5c8d94a12bc97c3520bbfb9dd",
+    "name": "Gaia Dourada",
+    "category": "Influencer e UGC"
+  },
+  {
+    "id": "0fafc2f1ad18480f8d85fdd3a823daf3",
+    "name": "Íris Dourada",
+    "category": "Influencer e UGC"
+  },
+  {
+    "id": "6c8cddec381246fc8277f8b9f4e841e0",
+    "name": "Luna Dourada",
+    "category": "Outras vozes"
+  },
+  {
+    "id": "ec4d07e3f7bc40f492cdd6e9c6d49276",
+    "name": "Maia Dourada",
+    "category": "Outras vozes"
+  },
+  {
+    "id": "a2a1b9b455014e50945a6d7f3e6653f8",
+    "name": "Nara Dourada",
+    "category": "Outras vozes"
+  },
+  {
+    "id": "4485048afbcc4ab893489b18e392bc19",
+    "name": "Olívia Dourada",
+    "category": "Outras vozes"
+  },
+  {
+    "id": "c17714dc8b6348b79ddb1f41f1d6442c",
+    "name": "Pérola Dourada",
+    "category": "Outras vozes"
+  },
+  {
+    "id": "84c4ee1e12574f1a90bd82db2607efd9",
+    "name": "Rosa Dourada",
+    "category": "Íntima e sussurrada"
+  },
+  {
+    "id": "e4f3c26fca6a4866b4b92d6cef4d41fc",
+    "name": "Safira Dourada",
+    "category": "Outras vozes"
+  },
+  {
+    "id": "49ead9f941ed4761aca2ffdd51578ec6",
+    "name": "Violeta Dourada",
+    "category": "Outras vozes"
+  },
+  {
+    "id": "143cc097d9014ee2a6fc90c3182e37db",
+    "name": "Aurora Jade",
+    "category": "Outras vozes"
+  },
+  {
+    "id": "63efc262ad9d4494a1cd7abbe133b10d",
+    "name": "Brisa Jade",
+    "category": "Íntima e sussurrada"
+  },
+  {
+    "id": "c3209f05934747538f5b6498395afc1e",
+    "name": "Cora Jade",
+    "category": "Íntima e sussurrada"
+  },
+  {
+    "id": "39b272e10f7f4e8a9a07a98c0e330f16",
+    "name": "Dália Jade",
+    "category": "Íntima e sussurrada"
+  },
+  {
+    "id": "9e4b7a69c28140749d6dc3c6eedea1c6",
+    "name": "Elara Jade",
+    "category": "Íntima e sussurrada"
+  },
+  {
+    "id": "fa08abb0e5fb40daa3596ef9c479bf44",
+    "name": "Flora Jade",
+    "category": "Outras vozes"
+  },
+  {
+    "id": "1ed462e6b53444b88226b82827c58806",
+    "name": "Gaia Jade",
+    "category": "Íntima e sussurrada"
+  },
+  {
+    "id": "7e43128e877c4e05b8716b0e1d7fb7ae",
+    "name": "Íris Jade",
+    "category": "Íntima e sussurrada"
+  },
+  {
+    "id": "2cc903413062466d85cc54698ceaf096",
+    "name": "Luna Jade",
+    "category": "Íntima e sussurrada"
+  },
+  {
+    "id": "e756834418674c23930162bf1f3536cd",
+    "name": "Maia Jade",
+    "category": "Outras vozes"
+  },
+  {
+    "id": "81fc5778a2184d918e14e44250bd8852",
+    "name": "Nara Jade",
+    "category": "Influencer e UGC"
+  },
+  {
+    "id": "3602a8329ba949669f5e0d95e6a695ce",
+    "name": "Olívia Jade",
+    "category": "Outras vozes"
+  },
+  {
+    "id": "8920d9b7f72f4dadb2f445f138584449",
+    "name": "Pérola Jade",
+    "category": "Íntima e sussurrada"
+  },
+  {
+    "id": "9ff53002b2194ca58f43cb698087d9a9",
+    "name": "Rosa Jade",
+    "category": "Íntima e sussurrada"
+  },
+  {
+    "id": "9dc8b833bc9e4b3f8580ec2061229c4b",
+    "name": "Safira Jade",
+    "category": "Íntima e sussurrada"
+  },
+  {
+    "id": "37f834d2c41c4e74ba2dde9770f0b0f3",
+    "name": "Violeta Jade",
+    "category": "Íntima e sussurrada"
+  },
+  {
+    "id": "ebcc91541a7944dfa54dede52732abdc",
+    "name": "Aurora Lunar",
+    "category": "Íntima e sussurrada"
+  },
+  {
+    "id": "7b5c1bfbd22a4c69a5848a8466d825b1",
+    "name": "Brisa Lunar",
+    "category": "Íntima e sussurrada"
+  },
+  {
+    "id": "642438858833488ca843efd4278f946d",
+    "name": "Cora Lunar",
+    "category": "Outras vozes"
+  },
+  {
+    "id": "d025ed9d2ec6424bb310865cfb6098b6",
+    "name": "Dália Lunar",
+    "category": "Íntima e sussurrada"
+  },
+  {
+    "id": "0f149259afd745539869cf7800e33c45",
+    "name": "Elara Lunar",
+    "category": "Íntima e sussurrada"
+  },
+  {
+    "id": "f7609f85838143bf8fa5a2b6e3a6e274",
+    "name": "Flora Lunar",
+    "category": "Íntima e sussurrada"
+  },
+  {
+    "id": "4fedeeaefb324087b3f878b59fca3f3b",
+    "name": "Gaia Lunar",
+    "category": "Íntima e sussurrada"
+  },
+  {
+    "id": "63cbea6106c0449ca72592dc04c78f3a",
+    "name": "Íris Lunar",
+    "category": "Íntima e sussurrada"
+  },
+  {
+    "id": "a8616c564ec44aeeb86979e44b856765",
+    "name": "Luna Lunar",
+    "category": "Íntima e sussurrada"
+  },
+  {
+    "id": "24b337d77b5547e481282064e33e2beb",
+    "name": "Maia Lunar",
+    "category": "Íntima e sussurrada"
+  },
+  {
+    "id": "c99b1ba325df4678b275cdb0a88b758a",
+    "name": "Nara Lunar",
+    "category": "Íntima e sussurrada"
+  },
+  {
+    "id": "fdf6c8a1952548d783d29f5bcb222fe6",
+    "name": "Olívia Lunar",
+    "category": "Íntima e sussurrada"
+  },
+  {
+    "id": "d41e4f76c4014847bc7baf6799955a05",
+    "name": "Pérola Lunar",
+    "category": "Íntima e sussurrada"
+  },
+  {
+    "id": "94a6dd6033ab4a8a919b50d80b8f2737",
+    "name": "Rosa Lunar",
+    "category": "Íntima e sussurrada"
+  },
+  {
+    "id": "02544173bdec47a4a98534401d2aab22",
+    "name": "Safira Lunar",
+    "category": "Íntima e sussurrada"
+  },
+  {
+    "id": "59a84d2ccfd34a058d9dac43c734ba41",
+    "name": "Violeta Lunar",
+    "category": "Íntima e sussurrada"
+  },
+  {
+    "id": "2b0b09bea5d14818856f5378d96ac608",
+    "name": "Aurora Marfim",
+    "category": "Íntima e sussurrada"
+  },
+  {
+    "id": "0cf3ebbfc1ac4a88a20c74d4d165caa7",
+    "name": "Brisa Marfim",
+    "category": "Íntima e sussurrada"
+  },
+  {
+    "id": "fd6d1555112b4cb2ace5e3e7587ce526",
+    "name": "Cora Marfim",
+    "category": "Íntima e sussurrada"
+  },
+  {
+    "id": "0f2b7e30c9014facbfbb09123f50e9b4",
+    "name": "Dália Marfim",
+    "category": "Íntima e sussurrada"
+  },
+  {
+    "id": "acc5b069817b46c3897a1203afff3e34",
+    "name": "Elara Marfim",
+    "category": "Outras vozes"
+  },
+  {
+    "id": "9d27c3640c7142bc90175fc10a91d44a",
+    "name": "Flora Marfim",
+    "category": "Íntima e sussurrada"
+  },
+  {
+    "id": "eb83e83925314e2baa1de812c3476e13",
+    "name": "Gaia Marfim",
+    "category": "Outras vozes"
+  },
+  {
+    "id": "24522123b5804bf691a8450d9187f03e",
+    "name": "Íris Marfim",
+    "category": "Outras vozes"
+  },
+  {
+    "id": "94cb03a7d3ab4a428b6f9d8f9c3c0c68",
+    "name": "Luna Marfim",
+    "category": "Outras vozes"
+  },
+  {
+    "id": "a4a5c76410234ed984b1f6133a7b87d1",
+    "name": "Maia Marfim",
+    "category": "Outras vozes"
+  },
+  {
+    "id": "1a46ad24567646b294c502d23c4ff1af",
+    "name": "Nara Marfim",
+    "category": "Outras vozes"
+  },
+  {
+    "id": "224306c0e2fa4cd49ccedc6701efb88b",
+    "name": "Olívia Marfim",
+    "category": "Outras vozes"
+  },
+  {
+    "id": "53a5ae582cfe4418a810c8f2813d9ada",
+    "name": "Pérola Marfim",
+    "category": "Íntima e sussurrada"
+  },
+  {
+    "id": "4987a3c62d12436ba6f91e91e6b8f996",
+    "name": "Rosa Marfim",
+    "category": "Outras vozes"
+  },
+  {
+    "id": "0b144278578e4ce7929626e6402b18cf",
+    "name": "Safira Marfim",
+    "category": "Íntima e sussurrada"
+  },
+  {
+    "id": "e3a9632bc0104f868b7ba97d8006da69",
+    "name": "Violeta Marfim",
+    "category": "Outras vozes"
+  },
+  {
+    "id": "0074f676164148ca8cb09422509bb289",
+    "name": "Aurora Rubi",
+    "category": "Íntima e sussurrada"
+  },
+  {
+    "id": "95c49f2c589545098e984f0a830bf8eb",
+    "name": "Brisa Rubi",
+    "category": "Outras vozes"
+  },
+  {
+    "id": "ea7f9a03dd8e47f9a3c9cc4aec387f09",
+    "name": "Cora Rubi",
+    "category": "Outras vozes"
+  },
+  {
+    "id": "4717b7dd610240009afcc0ecda051d0f",
+    "name": "Dália Rubi",
+    "category": "Outras vozes"
+  },
+  {
+    "id": "136deec6a22542419566e4fb2fc712f9",
+    "name": "Elara Rubi",
+    "category": "Íntima e sussurrada"
+  },
+  {
+    "id": "963d9984a65a4fab96f97f5b4fccacc6",
+    "name": "Flora Rubi",
+    "category": "Íntima e sussurrada"
+  },
+  {
+    "id": "9f2660867d874205935cc65cd55aa220",
+    "name": "Gaia Rubi",
+    "category": "Íntima e sussurrada"
+  },
+  {
+    "id": "0025896650ac4e53be2d077539d1b16d",
+    "name": "Íris Rubi",
+    "category": "Íntima e sussurrada"
+  },
+  {
+    "id": "286117fcfe714434b4b8f00530e43049",
+    "name": "Luna Rubi",
+    "category": "Íntima e sussurrada"
+  },
+  {
+    "id": "d32cfb4e13474573b2a7d03e3d0db268",
+    "name": "Maia Rubi",
+    "category": "Outras vozes"
+  },
+  {
+    "id": "7fe1339ec7dc4ba6aa776d739cd9d0e7",
+    "name": "Nara Rubi",
+    "category": "Íntima e sussurrada"
+  },
+  {
+    "id": "deebcf221d104b5e84b6d3945ac44359",
+    "name": "Olívia Rubi",
+    "category": "Íntima e sussurrada"
+  },
+  {
+    "id": "46189b6a17454dddacaa5ed97cee0716",
+    "name": "Pérola Rubi",
+    "category": "Íntima e sussurrada"
+  },
+  {
+    "id": "c3ae6415f8d64d0493a52216e7fe6e2a",
+    "name": "Rosa Rubi",
+    "category": "Íntima e sussurrada"
+  },
+  {
+    "id": "318ff4ffc9294361af9acce4b11313f1",
+    "name": "Safira Rubi",
+    "category": "Íntima e sussurrada"
+  },
+  {
+    "id": "2bf5672b2ac64727aa3becb3773d2ddf",
+    "name": "Violeta Rubi",
+    "category": "Íntima e sussurrada"
+  },
+  {
+    "id": "1b13305c63274c7cb09d2d208f6b60d0",
+    "name": "Aurora Solar",
+    "category": "Íntima e sussurrada"
+  },
+  {
+    "id": "c227fa3e62e04e5090cad7b6b23400f6",
+    "name": "Brisa Solar",
+    "category": "Íntima e sussurrada"
+  },
+  {
+    "id": "674a765b3a1e43408c466c7e7fa4cb22",
+    "name": "Cora Solar",
+    "category": "Íntima e sussurrada"
+  },
+  {
+    "id": "82188f1766da4def96fae393b858612a",
+    "name": "Dália Solar",
+    "category": "Íntima e sussurrada"
+  },
+  {
+    "id": "50a5f13485f44fcfbfa7efb6ceefa824",
+    "name": "Elara Solar",
+    "category": "Íntima e sussurrada"
+  },
+  {
+    "id": "49f174e1287f41eaa1ae423cd315f981",
+    "name": "Flora Solar",
+    "category": "Íntima e sussurrada"
+  },
+  {
+    "id": "db3002ce0463489ea462919ccad1aa5f",
+    "name": "Gaia Solar",
+    "category": "Íntima e sussurrada"
+  },
+  {
+    "id": "0ed6ab80272043d0b203a8261214e4f8",
+    "name": "Íris Solar",
+    "category": "Íntima e sussurrada"
+  },
+  {
+    "id": "39706935830343288ac6080e77830394",
+    "name": "Luna Solar",
+    "category": "Outras vozes"
+  },
+  {
+    "id": "c82a95cdad084a33848d095bf28a3429",
+    "name": "Maia Solar",
+    "category": "Outras vozes"
+  },
+  {
+    "id": "c65a943ad9314e1f8af6bae8c5e96fc9",
+    "name": "Nara Solar",
+    "category": "Íntima e sussurrada"
+  },
+  {
+    "id": "66999e26a5314dd5bcdf55a61dc2e1ec",
+    "name": "Olívia Solar",
+    "category": "Íntima e sussurrada"
+  },
+  {
+    "id": "5f0a98abb2e04b7eaa421bc0c38d9a6a",
+    "name": "Pérola Solar",
+    "category": "Outras vozes"
+  },
+  {
+    "id": "c448945a0eb64f22b872378bf4ed4662",
+    "name": "Rosa Solar",
+    "category": "Outras vozes"
+  },
+  {
+    "id": "919bab52046b4a858d3acac281b4d355",
+    "name": "Safira Solar",
+    "category": "Íntima e sussurrada"
+  },
+  {
+    "id": "35bf625c4c614f75add842273f3b6f1b",
+    "name": "Violeta Solar",
+    "category": "Íntima e sussurrada"
+  },
+  {
+    "id": "e55cc70525704a0d90498221589a91e6",
+    "name": "Aurora Verde",
+    "category": "Íntima e sussurrada"
+  },
+  {
+    "id": "9856ef1fa23e41b0b242d4939fa95c28",
+    "name": "Brisa Verde",
+    "category": "Íntima e sussurrada"
+  }
+]

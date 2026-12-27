@@ -1435,6 +1435,50 @@ class GhostBridgeHandler(BaseHTTPRequestHandler):
             self.send_json({"error": "Erro ao capturar tela"}, code=500)
             return
 
+        # 6.1 GHOSTPHONE API: LISTAR DCIM/Camera
+        elif parsed.path == '/api/phone/dcim':
+            out = run_adb(['shell', 'ls', '-1', '/storage/emulated/0/DCIM/Camera']) or ''
+            allowed_ext = ('.jpg', '.jpeg', '.png', '.webp', '.mp4')
+            files = []
+            for raw in out.splitlines():
+                name = raw.strip()
+                if not name or name.startswith('ls:') or not re.fullmatch(r'[A-Za-z0-9._-]+', name):
+                    continue
+                if name.lower().endswith(allowed_ext):
+                    files.append({"name": name, "is_video": name.lower().endswith('.mp4')})
+            self.send_json({"code": 0, "files": files})
+            return
+
+        # 6.2 GHOSTPHONE API: LER ARQUIVO DA DCIM/Camera
+        elif parsed.path == '/api/phone/dcim_file':
+            qs = parse_qs(parsed.query)
+            name = (qs.get('name') or [''])[0].strip()
+            if not re.fullmatch(r'[A-Za-z0-9._-]+', name):
+                self.send_json({"error": "invalid_filename"}, code=400)
+                return
+            local_tmp = tmp_path(f"dcim_{name}")
+            device_path = f'/storage/emulated/0/DCIM/Camera/{name}'
+            run_adb(['pull', device_path, local_tmp])
+            if not os.path.exists(local_tmp):
+                self.send_json({"error": "not_found"}, code=404)
+                return
+            with open(local_tmp, 'rb') as f:
+                data = f.read()
+            try:
+                os.remove(local_tmp)
+            except Exception:
+                pass
+            ext = os.path.splitext(name)[1].lower()
+            ctype = 'video/mp4' if ext == '.mp4' else ('image/png' if ext == '.png' else ('image/webp' if ext == '.webp' else 'image/jpeg'))
+            self.send_response(200)
+            self.send_header('Content-Type', ctype)
+            self.send_header('Content-Length', str(len(data)))
+            self.send_header('Cache-Control', 'no-cache, no-store, must-revalidate')
+            self.send_cors_headers()
+            self.end_headers()
+            self.wfile.write(data)
+            return
+
         # 7. GHOSTPHONE API: SPECS
         elif parsed.path == '/api/phone/specs':
             active = is_scrcpy_running()
@@ -1602,6 +1646,12 @@ class GhostBridgeHandler(BaseHTTPRequestHandler):
                 self.send_json({"error": "Vídeo muito grande (máximo 500 MB)"}, code=413)
                 return
 
+            fps = urllib.parse.parse_qs(parsed.query).get("fps", [""])[0]
+            if fps and fps not in {"24", "30", "60"}:
+                self.send_json({"error": "FPS de exportação inválido"}, code=400)
+                return
+            fps_args = ["-vf", f"fps={fps}"] if fps else []
+
             in_tmp = tmp_path(".webm")
             out_tmp = tmp_path(".mp4")
             try:
@@ -1618,6 +1668,7 @@ class GhostBridgeHandler(BaseHTTPRequestHandler):
                 cmd = [
                     ffmpeg_bin, "-y",
                     "-i", in_tmp,
+                    *fps_args,
                     "-c:v", "libx264",
                     "-preset", "veryfast",
                     "-crf", "20",
@@ -2469,6 +2520,18 @@ class GhostBridgeHandler(BaseHTTPRequestHandler):
                 self.send_json({"code": 0, "status": "uploaded", "path": target_device_path})
             else:
                 self.send_json({"code": 1, "error": "No data provided"}, code=400)
+
+        # 6.3 GHOSTPHONE API: EXCLUIR ARQUIVO DA DCIM/Camera
+        elif parsed.path == '/api/phone/dcim_delete':
+            name = str(body.get('name', '')).strip()
+            if not re.fullmatch(r'[A-Za-z0-9._-]+', name):
+                self.send_json({"code": 1, "error": "invalid_filename"}, code=400)
+                return
+            target_device_path = f'/storage/emulated/0/DCIM/Camera/{name}'
+            run_adb(['shell', 'rm', '-f', target_device_path])
+            run_adb(['shell', 'content', 'delete', '--uri', 'content://media/external/images/media', '--where', f"_display_name='{name}'"])
+            run_adb_async(['shell', 'am', 'broadcast', '-a', 'android.intent.action.MEDIA_SCANNER_SCAN_FILE', '-d', f'file://{target_device_path}'])
+            self.send_json({"code": 0, "status": "deleted", "name": name})
 
         # 6. GHOSTPHONE API: LAUNCH APP
         elif parsed.path == '/api/phone/launch_app':

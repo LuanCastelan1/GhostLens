@@ -369,23 +369,198 @@
       "498"
     ]
   },
+  "ghost_video_premium": {
+    "name": "EROS FILM PREMIUM",
+    "description": "Anima a mesma persona usando até 9 fotos de referência. Saída 9:16 com áudio.",
+    "mode": "video",
+    "control": "video",
+    "workflowId": "2131868367971004418",
+    "instanceType": "plus",
+    "credits": 45,
+    "defaultSpeedMode": "ghostflash",
+    "tags": [
+      "1 a 9 fotos",
+      "9:16",
+      "Áudio",
+      "Premium"
+    ],
+    "badge": "EROS FILM PREMIUM",
+    "button": "Gerar EROS FILM PREMIUM",
+    "resultMode": "video",
+    "requiredAssets": [
+      "reference_image"
+    ],
+    "assets": {
+      "reference_image": {
+        "bodyKey": "reference_image",
+        "type": "image"
+      },
+      "reference_image_2": {
+        "bodyKey": "reference_image_2",
+        "type": "image"
+      },
+      "reference_image_3": {
+        "bodyKey": "reference_image_3",
+        "type": "image"
+      },
+      "reference_image_4": {
+        "bodyKey": "reference_image_4",
+        "type": "image"
+      },
+      "reference_image_5": {
+        "bodyKey": "reference_image_5",
+        "type": "image"
+      },
+      "reference_image_6": {
+        "bodyKey": "reference_image_6",
+        "type": "image"
+      },
+      "reference_image_7": {
+        "bodyKey": "reference_image_7",
+        "type": "image"
+      },
+      "reference_image_8": {
+        "bodyKey": "reference_image_8",
+        "type": "image"
+      },
+      "reference_image_9": {
+        "bodyKey": "reference_image_9",
+        "type": "image"
+      }
+    },
+    "inputs": {
+      "reference_image": {
+        "nodeId": "51",
+        "fieldName": "image",
+        "assetKey": "reference_image",
+        "assetValue": "fileName"
+      },
+      "reference_image_2": {
+        "nodeId": "49",
+        "fieldName": "image",
+        "assetKey": "reference_image_2",
+        "assetValue": "fileName"
+      },
+      "reference_image_3": {
+        "nodeId": "331",
+        "fieldName": "image",
+        "assetKey": "reference_image_3",
+        "assetValue": "fileName"
+      },
+      "prompt": {
+        "nodeId": "263",
+        "fieldName": "text",
+        "source": "prompt"
+      },
+      "aspect_ratio": {
+        "nodeId": "252",
+        "fieldName": "aspect_ratio",
+        "presetKey": "aspect_ratio",
+        "presets": {
+          "1:1": "1:1 (Square)",
+          "2:3": "2:3 (Portrait Photo)",
+          "3:2": "3:2 (Photo)",
+          "3:4": "3:4 (Portrait Standard)",
+          "4:3": "4:3 (Standard)",
+          "9:16": "9:16 (Portrait Widescreen)",
+          "16:9": "16:9 (Widescreen)",
+          "21:9": "21:9 (Ultrawide)",
+          "4:5": "3:4 (Portrait Standard)"
+        },
+        "default": "9:16 (Portrait Widescreen)"
+      },
+      "duration_seconds": {
+        "nodeId": "259",
+        "fieldName": "value",
+        "type": "number",
+        "default": 5
+      },
+      "seed": {
+        "nodeId": "256",
+        "fieldName": "noise_seed",
+        "type": "number"
+      },
+      "reference_image_4": {
+        "nodeId": "43",
+        "fieldName": "image",
+        "assetKey": "reference_image_4",
+        "assetValue": "fileName"
+      },
+      "reference_image_5": {
+        "nodeId": "19",
+        "fieldName": "image",
+        "assetKey": "reference_image_5",
+        "assetValue": "fileName"
+      },
+      "reference_image_6": {
+        "nodeId": "23",
+        "fieldName": "image",
+        "assetKey": "reference_image_6",
+        "assetValue": "fileName"
+      },
+      "reference_image_7": {
+        "nodeId": "199",
+        "fieldName": "image",
+        "assetKey": "reference_image_7",
+        "assetValue": "fileName"
+      },
+      "reference_image_8": {
+        "nodeId": "200",
+        "fieldName": "image",
+        "assetKey": "reference_image_8",
+        "assetValue": "fileName"
+      },
+      "reference_image_9": {
+        "nodeId": "201",
+        "fieldName": "image",
+        "assetKey": "reference_image_9",
+        "assetValue": "fileName"
+      }
+    },
+    "outputNodeIds": [
+      "264"
+    ],
+    "cost_label": "45 créditos/segundo",
+    "extraNodes": [
+      {
+        "nodeId": "252",
+        "fieldName": "megapixels",
+        "fieldValue": 1
+      },
+      {
+        "nodeId": "264",
+        "fieldName": "no_preview",
+        "fieldValue": false
+      },
+      {
+        "nodeId": "264",
+        "fieldName": "save_output",
+        "fieldValue": true
+      }
+    ],
+    "creditsPerSecond": 45,
+    "speedModeCredits": {
+      "ghostflash": 45,
+      "ghostlite": 45
+    }
+  },
   "ghost_video_hd": {
-    "name": "Vídeo HD",
-    "description": "Gera um vídeo vertical 9:16 com áudio a partir de uma foto e um prompt.",
+    "name": "EROS FILM HD",
+    "description": "Gera vídeo com áudio a partir de uma foto e um prompt.",
     "mode": "video",
     "control": "video",
     "workflowId": "2127987163262816257",
     "workflowFile": "02_EDITOR_EROS_IMAGE/PRONTOS ANALISADOS/RH_WF_MINIMAX_H3_HD.json",
     "instanceType": "plus",
-    "credits": 35,
+    "credits": 30,
     "defaultSpeedMode": "ghostflash",
     "speedModes": [
       "ghostflash",
       "ghostlite"
     ],
     "speedModeCredits": {
-      "ghostflash": 35,
-      "ghostlite": 35
+      "ghostflash": 30,
+      "ghostlite": 30
     },
     "speedInstanceTypes": {
       "ghostflash": "plus",
@@ -397,8 +572,8 @@
       "Áudio",
       "9:16"
     ],
-    "badge": "Vídeo HD",
-    "button": "Gerar Vídeo HD",
+    "badge": "EROS FILM HD",
+    "button": "Gerar EROS FILM HD",
     "resultMode": "video",
     "requiredAssets": [
       "reference_image"
@@ -448,32 +623,33 @@
       "19"
     ],
     "requiresReference": false,
-    "cost_label": "35 créditos/segundo",
+    "cost_label": "30 créditos/segundo",
     "extraNodes": [
       {
         "nodeId": "19",
         "fieldName": "no_preview",
         "fieldValue": false
       }
-    ]
+    ],
+    "creditsPerSecond": 30
   },
   "ghost_video_fast": {
-    "name": "Vídeo Fast",
-    "description": "Gera um vídeo vertical 9:16 com áudio a partir de uma foto e um prompt.",
+    "name": "EROS FILM FAST",
+    "description": "Gera vídeo com áudio a partir de uma foto e um prompt.",
     "mode": "video",
     "control": "video",
     "workflowId": "2127987099545980930",
     "workflowFile": "02_EDITOR_EROS_IMAGE/PRONTOS ANALISADOS/RH_WF_MINIMAX_H3_FAST.json",
     "instanceType": "plus",
-    "credits": 35,
+    "credits": 20,
     "defaultSpeedMode": "ghostflash",
     "speedModes": [
       "ghostflash",
       "ghostlite"
     ],
     "speedModeCredits": {
-      "ghostflash": 35,
-      "ghostlite": 35
+      "ghostflash": 20,
+      "ghostlite": 20
     },
     "speedInstanceTypes": {
       "ghostflash": "plus",
@@ -485,8 +661,8 @@
       "Áudio",
       "9:16"
     ],
-    "badge": "Vídeo Fast",
-    "button": "Gerar Vídeo Fast",
+    "badge": "EROS FILM FAST",
+    "button": "Gerar EROS FILM FAST",
     "resultMode": "video",
     "requiredAssets": [
       "reference_image"
@@ -536,25 +712,26 @@
       "19"
     ],
     "requiresReference": false,
-    "cost_label": "35 créditos/segundo"
+    "cost_label": "20 créditos/segundo",
+    "creditsPerSecond": 20
   },
   "ghost_video_prime": {
-    "name": "Vídeo Prime",
+    "name": "EROS FILM PRIME",
     "description": "Vídeo vertical 9:16 com áudio a partir de uma foto. O vídeo começa exatamente na imagem enviada.",
     "mode": "video",
     "control": "video",
     "workflowId": "2127993708397547522",
     "instanceType": "plus",
-    "credits": 35,
-    "creditsPerSecond": 35,
+    "credits": 25,
+    "creditsPerSecond": 25,
     "defaultSpeedMode": "ghostflash",
     "speedModes": [
       "ghostflash",
       "ghostlite"
     ],
     "speedModeCredits": {
-      "ghostflash": 35,
-      "ghostlite": 35
+      "ghostflash": 25,
+      "ghostlite": 25
     },
     "speedInstanceTypes": {
       "ghostflash": "plus",
@@ -566,8 +743,8 @@
       "Áudio",
       "9:16"
     ],
-    "badge": "Vídeo Prime",
-    "button": "Gerar Vídeo Prime",
+    "badge": "EROS FILM PRIME",
+    "button": "Gerar EROS FILM PRIME",
     "resultMode": "video",
     "requiredAssets": [
       "reference_image"
@@ -596,6 +773,23 @@
         "fieldName": "value",
         "type": "number"
       },
+      "aspect_ratio": {
+        "nodeId": "219",
+        "fieldName": "aspect_ratio",
+        "presetKey": "aspect_ratio",
+        "presets": {
+          "1:1": "1:1 (Square)",
+          "2:3": "2:3 (Portrait Photo)",
+          "3:2": "3:2 (Photo)",
+          "3:4": "3:4 (Portrait Standard)",
+          "4:3": "4:3 (Standard)",
+          "9:16": "9:16 (Portrait Widescreen)",
+          "16:9": "16:9 (Widescreen)",
+          "21:9": "21:9 (Ultrawide)",
+          "4:5": "3:4 (Portrait Standard)"
+        },
+        "default": "9:16 (Portrait Widescreen)"
+      },
       "seed": {
         "nodeId": "191",
         "fieldName": "noise_seed",
@@ -613,25 +807,25 @@
       "193"
     ],
     "requiresReference": false,
-    "cost_label": "35 créditos/segundo"
+    "cost_label": "25 créditos/segundo"
   },
   "ghost_video_transition": {
-    "name": "Transição UGC",
+    "name": "EROS FILM UGC",
     "description": "Vídeo 9:16 com áudio que começa no primeiro frame e termina no frame final. Ideal para troca de roupa e transições UGC.",
     "mode": "video",
     "control": "video",
     "workflowId": "2127904763961757697",
     "instanceType": "plus",
-    "credits": 35,
-    "creditsPerSecond": 35,
+    "credits": 30,
+    "creditsPerSecond": 30,
     "defaultSpeedMode": "ghostflash",
     "speedModes": [
       "ghostflash",
       "ghostlite"
     ],
     "speedModeCredits": {
-      "ghostflash": 35,
-      "ghostlite": 35
+      "ghostflash": 30,
+      "ghostlite": 30
     },
     "speedInstanceTypes": {
       "ghostflash": "plus",
@@ -643,8 +837,8 @@
       "UGC",
       "9:16"
     ],
-    "badge": "Transição UGC",
-    "button": "Gerar Transição",
+    "badge": "EROS FILM UGC",
+    "button": "Gerar EROS FILM UGC",
     "resultMode": "video",
     "requiredAssets": [
       "reference_image",
@@ -684,6 +878,23 @@
         "fieldName": "value",
         "type": "number"
       },
+      "aspect_ratio": {
+        "nodeId": "219",
+        "fieldName": "aspect_ratio",
+        "presetKey": "aspect_ratio",
+        "presets": {
+          "1:1": "1:1 (Square)",
+          "2:3": "2:3 (Portrait Photo)",
+          "3:2": "3:2 (Photo)",
+          "3:4": "3:4 (Portrait Standard)",
+          "4:3": "4:3 (Standard)",
+          "9:16": "9:16 (Portrait Widescreen)",
+          "16:9": "16:9 (Widescreen)",
+          "21:9": "21:9 (Ultrawide)",
+          "4:5": "3:4 (Portrait Standard)"
+        },
+        "default": "9:16 (Portrait Widescreen)"
+      },
       "seed": {
         "nodeId": "191",
         "fieldName": "noise_seed",
@@ -701,22 +912,22 @@
       "193"
     ],
     "requiresReference": false,
-    "cost_label": "35 créditos/segundo"
+    "cost_label": "30 créditos/segundo"
   },
   "ghost_video_h3_fast": {
     "mode": "video",
     "control": "video",
     "instanceType": "plus",
-    "credits": 35,
-    "creditsPerSecond": 35,
+    "credits": 30,
+    "creditsPerSecond": 30,
     "defaultSpeedMode": "ghostflash",
     "speedModes": [
       "ghostflash",
       "ghostlite"
     ],
     "speedModeCredits": {
-      "ghostflash": 35,
-      "ghostlite": 35
+      "ghostflash": 30,
+      "ghostlite": 30
     },
     "speedInstanceTypes": {
       "ghostflash": "plus",
@@ -724,8 +935,8 @@
     },
     "resultMode": "video",
     "requiresReference": false,
-    "cost_label": "35 créditos/segundo",
-    "name": "Vídeo Flash",
+    "cost_label": "30 créditos/segundo",
+    "name": "EROS FILM FLASH",
     "description": "Vídeo vertical 9:16 com áudio em 864×1632 a partir de uma foto. Começa exatamente na imagem enviada.",
     "workflowId": "2128307194450354178",
     "tags": [
@@ -735,8 +946,8 @@
       "9:16",
       "864×1632"
     ],
-    "badge": "Vídeo Flash",
-    "button": "Gerar Vídeo Flash",
+    "badge": "EROS FILM FLASH",
+    "button": "Gerar EROS FILM FLASH",
     "requiredAssets": [
       "reference_image"
     ],
@@ -770,6 +981,23 @@
         "type": "number",
         "default": 0.6
       },
+      "aspect_ratio": {
+        "nodeId": "113",
+        "fieldName": "aspect_ratio",
+        "presetKey": "aspect_ratio",
+        "presets": {
+          "1:1": "1:1 (Square)",
+          "2:3": "2:3 (Portrait Photo)",
+          "3:2": "3:2 (Photo)",
+          "3:4": "3:4 (Portrait Standard)",
+          "4:3": "4:3 (Standard)",
+          "9:16": "9:16 (Portrait Widescreen)",
+          "16:9": "16:9 (Widescreen)",
+          "21:9": "21:9 (Ultrawide)",
+          "4:5": "3:4 (Portrait Standard)"
+        },
+        "default": "9:16 (Portrait Widescreen)"
+      },
       "seed": {
         "nodeId": "13",
         "fieldName": "noise_seed",
@@ -784,16 +1012,16 @@
     "mode": "video",
     "control": "video",
     "instanceType": "plus",
-    "credits": 35,
-    "creditsPerSecond": 35,
+    "credits": 30,
+    "creditsPerSecond": 30,
     "defaultSpeedMode": "ghostflash",
     "speedModes": [
       "ghostflash",
       "ghostlite"
     ],
     "speedModeCredits": {
-      "ghostflash": 35,
-      "ghostlite": 35
+      "ghostflash": 30,
+      "ghostlite": 30
     },
     "speedInstanceTypes": {
       "ghostflash": "plus",
@@ -801,8 +1029,8 @@
     },
     "resultMode": "video",
     "requiresReference": false,
-    "cost_label": "35 créditos/segundo",
-    "name": "Transição Flash",
+    "cost_label": "30 créditos/segundo",
+    "name": "EROS FILM TRANSIÇÃO FLASH",
     "description": "Vídeo 9:16 com áudio em 1152×2016 que começa no primeiro frame e termina no frame final.",
     "workflowId": "2128189152234659842",
     "tags": [
@@ -812,8 +1040,8 @@
       "9:16",
       "1152×2016"
     ],
-    "badge": "Transição Flash",
-    "button": "Gerar Transição Flash",
+    "badge": "EROS FILM TRANSIÇÃO FLASH",
+    "button": "Gerar EROS FILM TRANSIÇÃO FLASH",
     "requiredAssets": [
       "reference_image",
       "end_image"
@@ -857,6 +1085,23 @@
         "fieldName": "megapixels",
         "type": "number",
         "default": 1
+      },
+      "aspect_ratio": {
+        "nodeId": "113",
+        "fieldName": "aspect_ratio",
+        "presetKey": "aspect_ratio",
+        "presets": {
+          "1:1": "1:1 (Square)",
+          "2:3": "2:3 (Portrait Photo)",
+          "3:2": "3:2 (Photo)",
+          "3:4": "3:4 (Portrait Standard)",
+          "4:3": "4:3 (Standard)",
+          "9:16": "9:16 (Portrait Widescreen)",
+          "16:9": "16:9 (Widescreen)",
+          "21:9": "21:9 (Ultrawide)",
+          "4:5": "3:4 (Portrait Standard)"
+        },
+        "default": "9:16 (Portrait Widescreen)"
       },
       "seed": {
         "nodeId": "13",
@@ -1251,6 +1496,12 @@
         "fieldName": "megapixels",
         "type": "number",
         "default": 2.45
+      },
+      "denoise": {
+        "nodeId": "53",
+        "fieldName": "denoise",
+        "type": "number",
+        "default": 0.8
       }
     },
     "outputNodeIds": [
@@ -1425,6 +1676,23 @@
         "fieldName": "text",
         "source": "prompt"
       },
+      "aspect_ratio": {
+        "nodeId": "252",
+        "fieldName": "aspect_ratio",
+        "presetKey": "aspect_ratio",
+        "presets": {
+          "1:1": "1:1 (Square)",
+          "2:3": "2:3 (Portrait Photo)",
+          "3:2": "3:2 (Photo)",
+          "3:4": "3:4 (Portrait Standard)",
+          "4:3": "4:3 (Standard)",
+          "9:16": "9:16 (Portrait Widescreen)",
+          "16:9": "16:9 (Widescreen)",
+          "21:9": "21:9 (Ultrawide)",
+          "4:5": "3:4 (Portrait Standard)"
+        },
+        "default": "9:16 (Portrait Widescreen)"
+      },
       "seconds": {
         "nodeId": "259",
         "fieldName": "value",
@@ -1565,6 +1833,12 @@
         "fieldName": "megapixels",
         "type": "number",
         "default": 1.44
+      },
+      "denoise": {
+        "nodeId": "53",
+        "fieldName": "denoise",
+        "type": "number",
+        "default": 0.8
       }
     },
     "outputNodeIds": [
@@ -1574,7 +1848,7 @@
     "cost_label": "10 créditos • 1K Plus"
   },
   "eros_image_krea2_film": {
-    "name": "Eros-Image Film (35mm Analog)",
+    "name": "EROS IMAGE 35MM",
     "mode": "image",
     "control": "eros",
     "workflowId": "2127614540750131201",
@@ -1596,11 +1870,11 @@
     },
     "tags": [
       "Eros-Image",
-      "Film 35mm",
+      "35mm",
       "Textura Real"
     ],
-    "badge": "Eros-Image Film",
-    "button": "Gerar com Eros-Image Film",
+    "badge": "EROS IMAGE 35MM",
+    "button": "Gerar EROS IMAGE 35MM",
     "resultMode": "image",
     "inputs": {
       "lora_base": {
@@ -1661,13 +1935,20 @@
         "fieldName": "megapixels",
         "type": "number",
         "default": 2.45
+      },
+      "denoise": {
+        "nodeId": "53",
+        "fieldName": "denoise",
+        "type": "number",
+        "default": 0.8
       }
     },
     "outputNodeIds": [
       "29"
     ],
     "requiresReference": false,
-    "cost_label": "20 créditos • Film 35mm"
+    "cost_label": "20 créditos • Film 35mm",
+    "hidden": true
   },
   "eros_image_editor": {
     "name": "Eros-Image Editor (NSFW & Poses)",
@@ -3110,6 +3391,12 @@
         "fieldName": "megapixels",
         "type": "number",
         "default": 2.45
+      },
+      "denoise": {
+        "nodeId": "53",
+        "fieldName": "denoise",
+        "type": "number",
+        "default": 0.8
       }
     },
     "outputNodeIds": [
@@ -3219,6 +3506,12 @@
         "fieldName": "megapixels",
         "type": "number",
         "default": 1.44
+      },
+      "denoise": {
+        "nodeId": "53",
+        "fieldName": "denoise",
+        "type": "number",
+        "default": 0.8
       }
     },
     "outputNodeIds": [
@@ -3230,7 +3523,7 @@
   },
   "ghost_video_clone_t8": {
     "name": "EROS-REMAKE",
-    "description": "Troca completa da mulher do vídeo pela musa da foto, com a roupa da referência. A cliente deve subir a musa já vestida com a roupa que ela deve usar no vídeo. Remove tatuagens e piercings, mantém pose, câmera, áudio e fundo. Saída em 1 MP, 720p ou 480p.",
+    "description": "Troca a personagem com uma foto de referência e preserva o cenário e a ação do vídeo guia.",
     "mode": "video",
     "control": "video",
     "workflowId": "",
@@ -3381,11 +3674,12 @@
         "megapixels": 0.4,
         "creditsPerSecond": 25
       }
-    }
+    },
+    "hidden": false
   },
   "ghost_video_replay": {
     "name": "EROS-REPLAY",
-    "description": "Troca completa da mulher do vídeo pela musa da foto no modo econômico com guia de primeiro frame. Usa a roupa da foto de referência. Saída em 480p, 720p, 1K ou 2K.",
+    "description": "Gerador oficial de Character Swap: troca a mulher do vídeo pela musa da foto, com roupa da referência, cenário e primeiro frame do vídeo. Use vídeo fonte em 24 fps e duração de 5, 10 ou 15s.",
     "mode": "video",
     "control": "video",
     "workflowId": "",
@@ -3415,7 +3709,7 @@
       "2K",
       "Áudio"
     ],
-    "badge": "EROS-REPLAY",
+    "badge": "EROS-REPLAY • OFICIAL",
     "button": "Gerar EROS-REPLAY",
     "resultMode": "video",
     "requiredAssets": [
@@ -3478,6 +3772,11 @@
         "nodeId": "45",
         "fieldName": "megapixels",
         "type": "number"
+      },
+      "trim_to_audio": {
+        "nodeId": "42",
+        "fieldName": "trim_to_audio",
+        "default": true
       }
     },
     "outputNodeIds": [
@@ -3509,5 +3808,515 @@
         "creditsPerSecond": 50
       }
     }
+  },
+  "ghost_video_alt_fidelity": {
+    "name": "EROS FILM ALTA FIDELIDADE",
+    "description": "Vídeo vertical 9:16 em 704×1248 com foco na fidelidade da persona. Uma foto de referência e um prompt.",
+    "mode": "video",
+    "control": "video",
+    "workflowId": "",
+    "instanceType": "plus",
+    "credits": 25,
+    "creditsPerSecond": 25,
+    "defaultSpeedMode": "ghostflash",
+    "speedModes": [
+      "ghostflash",
+      "ghostlite"
+    ],
+    "speedModeCredits": {
+      "ghostflash": 25,
+      "ghostlite": 25
+    },
+    "speedInstanceTypes": {
+      "ghostflash": "plus",
+      "ghostlite": "default"
+    },
+    "tags": [
+      "Vídeo",
+      "9:16",
+      "Alta Fidelidade",
+      "Áudio"
+    ],
+    "badge": "EROS FILM ALTA FIDELIDADE",
+    "button": "Gerar EROS FILM ALTA FIDELIDADE",
+    "resultMode": "video",
+    "requiredAssets": [
+      "reference_image"
+    ],
+    "assets": {
+      "reference_image": {
+        "bodyKey": "reference_image",
+        "type": "image"
+      }
+    },
+    "inputs": {
+      "reference_image": {
+        "nodeId": "8",
+        "fieldName": "image",
+        "assetKey": "reference_image",
+        "assetValue": "fileName"
+      },
+      "prompt": {
+        "nodeId": "9",
+        "fieldName": "value",
+        "source": "prompt"
+      },
+      "duration_seconds": {
+        "nodeId": "10",
+        "fieldName": "value",
+        "type": "number",
+        "default": 5
+      },
+      "width": {
+        "nodeId": "11",
+        "fieldName": "width",
+        "type": "number",
+        "default": 704
+      },
+      "height": {
+        "nodeId": "11",
+        "fieldName": "height",
+        "type": "number",
+        "default": 1248
+      },
+      "seed": {
+        "nodeId": "13",
+        "fieldName": "noise_seed",
+        "type": "number"
+      }
+    },
+    "outputNodeIds": [
+      "21"
+    ],
+    "requiresReference": false,
+    "cost_label": "25 créditos/segundo"
+  },
+  "eros_image_360_view": {
+    "name": "EROS-IMAGE 360 VIEW",
+    "description": "Transforma uma foto em um panorama 360° equiretangular 4K (3840×1920) pronto para explorar em 360° e VR (~4 min).",
+    "mode": "3d",
+    "control": "panorama_360",
+    "workflowId": "2133332572611661825",
+    "workflowFile": "02_EDITOR_EROS_IMAGE/EROS_360_EQUIRETANGULAR_4K_HIRES.json",
+    "instanceType": "plus",
+    "credits": 25,
+    "defaultSpeedMode": "ghostflash",
+    "speedModes": [
+      "ghostflash",
+      "ghostlite"
+    ],
+    "speedModeCredits": {
+      "ghostflash": 25,
+      "ghostlite": 25
+    },
+    "speedInstanceTypes": {
+      "ghostflash": "plus",
+      "ghostlite": "default"
+    },
+    "tags": [
+      "3D",
+      "360°",
+      "Equiretangular 4K",
+      "VR Ready"
+    ],
+    "badge": "EROS-IMAGE 360 VIEW",
+    "button": "Gerar Panorama 360°",
+    "resultMode": "image",
+    "requiredAssets": [
+      "image"
+    ],
+    "assets": {
+      "image": {
+        "bodyKey": "image",
+        "type": "image"
+      }
+    },
+    "inputs": {
+      "image": {
+        "nodeId": "11",
+        "fieldName": "image",
+        "assetKey": "image",
+        "assetValue": "fileName"
+      },
+      "prompt": {
+        "nodeId": "6",
+        "fieldName": "prompt",
+        "source": "prompt",
+        "default": "Create a 360 equirectangular panoramic image of this exact scene. An HDRI image captured on a 360 degree camera, equirectangular projection, expanding the surrounding environment seamlessly in all directions around the subject while preserving the exact subject, pose, outfit, lighting and style."
+      },
+      "seed": {
+        "nodeId": "8",
+        "fieldName": "seed",
+        "type": "number"
+      }
+    },
+    "outputNodeIds": [
+      "10"
+    ],
+    "requiresReference": false,
+    "cost_label": "25 créditos • Panorama 360° 4K (~4 min)"
+  },
+  "eros_multi_angle_rh": {
+    "name": "EROS MULTI-ÂNGULO 3D",
+    "description": "Gira a câmera em torno da musa (Horizontal 0-360°, Vertical -30° a 60°, Zoom 0-10) mantendo pele, rosto e cenário (100% Uncensored).",
+    "mode": "3d",
+    "control": "multi_angle_3d",
+    "workflowId": "2133831405573505025",
+    "instanceType": "plus",
+    "credits": 15,
+    "defaultSpeedMode": "ghostflash",
+    "tags": [
+      "3D",
+      "Orbital",
+      "Uncensored",
+      "8 steps"
+    ],
+    "badge": "EROS MULTI-ÂNGULO 3D",
+    "button": "Gerar Novo Ângulo",
+    "resultMode": "image",
+    "requiresReference": false,
+    "requiredAssets": [
+      "image"
+    ],
+    "assets": {
+      "image": {
+        "bodyKey": "image",
+        "type": "image"
+      }
+    },
+    "inputs": {
+      "image": {
+        "nodeId": "21",
+        "fieldName": "image",
+        "assetKey": "image",
+        "assetValue": "fileName"
+      },
+      "horizontal_angle": {
+        "nodeId": "15",
+        "fieldName": "horizontal_angle",
+        "type": "number",
+        "default": 0
+      },
+      "vertical_angle": {
+        "nodeId": "15",
+        "fieldName": "vertical_angle",
+        "type": "number",
+        "default": 0
+      },
+      "zoom": {
+        "nodeId": "15",
+        "fieldName": "zoom",
+        "type": "number",
+        "default": 5
+      },
+      "seed": {
+        "nodeId": "9",
+        "fieldName": "seed",
+        "type": "number"
+      }
+    },
+    "outputNodeIds": [
+      "14"
+    ],
+    "cost_label": "15 créditos"
+  },
+  "eros_gaussian_ply": {
+    "name": "EROS 3DGS (.PLY)",
+    "description": "Gera um arquivo 3D Gaussian Splatting (.PLY) navegável a partir de 1 foto para explorar e capturar ângulos no GhostCam 3D.",
+    "mode": "3d",
+    "control": "gaussian_ply",
+    "workflowId": "2134012471571992577",
+    "instanceType": "plus",
+    "credits": 10,
+    "defaultSpeedMode": "ghostflash",
+    "tags": [
+      "3DGS",
+      ".PLY",
+      "Apple SHARP"
+    ],
+    "badge": "EROS 3DGS (.PLY)",
+    "button": "Gerar Cena 3D (.PLY)",
+    "resultMode": "3d",
+    "requiresReference": false,
+    "requiredAssets": [
+      "image"
+    ],
+    "assets": {
+      "image": {
+        "bodyKey": "image",
+        "type": "image"
+      }
+    },
+    "inputs": {
+      "image": {
+        "nodeId": "4",
+        "fieldName": "image",
+        "assetKey": "image",
+        "assetValue": "fileName"
+      },
+      "focal_length_mm": {
+        "nodeId": "2",
+        "fieldName": "focal_length_mm",
+        "type": "number",
+        "default": 30
+      }
+    },
+    "outputNodeIds": [
+      "2"
+    ],
+    "cost_label": "10 créditos"
+  },
+  "eros_gaussian_restore": {
+    "name": "EROS - GAUSSIAN POSE RESTORE",
+    "description": "Restaura o print/take capturado no GhostCam 3D usando a foto original, removendo buracos pretos com fotorrealismo (100% Uncensored).",
+    "mode": "3d",
+    "control": "gaussian_restore",
+    "workflowId": "2133831865249701889",
+    "instanceType": "plus",
+    "credits": 15,
+    "defaultSpeedMode": "ghostflash",
+    "tags": [
+      "3DGS Restore",
+      "Uncensored",
+      "Fotorrealismo"
+    ],
+    "badge": "EROS - GAUSSIAN POSE RESTORE",
+    "button": "Restaurar Foto 3D",
+    "resultMode": "image",
+    "requiresReference": false,
+    "requiredAssets": [
+      "splat_image",
+      "reference_image"
+    ],
+    "assets": {
+      "splat_image": {
+        "bodyKey": "splat_image",
+        "type": "image"
+      },
+      "reference_image": {
+        "bodyKey": "reference_image",
+        "type": "image"
+      }
+    },
+    "inputs": {
+      "splat_image": {
+        "nodeId": "60",
+        "fieldName": "image",
+        "assetKey": "splat_image",
+        "assetValue": "fileName"
+      },
+      "reference_image": {
+        "nodeId": "61",
+        "fieldName": "image",
+        "assetKey": "reference_image",
+        "assetValue": "fileName"
+      },
+      "prompt": {
+        "nodeId": "64",
+        "fieldName": "prompt",
+        "source": "prompt",
+        "default": "高斯泼溅,严格参考图2中的人物和场景，修复图1的场景图透视并修复空白区域，去除水印和LOGO"
+      },
+      "seed": {
+        "nodeId": "57",
+        "fieldName": "seed",
+        "type": "number"
+      }
+    },
+    "outputNodeIds": [
+      "53"
+    ],
+    "cost_label": "15 créditos"
+  },
+  "eros_drama": {
+    "name": "GHOSTDRAMA PREMIUM",
+    "description": "Novelinhas e diálogos contínuos com motor EROS FILM PREMIUM (Singularity v1.3), até 6 imagens, 4 vozes direcionadas e continuação.",
+    "mode": "video",
+    "control": "video",
+    "workflowId": "2134794901874380801",
+    "instanceType": "plus",
+    "credits": 45,
+    "creditsPerSecond": 45,
+    "defaultSpeedMode": "ghostflash",
+    "speedModeCredits": {
+      "ghostflash": 45,
+      "ghostlite": 45
+    },
+    "tags": [
+      "GhostDrama",
+      "Singularity v1.3",
+      "Multi-Voz",
+      "Continuação"
+    ],
+    "badge": "GHOSTDRAMA PREMIUM",
+    "button": "Gerar Cena no GhostDrama",
+    "resultMode": "video",
+    "requiredAssets": [
+      "reference_image"
+    ],
+    "assets": {
+      "reference_image": {
+        "bodyKey": "reference_image",
+        "type": "image"
+      },
+      "reference_image_2": {
+        "bodyKey": "reference_image_2",
+        "type": "image"
+      },
+      "reference_image_3": {
+        "bodyKey": "reference_image_3",
+        "type": "image"
+      },
+      "reference_image_4": {
+        "bodyKey": "reference_image_4",
+        "type": "image"
+      },
+      "reference_image_5": {
+        "bodyKey": "reference_image_5",
+        "type": "image"
+      },
+      "reference_image_6": {
+        "bodyKey": "reference_image_6",
+        "type": "image"
+      },
+      "audio_1": {
+        "bodyKey": "audio_1",
+        "type": "audio"
+      },
+      "audio_2": {
+        "bodyKey": "audio_2",
+        "type": "audio"
+      },
+      "audio_3": {
+        "bodyKey": "audio_3",
+        "type": "audio"
+      },
+      "audio_4": {
+        "bodyKey": "audio_4",
+        "type": "audio"
+      },
+      "prev_video": {
+        "bodyKey": "prev_video",
+        "type": "video"
+      }
+    },
+    "inputs": {
+      "reference_image": {
+        "nodeId": "51",
+        "fieldName": "image",
+        "assetKey": "reference_image",
+        "assetValue": "fileName"
+      },
+      "reference_image_2": {
+        "nodeId": "49",
+        "fieldName": "image",
+        "assetKey": "reference_image_2",
+        "assetValue": "fileName"
+      },
+      "reference_image_3": {
+        "nodeId": "331",
+        "fieldName": "image",
+        "assetKey": "reference_image_3",
+        "assetValue": "fileName"
+      },
+      "reference_image_4": {
+        "nodeId": "43",
+        "fieldName": "image",
+        "assetKey": "reference_image_4",
+        "assetValue": "fileName"
+      },
+      "reference_image_5": {
+        "nodeId": "19",
+        "fieldName": "image",
+        "assetKey": "reference_image_5",
+        "assetValue": "fileName"
+      },
+      "reference_image_6": {
+        "nodeId": "23",
+        "fieldName": "image",
+        "assetKey": "reference_image_6",
+        "assetValue": "fileName"
+      },
+      "audio_1": {
+        "nodeId": "48",
+        "fieldName": "audio",
+        "assetKey": "audio_1",
+        "assetValue": "fileName"
+      },
+      "audio_2": {
+        "nodeId": "15",
+        "fieldName": "audio",
+        "assetKey": "audio_2",
+        "assetValue": "fileName"
+      },
+      "audio_3": {
+        "nodeId": "14",
+        "fieldName": "audio",
+        "assetKey": "audio_3",
+        "assetValue": "fileName"
+      },
+      "audio_4": {
+        "nodeId": "336",
+        "fieldName": "audio",
+        "assetKey": "audio_4",
+        "assetValue": "fileName"
+      },
+      "prev_video": {
+        "nodeId": "25",
+        "fieldName": "video",
+        "assetKey": "prev_video",
+        "assetValue": "fileName"
+      },
+      "prompt": {
+        "nodeId": "263",
+        "fieldName": "text",
+        "source": "prompt"
+      },
+      "aspect_ratio": {
+        "nodeId": "252",
+        "fieldName": "aspect_ratio",
+        "presetKey": "aspect_ratio",
+        "presets": {
+          "1:1": "1:1 (Square)",
+          "3:4": "3:4 (Portrait Standard)",
+          "4:3": "4:3 (Standard)",
+          "9:16": "9:16 (Portrait Widescreen)",
+          "16:9": "16:9 (Widescreen)"
+        },
+        "default": "16:9 (Widescreen)"
+      },
+      "seed": {
+        "nodeId": "256",
+        "fieldName": "noise_seed",
+        "type": "number"
+      },
+      "duration_seconds": {
+        "nodeId": "259",
+        "fieldName": "value",
+        "type": "number",
+        "default": 10
+      }
+    },
+    "extraNodes": [
+      {
+        "nodeId": "252",
+        "fieldName": "megapixels",
+        "fieldValue": 1
+      },
+      {
+        "nodeId": "264",
+        "fieldName": "no_preview",
+        "fieldValue": false
+      },
+      {
+        "nodeId": "264",
+        "fieldName": "save_output",
+        "fieldValue": true
+      }
+    ],
+    "outputNodeIds": [
+      "264"
+    ],
+    "cost_label": "45 créditos/segundo"
   }
 }

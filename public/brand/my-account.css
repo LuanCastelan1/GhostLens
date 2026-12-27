@@ -1,0 +1,23 @@
+.my-account { max-width:1000px; margin:auto; color:#f0f3ee; display:grid; gap:18px; }
+.my-account .account-nav { display:flex; flex-wrap:wrap; gap:8px; }
+.my-account .account-panel { background:#181b1a; border:1px solid #354335; border-radius:16px; padding:clamp(16px,4vw,28px); }
+.my-account h2 { margin:0 0 8px; }
+.my-account h3 { margin:22px 0 8px; }
+.my-account p,.my-account li span { color:#bbc1bd; line-height:1.55; margin:8px 0; }
+.my-account li + li { margin-top:8px; }
+.my-account a { color:#bef264; }
+.my-account button { background:#232824; border:1px solid #4a5947; color:#f0f3ee; padding:9px 13px; border-radius:9px; cursor:pointer; font:inherit; }
+.my-account button[aria-pressed="true"],.my-account button[type="submit"] { color:#182215; background:#bef264; border-color:#bef264; }
+.my-account :focus-visible { outline:2px solid #bef264; outline-offset:2px; }
+.my-account form { display:grid; gap:12px; justify-items:start; max-width:420px; margin:16px 0; }
+.my-account label { display:grid; gap:5px; width:100%; }
+.my-account input { background:#111312; color:#f0f3ee; border:1px solid #445043; border-radius:8px; padding:9px; width:100%; font:inherit; }
+.my-account .account-history { list-style:none; padding:0; }
+.my-account .account-history li { display:grid; gap:3px; border-top:1px solid #374039; padding:9px 0; }
+.my-account .account-history span { margin:0; }
+.my-account .account-settings-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr)); gap:14px; margin-top:16px; }
+.my-account .account-card { border:1px solid #354335; border-radius:13px; padding:16px; background:#111412; }
+.my-account .account-card h3 { margin:0 0 8px; }
+.my-account .account-card + .account-card { margin-top:12px; }
+.my-account .account-settings-grid .account-card { margin:0; }
+.my-account [role="status"]:empty { display:none; }

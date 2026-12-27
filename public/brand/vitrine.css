@@ -1,0 +1,56 @@
+:root {
+  color-scheme: dark;
+  --ink: #0a0c0b;
+  --text: #f3f5ed;
+  --quiet: #b1b9af;
+  --line: #2a332e;
+  --accent: #bef264;
+  font-family: Inter, system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--ink); color: var(--text); }
+a { color: inherit; }
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+.wrap { width: min(1320px, calc(100% - 72px)); margin-inline: auto; }
+.topbar { min-height: 84px; display: flex; justify-content: space-between; align-items: center; gap: 32px; }
+.wordmark { display: inline-flex; gap: 10px; align-items: center; letter-spacing: -.06em; font-size: 1.4rem; font-weight: 800; text-decoration: none; }
+.mark { width: 19px; height: 19px; display: inline-block; background: var(--accent); border-radius: 50%; box-shadow: inset 0 0 0 5px #23311b; border: 2px solid var(--accent); }
+nav { display: flex; align-items: center; gap: 28px; }
+nav a, .footer a { color: var(--quiet); text-decoration: none; font-size: .9rem; }
+nav a:hover, .footer a:hover { color: var(--accent); }
+.button { display: inline-flex; align-items: center; justify-content: center; gap: 12px; min-height: 45px; padding: 0 18px; border: 1px solid transparent; border-radius: 7px; font-size: .9rem; font-weight: 750; text-decoration: none; }
+.button-main { color: #131b0c; background: var(--accent); }
+.button-main:hover { background: #d4ff83; }
+.button-quiet { border-color: #65726980; background: #12161480; }
+.button-quiet:hover { border-color: var(--accent); }
+.hero { min-height: clamp(550px, 68vh, 740px); display: flex; align-items: end; position: relative; overflow: hidden; isolation: isolate; border: 1px solid var(--line); border-radius: 16px; background: radial-gradient(ellipse at 86% 22%, #273826, #0a0c0b 66%); }
+.hero-art { position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg,#0a0c0b 0%,#0a0c0bd9 31%,#0a0c0b18 78%), linear-gradient(0deg,#0a0c0b 0%,transparent 65%), url(./ghostlens-hero.jpg) center right / cover no-repeat; }
+.hero-copy { padding: clamp(26px, 6vw, 88px); position: relative; max-width: 850px; }
+h1,h2,h3,p { margin-top: 0; }
+h1 { font-size: clamp(3rem, 7.4vw, 7rem); line-height: .92; letter-spacing: -.085em; margin-bottom: 24px; max-width: 10ch; }
+h1 em { font-style: normal; color: var(--accent); }
+.hero p,.lede { color: var(--quiet); font-size: clamp(1rem, 1.6vw, 1.25rem); max-width: 44ch; line-height: 1.6; }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 28px; }
+.section { padding-top: clamp(54px, 7vw, 105px); }
+h2 { margin-bottom: 12px; letter-spacing: -.065em; font-size: clamp(2rem, 4.6vw, 4rem); line-height: 1.03; }
+.model-grid { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 12px; margin-top: 30px; }
+.model { min-height: 182px; padding: 22px; border: 1px solid var(--line); border-radius: 12px; background: #111613; }
+.model.feature { grid-column: 1 / -1; background: linear-gradient(118deg,#19261a,#101311 65%); }
+.model-label { display: block; color: var(--accent); font-size: .8rem; margin-bottom: 19px; }
+.model h3 { font-size: 1.32rem; letter-spacing: -.04em; margin-bottom: 9px; }
+.model p, .production p { color: var(--quiet); line-height: 1.55; margin-bottom: 0; }
+.production { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.production article { border-top: 1px solid var(--line); padding: 24px 16px 16px 0; }
+.production article a { display: inline-block; margin-top: 20px; color: var(--accent); }
+.footer { display: flex; justify-content: space-between; gap: 18px; border-top: 1px solid var(--line); padding: 25px 0; margin-top: 55px; }
+@media(max-width:900px) { .model-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media(max-width:620px) {
+  .wrap { width: calc(100% - 32px); }
+  .topbar { min-height: 68px; }
+  nav { display: none; }
+  .hero { min-height: 590px; }
+  .hero-art { background-position: center, center, 66% center; background-image: linear-gradient(90deg,#0a0c0b48,#0a0c0b00),linear-gradient(0deg,#0a0c0b 9%,#0a0c0ba6 53%,transparent 95%),url(./ghostlens-hero.jpg); }
+  .hero-copy { padding: 22px; }
+  .model-grid,.production { grid-template-columns: 1fr; }
+  .model { min-height: 0; }
+}
