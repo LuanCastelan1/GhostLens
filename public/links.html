@@ -1,0 +1,427 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<meta name="description" content="GhostLens — Crie a musa. Gere foto e vídeo dela todo dia. Poste do Android dela. Tudo num lugar só." />
+<link rel="icon" href="data:," />
+<title>GhostLens — Links oficiais</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800;900&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --bg:#04070a;
+    --bg-2:#070d0b;
+    --panel:rgba(255,255,255,.045);
+    --panel-strong:rgba(182,255,46,.08);
+    --line:rgba(255,255,255,.11);
+    --line-lime:rgba(182,255,46,.45);
+    --lime:#b6ff2e;
+    --lime-2:#7ee82a;
+    --lime-dark:#162b05;
+    --text:#f4fbf0;
+    --muted:#a9b8a4;
+    --muted-2:#7d8d7a;
+    --radius:20px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--text);
+    font-family:"Archivo",system-ui,-apple-system,"Segoe UI",sans-serif;
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  ::selection{background:var(--lime);color:#0a1403}
+  a{color:inherit;text-decoration:none}
+  a:focus-visible,button:focus-visible{outline:2px solid var(--lime);outline-offset:3px;border-radius:8px}
+
+  /* ---------- fundo ---------- */
+  .bg{position:fixed;inset:0;z-index:-1;overflow:hidden;background:
+    radial-gradient(1100px 620px at 50% -180px,rgba(182,255,46,.20),transparent 62%),
+    radial-gradient(760px 520px at 108% 34%,rgba(46,255,170,.10),transparent 60%),
+    radial-gradient(700px 560px at -12% 72%,rgba(182,255,46,.08),transparent 60%),
+    linear-gradient(180deg,#050a08 0%,var(--bg) 46%,#03060a 100%);}
+  .bg::before{content:"";position:absolute;inset:0;
+    background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);
+    background-size:54px 54px;
+    -webkit-mask-image:radial-gradient(820px 560px at 50% 0%,#000 30%,transparent 78%);
+            mask-image:radial-gradient(820px 560px at 50% 0%,#000 30%,transparent 78%);}
+  .bg::after{content:"";position:absolute;left:50%;top:-340px;width:680px;height:680px;transform:translateX(-50%);
+    border-radius:50%;border:1px solid rgba(182,255,46,.16);
+    box-shadow:0 0 0 90px rgba(182,255,46,.025),0 0 0 190px rgba(182,255,46,.018),0 0 140px rgba(182,255,46,.14) inset;}
+
+  .wrap{width:min(600px,100% - 36px);margin:0 auto;padding:44px 0 56px}
+
+  /* ---------- topo / marca ---------- */
+  .hero{text-align:center;padding-top:6px}
+  .lens{position:relative;width:118px;height:118px;margin:0 auto 20px}
+  .lens svg{width:100%;height:100%;display:block;filter:drop-shadow(0 0 26px rgba(182,255,46,.35))}
+  .lens .ring{transform-origin:60px 60px;animation:spin 26s linear infinite}
+  .lens .ring-rev{transform-origin:60px 60px;animation:spin-rev 38s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @keyframes spin-rev{to{transform:rotate(-360deg)}}
+  .badge{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border:1px solid var(--line-lime);
+    border-radius:999px;background:rgba(182,255,46,.07);font-family:"IBM Plex Mono",monospace;
+    font-size:11.5px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--lime)}
+  .badge .dot{width:7px;height:7px;border-radius:50%;background:var(--lime);box-shadow:0 0 12px var(--lime);animation:pulse 2.2s ease-in-out infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+  h1{margin:18px 0 0;font-size:clamp(52px,13vw,76px);line-height:.95;font-weight:900;letter-spacing:-.035em}
+  h1 .ghost{color:var(--text)}
+  h1 .lens-word{color:var(--lime);text-shadow:0 0 34px rgba(182,255,46,.45)}
+  .tagline{margin:18px auto 0;max-width:480px;font-size:clamp(19px,5vw,23px);line-height:1.38;font-weight:700;letter-spacing:-.01em}
+  .tagline em{font-style:normal;color:var(--lime)}
+  .sub{margin:14px auto 0;max-width:470px;font-size:15.5px;line-height:1.6;color:var(--muted);font-weight:500}
+  .sub strong{color:var(--text);font-weight:700}
+
+  .chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:22px 0 0;padding:0;list-style:none}
+  .chips li{padding:8px 13px;border:1px solid var(--line);border-radius:999px;background:var(--panel);
+    font-size:13px;font-weight:600;color:#dcebd4}
+  .chips li b{color:var(--lime);font-weight:800}
+
+  /* ---------- links ---------- */
+  .section-label{display:flex;align-items:center;gap:14px;margin:42px 2px 16px;
+    font-family:"IBM Plex Mono",monospace;font-size:11.5px;font-weight:600;letter-spacing:.18em;
+    text-transform:uppercase;color:var(--muted-2)}
+  .section-label::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--line),transparent)}
+  .section-label .n{color:var(--lime)}
+
+  .links{display:grid;gap:12px}
+  .link{position:relative;display:flex;align-items:center;gap:16px;min-height:76px;padding:16px 18px;
+    border:1px solid var(--line);border-radius:var(--radius);background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.025));
+    transition:transform .18s ease,border-color .18s ease,background .18s ease,box-shadow .18s ease}
+  .link:hover,.link:active{transform:translateY(-2px);border-color:var(--line-lime);
+    background:linear-gradient(180deg,rgba(182,255,46,.10),rgba(182,255,46,.035));
+    box-shadow:0 14px 34px rgba(0,0,0,.45),0 0 0 1px rgba(182,255,46,.08),0 10px 34px rgba(182,255,46,.08)}
+  .link .icon{flex:0 0 auto;width:50px;height:50px;display:grid;place-items:center;border-radius:15px;
+    background:rgba(182,255,46,.10);border:1px solid rgba(182,255,46,.28);color:var(--lime)}
+  .link .icon svg{width:25px;height:25px}
+  .link .txt{flex:1;min-width:0}
+  .link .name{display:block;font-size:18px;font-weight:800;letter-spacing:-.01em;line-height:1.2}
+  .link .desc{display:block;margin-top:3px;font-size:13.5px;line-height:1.45;color:var(--muted);font-weight:500}
+  .link .handle{display:block;margin-top:2px;font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--lime);opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .link .arrow{flex:0 0 auto;width:34px;height:34px;display:grid;place-items:center;border-radius:50%;
+    border:1px solid var(--line);color:var(--muted);transition:all .18s ease}
+  .link:hover .arrow{background:var(--lime);border-color:var(--lime);color:#0d1a04;transform:rotate(-38deg)}
+  .link .arrow svg{width:16px;height:16px}
+
+  .link.primary{border-color:rgba(182,255,46,.65);
+    background:linear-gradient(120deg,var(--lime) 0%,#9bf53a 55%,var(--lime-2) 100%);
+    color:#0c1a03;box-shadow:0 18px 44px rgba(140,240,40,.28)}
+  .link.primary:hover{box-shadow:0 22px 54px rgba(140,240,40,.4)}
+  .link.primary .icon{background:rgba(10,25,2,.12);border-color:rgba(10,25,2,.25);color:#0c1a03}
+  .link.primary .desc{color:rgba(12,26,3,.78)}
+  .link.primary .handle{color:#0c1a03;opacity:.75}
+  .link.primary .arrow{border-color:rgba(12,26,3,.35);color:#0c1a03}
+  .link.primary:hover .arrow{background:#0c1a03;border-color:#0c1a03;color:var(--lime)}
+  .link .flag{position:absolute;top:-10px;right:18px;padding:4px 10px;border-radius:999px;background:#0c1a03;color:var(--lime);
+    font-family:"IBM Plex Mono",monospace;font-size:10.5px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;
+    border:1px solid rgba(182,255,46,.5)}
+
+  /* ---------- o que é ---------- */
+  .features{border:1px solid var(--line);border-radius:24px;overflow:hidden;
+    background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.02))}
+  .feature{display:flex;gap:16px;padding:20px 20px 18px}
+  .feature + .feature{border-top:1px solid var(--line)}
+  .feature .num{flex:0 0 auto;font-family:"IBM Plex Mono",monospace;font-size:13px;font-weight:600;color:var(--lime);
+    width:34px;height:34px;display:grid;place-items:center;border:1px solid rgba(182,255,46,.35);border-radius:11px;background:rgba(182,255,46,.07)}
+  .feature h3{margin:2px 0 5px;font-size:17px;font-weight:800;letter-spacing:-.01em}
+  .feature h3 span{color:var(--lime)}
+  .feature p{margin:0;font-size:14px;line-height:1.58;color:var(--muted);font-weight:500}
+  .feature p strong{color:var(--text)}
+
+  /* ---------- planos ---------- */
+  .plans{display:grid;gap:12px}
+  .plan{position:relative;text-align:left;width:100%;cursor:pointer;color:var(--text);
+    border:1px solid var(--line);border-radius:var(--radius);padding:20px;
+    background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.02));
+    font-family:inherit;transition:border-color .18s ease,background .18s ease,transform .18s ease}
+  .plan:hover{transform:translateY(-2px);border-color:rgba(182,255,46,.4)}
+  .plan.selected{border-color:var(--lime);background:linear-gradient(180deg,rgba(182,255,46,.13),rgba(182,255,46,.04));
+    box-shadow:0 16px 40px rgba(0,0,0,.45),0 0 34px rgba(182,255,46,.12)}
+  .plan .row{display:flex;align-items:baseline;justify-content:space-between;gap:14px}
+  .plan .pname{font-size:18px;font-weight:800;letter-spacing:-.01em}
+  .plan .ptag{display:block;margin-top:3px;font-size:13px;color:var(--muted);font-weight:600}
+  .plan .price{font-size:32px;font-weight:900;letter-spacing:-.03em;white-space:nowrap}
+  .plan .price small{font-size:15px;font-weight:800;color:var(--lime);letter-spacing:0}
+  .plan ul{margin:14px 0 0;padding:0;list-style:none;display:grid;gap:8px}
+  .plan li{display:flex;gap:10px;font-size:14px;line-height:1.5;color:#d7e6cf;font-weight:500}
+  .plan li::before{content:"✓";flex:0 0 auto;color:var(--lime);font-weight:900}
+  .plan .hot{position:absolute;top:-11px;left:18px;padding:5px 12px;border-radius:999px;background:var(--lime);color:#0c1a03;
+    font-family:"IBM Plex Mono",monospace;font-size:10.5px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;
+    box-shadow:0 8px 22px rgba(140,240,40,.35)}
+  .plan.featured{border-color:rgba(182,255,46,.55);margin-top:8px}
+
+  .cta{display:flex;align-items:center;justify-content:center;gap:10px;min-height:60px;margin-top:16px;padding:16px 22px;
+    border-radius:18px;background:linear-gradient(120deg,var(--lime),var(--lime-2));color:#0c1a03;
+    font-size:17px;font-weight:900;letter-spacing:-.01em;text-align:center;
+    box-shadow:0 18px 44px rgba(140,240,40,.3);transition:transform .18s ease,box-shadow .18s ease}
+  .cta:hover,.cta:active{transform:translateY(-2px);box-shadow:0 24px 56px rgba(140,240,40,.42)}
+  .cta svg{width:22px;height:22px;flex:0 0 auto}
+  .cta-note{margin:12px 0 0;text-align:center;font-size:13px;color:var(--muted-2);font-weight:600}
+
+  footer{margin-top:46px;padding-top:24px;border-top:1px solid var(--line);text-align:center}
+  footer .fbrand{font-weight:900;font-size:17px;letter-spacing:-.02em}
+  footer .fbrand span{color:var(--lime)}
+  footer p{margin:8px 0 0;font-size:13px;line-height:1.6;color:var(--muted-2);font-weight:500}
+  footer a{color:var(--lime);font-weight:700;padding:6px 2px;display:inline-block}
+
+  .reveal{opacity:0;transform:translateY(16px);animation:rise .7s cubic-bezier(.2,.7,.2,1) forwards}
+  @keyframes rise{to{opacity:1;transform:none}}
+  .d1{animation-delay:.05s}.d2{animation-delay:.14s}.d3{animation-delay:.23s}.d4{animation-delay:.32s}
+
+  @media (max-width:480px){
+    .badge{font-size:10px;letter-spacing:.09em;padding:8px 12px;white-space:nowrap}
+    .wrap{padding-top:34px}
+  }
+  @media (min-width:640px){
+    .wrap{padding-top:60px}
+    .plans{gap:14px}
+    .plan{padding:24px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation-duration:.001s !important;animation-iteration-count:1 !important;transition-duration:.001s !important}
+    .reveal{opacity:1;transform:none}
+    html{scroll-behavior:auto}
+  }
+</style>
+</head>
+<body>
+<div class="bg" aria-hidden="true"></div>
+
+<main class="wrap">
+
+  <!-- ===== Marca ===== -->
+  <header class="hero reveal d1">
+    <div class="lens" aria-hidden="true">
+      <svg viewBox="0 0 120 120" fill="none">
+        <g class="ring">
+          <circle cx="60" cy="60" r="54" stroke="rgba(182,255,46,.35)" stroke-width="1.5" stroke-dasharray="4 9"/>
+        </g>
+        <g class="ring-rev">
+          <circle cx="60" cy="60" r="44" stroke="rgba(182,255,46,.55)" stroke-width="1.5" stroke-dasharray="70 26"/>
+        </g>
+        <circle cx="60" cy="60" r="34" stroke="#b6ff2e" stroke-width="2.5"/>
+        <circle cx="60" cy="60" r="24" fill="rgba(182,255,46,.10)"/>
+        <circle cx="60" cy="60" r="13" fill="#b6ff2e"/>
+        <circle cx="60" cy="60" r="6.5" fill="#07130a"/>
+        <circle cx="66" cy="53" r="3.4" fill="#f4fbf0"/>
+      </svg>
+    </div>
+
+    <span class="badge"><span class="dot"></span> Creator Studio · GhostPhone · Musas IA</span>
+
+    <h1><span class="ghost">Ghost</span><span class="lens-word">Lens</span></h1>
+
+    <p class="tagline">Crie a musa. Gere foto e vídeo dela todo dia. <em>Poste do Android dela.</em> Tudo num lugar só.</p>
+
+    <p class="sub">O ecossistema completo pra quem vive de conteúdo: <strong>EROS Image 2K nativo</strong> com realismo absurdo — pele de verdade, poros, sardas, textura — e a mesma musa em qualquer ângulo, luz e look, <strong>sem perder a identidade dela</strong>.</p>
+
+    <ul class="chips">
+      <li><b>EROS</b> Image 2K nativo</li>
+      <li><b>Ghost</b>Creator + DNA &amp; LoRA</li>
+      <li><b>Ghost</b>Phone Android na nuvem</li>
+    </ul>
+  </header>
+
+  <!-- ===== Links ===== -->
+  <p class="section-label reveal d2"><span class="n">01</span> Links oficiais</p>
+
+  <nav class="links reveal d2" aria-label="Links oficiais do GhostLens">
+
+    <a class="link primary" href="https://ghostlens.cloud" target="_blank" rel="noopener">
+      <span class="flag">Comece aqui</span>
+      <span class="icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.7 3.9 5.7 3.9 9S14.6 18.3 12 21c-2.6-2.7-3.9-5.7-3.9-9S9.4 5.7 12 3Z"/></svg>
+      </span>
+      <span class="txt">
+        <span class="name">Site oficial</span>
+        <span class="desc">Conheça a plataforma, os planos e entre pra operação.</span>
+        <span class="handle">ghostlens.cloud</span>
+      </span>
+      <span class="arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+    </a>
+
+    <a class="link" href="https://instagram.com/ghostlenscloud" target="_blank" rel="noopener">
+      <span class="icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="5.5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.4" cy="6.6" r="1.15" fill="currentColor" stroke="none"/></svg>
+      </span>
+      <span class="txt">
+        <span class="name">Instagram</span>
+        <span class="desc">Musas, bastidores, tutoriais e novidades todo dia.</span>
+        <span class="handle">@ghostlenscloud</span>
+      </span>
+      <span class="arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+    </a>
+
+    <a class="link" href="https://facebook.com/ghostlenscloud" target="_blank" rel="noopener">
+      <span class="icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M14.5 21v-7.2h2.42l.36-2.8H14.5V9.2c0-.81.23-1.36 1.4-1.36h1.5V5.35c-.26-.03-1.15-.11-2.18-.11-2.16 0-3.64 1.32-3.64 3.74V11H9.15v2.8h2.43V21h2.92Z"/></svg>
+      </span>
+      <span class="txt">
+        <span class="name">Facebook</span>
+        <span class="desc">Página oficial: lançamentos, ofertas e comunidade.</span>
+        <span class="handle">facebook.com/ghostlenscloud</span>
+      </span>
+      <span class="arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+    </a>
+
+    <a class="link" href="https://www.youtube.com/@ghostlenscloud" target="_blank" rel="noopener">
+      <span class="icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><rect x="2.5" y="5.5" width="19" height="13" rx="4"/><path d="M10.2 9.3v5.4l4.8-2.7-4.8-2.7Z" fill="currentColor" stroke="none"/></svg>
+      </span>
+      <span class="txt">
+        <span class="name">YouTube</span>
+        <span class="desc">Vídeos, demonstrações e o GhostLens em ação.</span>
+        <span class="handle">youtube.com/@ghostlenscloud</span>
+      </span>
+      <span class="arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+    </a>
+
+    <a class="link" href="https://t.me/ghostlenscloudbr" target="_blank" rel="noopener">
+      <span class="icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M21.9 4.4 18.8 19c-.23 1.03-.86 1.28-1.73.8l-4.78-3.52-2.3 2.22c-.26.25-.47.47-.96.47l.35-4.96 9.03-8.16c.4-.35-.08-.54-.6-.2L6.65 12.7 1.84 11.2c-1.05-.33-1.07-1.05.22-1.55l18.8-7.25c.87-.32 1.63.2 1.04 2Z"/></svg>
+      </span>
+      <span class="txt">
+        <span class="name">Telegram</span>
+        <span class="desc">Canal de novidades e ofertas + grupo de dúvidas.</span>
+        <span class="handle">t.me/ghostlenscloudbr</span>
+      </span>
+      <span class="arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+    </a>
+
+    <a class="link" href="https://discord.gg/tSHX5qzeg" target="_blank" rel="noopener">
+      <span class="icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M18.6 5.3A16.4 16.4 0 0 0 14.6 4l-.2.4c1.7.43 3.35 1.17 4.86 2.18a13.7 13.7 0 0 0-10.5 0A16.1 16.1 0 0 1 13.6 4.4L13.4 4a16.3 16.3 0 0 0-4 1.3C6.85 9.13 6.37 12.86 6.63 16.53a16.5 16.5 0 0 0 4.97 2.5l.8-1.3a10.6 10.6 0 0 1-1.68-.8l.4-.33a11.8 11.8 0 0 0 10.36 0l.4.33c-.54.32-1.1.59-1.68.8l.8 1.3a16.4 16.4 0 0 0 4.97-2.5c.3-4.24-.5-7.93-2.37-11.23ZM9.68 14.35c-1 0-1.82-.92-1.82-2.05s.8-2.05 1.82-2.05 1.84.93 1.82 2.05c0 1.13-.8 2.05-1.82 2.05Zm6.64 0c-1 0-1.82-.92-1.82-2.05s.8-2.05 1.82-2.05 1.84.93 1.82 2.05c0 1.13-.8 2.05-1.82 2.05Z" transform="scale(.92) translate(1 1)"/></svg>
+      </span>
+      <span class="txt">
+        <span class="name">Discord</span>
+        <span class="desc">Comunidade GhostLens Brasil: criações, prompts e tutoriais.</span>
+        <span class="handle">discord.gg/tSHX5qzeg</span>
+      </span>
+      <span class="arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+    </a>
+
+    <a class="link" href="https://wa.me/5517988470843" target="_blank" rel="noopener">
+      <span class="icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38a9.9 9.9 0 0 0 4.79 1.22c5.46 0 9.9-4.45 9.9-9.93C21.94 6.45 17.5 2 12.04 2Zm0 18.13a8.2 8.2 0 0 1-4.19-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.2 8.2 0 0 1-1.26-4.38c0-4.54 3.7-8.24 8.24-8.24 4.54 0 8.24 3.7 8.24 8.24 0 4.55-3.7 8.24-8.24 8.24Zm4.52-6.16c-.25-.13-1.47-.72-1.69-.81-.23-.08-.39-.12-.56.13-.16.25-.64.8-.78.97-.14.16-.29.18-.54.06-.25-.13-1.05-.39-1.99-1.23-.74-.66-1.23-1.47-1.38-1.72-.14-.25-.01-.38.11-.51.11-.11.25-.29.37-.43.12-.15.16-.25.25-.41.08-.17.04-.31-.02-.43-.06-.13-.56-1.35-.77-1.84-.2-.49-.41-.42-.56-.43h-.48c-.17 0-.43.06-.66.31-.22.25-.86.85-.86 2.07 0 1.22.89 2.4 1.01 2.56.13.17 1.75 2.67 4.23 3.74.59.26 1.05.41 1.41.52.6.19 1.13.16 1.56.1.48-.07 1.47-.6 1.67-1.18.21-.58.21-1.07.15-1.18-.06-.1-.23-.16-.48-.28Z"/></svg>
+      </span>
+      <span class="txt">
+        <span class="name">WhatsApp</span>
+        <span class="desc">Suporte e atendimento oficial. Chama que a gente responde.</span>
+        <span class="handle">+55 17 98847-0843</span>
+      </span>
+      <span class="arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+    </a>
+  </nav>
+
+  <!-- ===== O que é ===== -->
+  <p class="section-label reveal d3"><span class="n">02</span> Por que o GhostLens</p>
+
+  <section class="features reveal d3" aria-label="O que o GhostLens faz">
+    <div class="feature">
+      <span class="num">01</span>
+      <div>
+        <h3>Ghost<span>Creator</span> — sua musa, sua marca</h3>
+        <p>Crie a persona com <strong>DNA &amp; LoRA</strong> e gere foto e vídeo dela todo dia com <strong>consistência extrema</strong>: novos ângulos, luzes e looks sem ela virar outra pessoa.</p>
+      </div>
+    </div>
+    <div class="feature">
+      <span class="num">02</span>
+      <div>
+        <h3>EROS <span>Image 2K nativo</span></h3>
+        <p>Musas perfeitas com <strong>realismo absurdo</strong>: pele de verdade, poros, sardas e textura. Nada de cara de plástico — conteúdo que para o dedo no feed.</p>
+      </div>
+    </div>
+    <div class="feature">
+      <span class="num">03</span>
+      <div>
+        <h3>Ghost<span>Phone</span> — o Android dela</h3>
+        <p>Android na nuvem pra operar e postar como um aparelho de verdade, <strong>separado do seu celular pessoal</strong>. Criou, gerou, postou — tudo num lugar só.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Planos ===== -->
+  <p class="section-label reveal d4"><span class="n">03</span> Planos</p>
+
+  <section class="plans reveal d4" aria-label="Planos do GhostLens">
+    <button type="button" class="plan" data-plan="Starter" aria-pressed="false">
+      <span class="row">
+        <span><span class="pname">Starter</span><span class="ptag">Pra tirar a primeira musa do papel</span></span>
+        <span class="price"><small>R$</small>97</span>
+      </span>
+      <ul>
+        <li><strong>2 Android phones</strong> na nuvem · 1 ativo</li>
+        <li><strong>10 imagens EROS</strong> por mês</li>
+        <li>Ghost Studio + EROS MetaStealth ilimitado</li>
+        <li>Suporte oficial no WhatsApp</li>
+      </ul>
+    </button>
+
+    <button type="button" class="plan featured selected" data-plan="Pro Criador" aria-pressed="true">
+      <span class="hot">Mais escolhido</span>
+      <span class="row">
+        <span><span class="pname">Pro Criador</span><span class="ptag">Pra quem posta todo dia e vive de conteúdo</span></span>
+        <span class="price"><small>R$</small>197</span>
+      </span>
+      <ul>
+        <li><strong>6 Android phones</strong> na nuvem · 2 ativos</li>
+        <li><strong>30 imagens EROS</strong> por mês</li>
+        <li>Ghost Studio + EROS MetaStealth ilimitado</li>
+        <li>Creator Studio completo: foto e vídeo da musa</li>
+      </ul>
+    </button>
+
+    <button type="button" class="plan" data-plan="Enterprise" aria-pressed="false">
+      <span class="row">
+        <span><span class="pname">Enterprise</span><span class="ptag">Pra agências e operação em escala</span></span>
+        <span class="price"><small>R$</small>497</span>
+      </span>
+      <ul>
+        <li><strong>15 Android phones</strong> na nuvem · 5 ativos</li>
+        <li><strong>50 imagens EROS + 5 vídeos EROS Remake</strong> por mês</li>
+        <li>Ghost Studio + EROS MetaStealth ilimitado</li>
+        <li>Prioridade máxima no atendimento</li>
+      </ul>
+    </button>
+  </section>
+
+  <a class="cta" id="cta" href="https://wa.me/5517988470843" target="_blank" rel="noopener">
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38a9.9 9.9 0 0 0 4.79 1.22c5.46 0 9.9-4.45 9.9-9.93C21.94 6.45 17.5 2 12.04 2Zm4.52 14.97c-.2.58-1.19 1.11-1.67 1.18-.43.06-.96.09-1.56-.1-.36-.11-.82-.26-1.41-.52-2.48-1.07-4.1-3.57-4.23-3.74-.12-.16-1.01-1.34-1.01-2.56 0-1.22.64-1.82.86-2.07.23-.25.49-.31.66-.31h.48c.15.01.36-.06.56.43.21.49.71 1.71.77 1.84.06.12.1.26.02.43-.09.16-.13.26-.25.41-.12.14-.26.32-.37.43-.12.13-.25.26-.11.51.15.25.64 1.06 1.38 1.72.94.84 1.74 1.1 1.99 1.23.25.12.4.1.54-.06.14-.17.62-.72.78-.97.17-.25.33-.21.56-.13.22.09 1.44.68 1.69.81.25.12.42.18.48.28.06.11.06.6-.15 1.18Z"/></svg>
+    <span id="cta-text">Quero o plano Pro Criador</span>
+  </a>
+  <p class="cta-note">Toque num plano pra escolher · atendimento oficial no WhatsApp</p>
+
+  <footer>
+    <p class="fbrand">Ghost<span>Lens</span></p>
+    <p>Crie a musa. Gere foto e vídeo dela todo dia. Poste do Android dela.<br />
+    <a href="mailto:contato@ghostlens.cloud">contato@ghostlens.cloud</a> · <a href="https://ghostlens.cloud" target="_blank" rel="noopener">ghostlens.cloud</a></p>
+  </footer>
+
+</main>
+
+<script>
+  (function () {
+    var plans = document.querySelectorAll('.plan');
+    var ctaText = document.getElementById('cta-text');
+    plans.forEach(function (plan) {
+      plan.addEventListener('click', function () {
+        plans.forEach(function (p) {
+          p.classList.remove('selected');
+          p.setAttribute('aria-pressed', 'false');
+        });
+        plan.classList.add('selected');
+        plan.setAttribute('aria-pressed', 'true');
+        ctaText.textContent = 'Quero o plano ' + plan.getAttribute('data-plan');
+      });
+    });
+  })();
+</script>
+</body>
+</html>
