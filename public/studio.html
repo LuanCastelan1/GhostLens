@@ -20694,6 +20694,75 @@ N/A`;
       </form>
     </div>
   </dialog>
+
+<!-- GHOSTPILOT PREMIUM v1: camada visual/planejador, preserva ghostagent.js original -->
+<style>
+.gp-hero{margin:0 0 18px;padding:28px;border-radius:24px;background:radial-gradient(600px 300px at 85% 0,rgba(190,242,100,.28),transparent),linear-gradient(135deg,#10130a,#05070c);border:1px solid rgba(190,242,100,.35);color:#fff}
+.gp-hero h2{font-size:clamp(28px,4vw,46px);margin:6px 0}.gp-hero p{color:#cbd5e1}.gp-chip{display:inline-block;margin:4px;padding:6px 10px;border:1px solid rgba(190,242,100,.4);border-radius:999px;color:#bef264;font-size:12px;font-weight:800}
+.gp-panel{margin:0 0 18px;padding:20px;border-radius:22px;background:#0b0e14;border:1px solid rgba(255,255,255,.1);color:#e2e8f0}
+.gp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}.gp-card{padding:14px;border-radius:16px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)}
+.gp-card.off{opacity:.38}.gp-panel select,.gp-panel input{width:100%;margin-top:6px;padding:9px;border-radius:10px;background:#111827;color:#fff;border:1px solid rgba(255,255,255,.15)}
+.gp-step{display:flex;align-items:center;justify-content:space-between;margin-top:8px}.gp-step button{width:30px;height:30px;border-radius:9px;border:0;background:#bef264;font-weight:900;cursor:pointer}
+.gp-bar{position:sticky;bottom:12px;margin-top:16px;padding:14px;border-radius:16px;background:#bef264;color:#000;font-weight:900;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.gp-bar button{background:#000;color:#bef264;border:0;padding:10px 16px;border-radius:11px;font-weight:900;cursor:pointer}
+</style>
+<script>
+(function(){
+ var DAYS=['Segunda','Terça','Quarta','Quinta','Sexta','Sábado','Domingo'];
+ var TYPES=[{id:'posts',label:'Feed',icon:'◈',time:'09:00',model:'eros_image_krea2_1k',credits:20},{id:'carousels',label:'Carrossel',icon:'▦',time:'12:00',model:'eros_image_krea2',credits:175},{id:'stories',label:'Story',icon:'◎',time:'18:00',model:'eros_image_krea2_1k',credits:20},{id:'reels',label:'Reel',icon:'▷',time:'20:00',model:'ghost_video_premium',credits:45}];
+ var MODELS={eros_image_krea2_1k:['Eros-Image 1K LoRA',20],eros_image_krea2:['Eros-Image 2K LoRA',35],ghost_video_fast:['EROS Film Fast',20],ghost_video_premium:['EROS Film Premium',45],ghost_video_clone_t8:['EROS Remake',45],import:['Importar / galeria',0]};
+ function def(){return{cap:500,types:Object.fromEntries(TYPES.map(t=>[t.id,{time:t.time,model:t.model}])),days:DAYS.map((_,i)=>({on:true,counts:{posts:i<5?1:0,carousels:0,stories:1,reels:[0,2,4].includes(i)?1:0}}))};}
+ function load(){try{var x=JSON.parse(localStorage.getItem('ghostlens_pilot_week_v2'));return x&&x.days&&x.days.length===7?x:def();}catch(e){return def();}}
+ function credits(plan,type){var m=MODELS[plan.types[type].model]||[null,0];return type==='carousels'?m[1]*5:m[1];}
+ function inject(grid){
+  if(!grid||grid.querySelector('.gp-panel'))return;
+  var plan=load();
+  var wrap=document.createElement('div');
+  wrap.innerHTML='<section class="gp-hero"><span class="gp-chip">GHOSTAGENT / PILOT</span><h2>Planeje a semana. Aprove cada dia.</h2><p>Escolha os dias, quantos conteúdos, horários e o modelo do GhostCreator. Custo transparente: <b>1 crédito = R$ 0,01</b>.</p><span class="gp-chip">Semana livre · 1 a 7 dias</span><span class="gp-chip">GhostCreator + GhostPhone</span></section>'
+  +'<section class="gp-panel"><h3>Semana livre da persona</h3><p>Ative só os dias que quiser postar. Nada é gerado ou postado sem aprovação no Pilot abaixo.</p>'
+  +'<label>Teto semanal (créditos)<input type="number" min="0" data-gp-cap value="'+plan.cap+'"></label>'
+  +'<div class="gp-grid" style="margin:16px 0">'+TYPES.map(function(t){return '<div class="gp-card"><b>'+t.icon+' '+t.label+'</b><label>Horário<input type="time" data-gp-time="'+t.id+'" value="'+plan.types[t.id].time+'"></label><label>Modelo GhostCreator<select data-gp-model="'+t.id+'">'+Object.keys(MODELS).map(function(k){return '<option value="'+k+'" '+(plan.types[t.id].model===k?'selected':'')+'>'+MODELS[k][0]+' · '+MODELS[k][1]+'cr</option>';}).join('')+'</select></label><small data-gp-cost="'+t.id+'"></small></div>';}).join('')+'</div>'
+  +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"><button type="button" data-gp-preset="all">Todos os dias</button><button type="button" data-gp-preset="week">Seg–Sex</button><button type="button" data-gp-preset="end">Fim de semana</button><button type="button" data-gp-preset="clear">Limpar</button></div>'
+  +'<div class="gp-grid">'+DAYS.map(function(d,i){return '<div class="gp-card" data-gp-day="'+i+'"><label><input type="checkbox" data-gp-on="'+i+'" '+(plan.days[i].on?'checked':'')+' style="width:auto"> <b>'+d+'</b></label>'+TYPES.map(function(t){return '<div class="gp-step"><span>'+t.label+'</span><span><button type="button" data-gp-step="'+i+':'+t.id+':-1">−</button> <b data-gp-count="'+i+':'+t.id+'">'+plan.days[i].counts[t.id]+'</b> <button type="button" data-gp-step="'+i+':'+t.id+':1">+</button></span></div>';}).join('')+'<p data-gp-daytotal="'+i+'"></p></div>';}).join('')+'</div>'
+  +'<div class="gp-bar"><span data-gp-total></span><button type="button" data-gp-creator>Gerar no GhostCreator →</button></div><small>Carrossel estima 5 telas. Eros-Image 1K 20cr (R$0,20), 2K 35cr (R$0,35), EROS Film Premium 45cr (R$0,45). Sincroniza quantidades com os campos originais do Pilot.</small></section>';
+  grid.prepend(wrap);
+  function save(){localStorage.setItem('ghostlens_pilot_week_v2',JSON.stringify(plan));}
+  function recalc(){
+   var totals={posts:0,carousels:0,stories:0,reels:0},items=0,cr=0,daysOn=0;
+   TYPES.forEach(function(t){var el=wrap.querySelector('[data-gp-cost="'+t.id+'"]');if(el)el.textContent=credits(plan,t.id)+' créditos/item · R$ '+(credits(plan,t.id)/100).toFixed(2).replace('.',',');});
+   plan.days.forEach(function(day,i){
+    var dc=0,di=0;wrap.querySelector('[data-gp-day="'+i+'"]').classList.toggle('off',!day.on);
+    if(day.on){daysOn++;TYPES.forEach(function(t){var n=day.counts[t.id]||0;totals[t.id]+=n;di+=n;dc+=n*credits(plan,t.id);});}
+    items+=di;cr+=dc;wrap.querySelector('[data-gp-daytotal="'+i+'"]').textContent=day.on?di+' conteúdos · '+dc+'cr':'Dia desligado';
+   });
+   wrap.querySelector('[data-gp-total]').textContent=daysOn+' dias · '+items+' conteúdos · '+cr+' créditos (R$ '+(cr/100).toFixed(2).replace('.',',')+') / teto '+plan.cap+(cr>plan.cap?' · ⚠️ acima do teto':'');
+   TYPES.forEach(function(t){var input=grid.querySelector('input[name="'+t.id+'"]');if(input&&Number(input.value)!==totals[t.id]){input.value=totals[t.id];input.dispatchEvent(new Event('input',{bubbles:true}));}});
+   save();
+  }
+  wrap.addEventListener('click',function(e){
+   var st=e.target.closest('[data-gp-step]');if(st){var a=st.dataset.gpStep.split(':');var d=plan.days[+a[0]];d.counts[a[1]]=Math.max(0,Math.min(12,(d.counts[a[1]]||0)+Number(a[2])));wrap.querySelector('[data-gp-count="'+a[0]+':'+a[1]+'"]').textContent=d.counts[a[1]];recalc();return;}
+   var pr=e.target.closest('[data-gp-preset]');if(pr){plan.days.forEach(function(d,i){d.on=pr.dataset.gpPreset==='all'||(pr.dataset.gpPreset==='week'&&i<5)||(pr.dataset.gpPreset==='end'&&i>=5);if(pr.dataset.gpPreset==='clear')d.on=false;wrap.querySelector('[data-gp-on="'+i+'"]').checked=d.on;});recalc();return;}
+   if(e.target.closest('[data-gp-creator]')&&typeof switchSection==='function')switchSection('creator');
+  });
+  wrap.addEventListener('change',function(e){
+   if(e.target.matches('[data-gp-on]'))plan.days[+e.target.dataset.gpOn].on=e.target.checked;
+   if(e.target.matches('[data-gp-time]'))plan.types[e.target.dataset.gpTime].time=e.target.value;
+   if(e.target.matches('[data-gp-model]'))plan.types[e.target.dataset.gpModel].model=e.target.value;
+   recalc();
+  });
+  wrap.querySelector('[data-gp-cap]').addEventListener('input',function(e){plan.cap=Number(e.target.value)||0;recalc();});
+  recalc();
+ }
+ var tries=0,timer=setInterval(function(){
+  tries++;
+  if(typeof window.renderGhostAgentPilot==='function'&&!window.__gpWrapped){
+   window.__gpWrapped=true;var orig=window.renderGhostAgentPilot;
+   window.renderGhostAgentPilot=async function(grid,ctx){var r=await orig(grid,ctx);inject(grid);return r;};
+   clearInterval(timer);
+  }else if(tries>100)clearInterval(timer);
+ },100);
+})();
+</script>
 </body>
 
 </html>
