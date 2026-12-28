@@ -21975,6 +21975,11 @@ refModels=['kie_nano_banana_3','kie_grok_image_20','muse_image','seedream_5','kl
 .fish-voice-picker-btn .fv-arrow{color:#3f6212;font-size:18px;line-height:1}
 .fish-voice-picker-list{position:absolute;left:0;right:0;top:calc(100% + 8px);z-index:9999;max-height:340px;overflow:auto;border-radius:16px;border:2px solid #a3e635;background:#0b0e16;box-shadow:0 24px 60px rgba(0,0,0,.55);padding:6px}
 .fish-voice-picker-list[hidden]{display:none!important}
+/* Painéis com backdrop-filter criam camada própria: sem elevar o painel que
+   contém a lista aberta, a seção seguinte pinta por cima dela. */
+.gp-panel,.creator-card,.panel{position:relative;overflow:visible}
+.gp-panel:has(.fish-voice-picker-list:not([hidden])),.creator-card:has(.fish-voice-picker-list:not([hidden])),.panel:has(.fish-voice-picker-list:not([hidden])){z-index:1000}
+.fish-voice-picker:has(.fish-voice-picker-list:not([hidden])){z-index:1001}
 .fv-category{padding:11px 13px 7px;color:#d9f99d;font-size:13px;font-weight:950;letter-spacing:.08em;text-transform:uppercase}
 .fv-option{display:block;width:100%;padding:11px 13px;border:0;border-radius:11px;background:transparent;color:#ffffff;font:inherit;font-size:15px;font-weight:750;text-align:left;cursor:pointer}
 .fv-option:hover,.fv-option:focus-visible{background:rgba(190,242,100,.20);color:#ffffff;outline:none}
