@@ -340,7 +340,8 @@ async function logGhostGenerationStart({ user, body, result, credits, freeAccess
       use_lora: body.use_lora === true || body.use_lora === 'true',
       duration_seconds: body.duration_seconds || null,
       free_access: Boolean(freeAccess),
-      protected_template: Boolean(body.template_id)
+      protected_template: Boolean(body.template_id),
+      pilot_request_id: body.pilot ? String(body.idempotency_key || body.request_id || '').slice(0, 160) : null
     }
   };
   try {
@@ -1470,6 +1471,10 @@ module.exports = async (req, res) => {
       return require('../lib/ghostphone-cloud').handleCloudApps(req, res, user,
         require('../lib/my-account').activeGhostPhonePlan);
     }
+    if (['ghostphone_agent_task', 'ghostphone_agent_confirm', 'ghostphone_agent_task_status'].includes(action)) {
+      return require('../lib/ghostphone-agent').handleGhostPhoneAgent(req, res, user,
+        require('../lib/my-account').activeGhostPhonePlan);
+    }
     if (action === 'ghostphone_leninha_cloud') {
       res.setHeader('Cache-Control', 'private, no-store');
       const persona = isAdminUser(user) && await getPersonaForUser(user, 'lab');
@@ -1506,10 +1511,13 @@ module.exports = async (req, res) => {
     if (action === 'ghostagent_memory') {
       return require('../lib/ghostagent-memory')(body,res,user,key=>getPersonaForUser(user,key));
     }
+    if (action === 'ghost_chat') {
+      return require('../lib/ghost-chat').handleGhostChat(req, res, user);
+    }
     if (action === 'ghostagent_plan') {
       return require('../lib/ghostagent').planGhostAgent(req, res, user, {
         resolvePersona: key => getPersonaForUser(user, key),
-        canUseFishVoices: isAdminUser(user)
+        canUseFishVoices: true
       });
     }
     if (action === 'ghostagent_weekly_usage') {
@@ -1564,32 +1572,59 @@ module.exports = async (req, res) => {
       return require('../lib/media-tools').handleMediaTools(req, res, user);
     }
     if (action === 'fish_voice_generate') {
-      if (!isAdminUser(user)) return res.status(403).json({ error: 'forbidden' });
       res.setHeader('Cache-Control', 'private, no-store');
       const { voices, generateFishVoice } = require('../lib/fish-voice-review');
       const voiceId = body.voice_id;
       const text = typeof body.text === 'string' ? body.text.trim() : '';
       const bytes = Buffer.byteLength(text);
-      if (!voices.some(item => item.id === voiceId) || !bytes || bytes > 5000) {
+      let reference;
+      if (body.sample !== undefined) {
+        const match=typeof body.sample==='string' && /^data:audio\/(?:mpeg|wav|x-wav);base64,([A-Za-z0-9+/]+=*)$/.exec(body.sample);
+        const transcript=typeof body.transcript==='string' ? body.transcript.trim() : '';
+        const audio=match && Buffer.from(match[1],'base64');
+        if (!audio || audio.length<100 || audio.length>2000000 || !transcript || transcript.length>1200 || body.authorized!==true || voiceId) {
+          return res.status(400).json({error:'invalid_sample',message:'Confira o áudio, a transcrição e a autorização.'});
+        }
+        reference={audio,text:transcript};
+      }
+      if ((!reference && !voices.some(item => item.id === voiceId)) || !bytes || bytes > 5000) {
         return res.status(400).json({ error: 'invalid_input', message: 'Escolha uma voz e escreva até 5.000 bytes de texto.' });
       }
+      const freeAccess = isAdminUser(user);
+      const credits = Math.max(10, Math.ceil(bytes / 50));
+      const idemKey = typeof body.idempotency_key === 'string' && /^[a-zA-Z0-9_-]{8,120}$/.test(body.idempotency_key)
+        ? `${user.id}:${body.idempotency_key}` : null;
+      globalThis.__fishVoiceIdem = globalThis.__fishVoiceIdem || new Map();
+      if (idemKey && globalThis.__fishVoiceIdem.has(idemKey)) {
+        return res.status(200).json(globalThis.__fishVoiceIdem.get(idemKey));
+      }
+      let debit = { ok: true, amount: 0, new_balance: null };
       try {
         const limit = await enforceRateLimit(`fish-voice-generate:${user.id}`, 10, 600);
         if (!limit.allowed) return res.status(429).json({ error: 'rate_limited', message: 'Aguarde antes de gerar outra voz.' });
-        const stored = await generateFishVoice({ voiceId, text });
+        if (!freeAccess) {
+          debit = await debitCreatorCredits(user, credits, `Fish Audio voz (${credits} créditos)`);
+          if (!debit.ok) return res.status(402).json({ error: 'insufficient_credits', message: `Saldo insuficiente. Esta geração custa ${credits} créditos.`, required_credits: credits, current_balance: debit.balance });
+        }
+        const stored = await generateFishVoice({ voiceId, text, reference });
         const providerCostUsd = bytes * 15 / 1_000_000;
         await logVoiceGeneration({
-          user, mode: 'tts', provider: 'fish_audio', voiceId, credits: 0,
-          freeAccess: true, providerCostUsd, characters: text.length, status: 'success'
+          user, mode: 'tts', provider: 'fish_audio', voiceId:reference?'sample':voiceId, credits,
+          freeAccess, providerCostUsd, characters: text.length, status: 'success'
         });
-        return res.status(200).json({ audio_url: stored.url, credits_charged: 0 });
+        const payload = { audio_url: stored.url, credits_charged: freeAccess ? 0 : credits, new_balance: debit.new_balance };
+        if (idemKey) {
+          globalThis.__fishVoiceIdem.set(idemKey, payload);
+          if (globalThis.__fishVoiceIdem.size > 500) globalThis.__fishVoiceIdem.delete(globalThis.__fishVoiceIdem.keys().next().value);
+        }
+        return res.status(200).json(payload);
       } catch (err) {
+        if (debit.amount > 0) await refundCreatorCredits(user, debit.amount, `Estorno Fish Audio (${credits} créditos)`);
         console.warn('[fish] generation failed:', err.name);
         return res.status(502).json({ error: 'fish_generation_failed', message: 'Não foi possível gerar com essa voz do Fish Audio. Tente outra voz ou tente novamente.' });
       }
     }
     if (action === 'fish_voice_review' || action === 'fish_voice_preview') {
-      if (!isAdminUser(user)) return res.status(403).json({error: 'forbidden'});
       res.setHeader('Cache-Control', 'private, no-store');
       return require('../lib/fish-voice-review').handleFishVoiceReview(req, res, user);
     }
@@ -2208,6 +2243,20 @@ module.exports = async (req, res) => {
     }
 
     if (action === 'creator_generate') {
+      const pilotKey = body.pilot && typeof (body.idempotency_key || body.request_id) === 'string'
+        ? `${user.id}:${String(body.idempotency_key || body.request_id).slice(0, 160)}` : null;
+      if (pilotKey) {
+        globalThis.__ghostPilotGenCache = globalThis.__ghostPilotGenCache || new Map();
+        const cached = globalThis.__ghostPilotGenCache.get(pilotKey);
+        if (cached && cached.expires > Date.now()) return res.status(cached.status).json(cached.payload);
+        try {
+          const prior = await supabaseRest(`ghost_generations?select=task_id,status,credits_charged,metadata&user_id=eq.${encodeURIComponent(user.id)}&metadata->>pilot_request_id=eq.${encodeURIComponent(pilotKey.split(':').slice(1).join(':'))}&order=created_at.desc&limit=1`);
+          if (Array.isArray(prior) && prior[0] && prior[0].task_id && prior[0].status !== 'failed' && prior[0].status !== 'rejected') {
+            return res.status(200).json({ status: 'processing', task_id: prior[0].task_id, credits_charged: prior[0].credits_charged || 0, idempotent_replay: true });
+          }
+        } catch (err) { console.warn('[pilot] idempotency lookup:', err.message); }
+        body.__pilotKey = pilotKey;
+      }
       let communityTemplate = null;
       if (body.template_id) {
         const templateId = String(body.template_id);
@@ -2267,6 +2316,7 @@ module.exports = async (req, res) => {
           result.payload.message = 'O motor recusou a geração. Tente novamente.';
         }
         await recordCommunityRun(communityTemplate, user, result);
+        if (body.__pilotKey && result.status === 200) globalThis.__ghostPilotGenCache.set(body.__pilotKey, { status: result.status, payload: result.payload, expires: Date.now() + 24 * 60 * 60 * 1000 });
         return res.status(result.status).json(result.payload);
       }
       const freeAccess = isAdminUser(user);
@@ -2362,6 +2412,7 @@ module.exports = async (req, res) => {
         }
         await logGhostGenerationStart({ user, body, result, credits, freeAccess });
         await recordCommunityRun(communityTemplate, user, result);
+        if (body.__pilotKey && result.status === 200) globalThis.__ghostPilotGenCache.set(body.__pilotKey, { status: result.status, payload: result.payload, expires: Date.now() + 24 * 60 * 60 * 1000 });
         return res.status(result.status).json(result.payload);
       } catch (genErr) {
         if (debit.amount > 0) {
@@ -2405,6 +2456,15 @@ module.exports = async (req, res) => {
         }
         await logGhostGenerationFinish(user.id, body.task_id, result.payload);
         if (result.payload.status === 'failed' && typeof body.task_id === 'string') {
+          try {
+            const charged = await supabaseRest(`ghost_generations?select=id,credits_charged,metadata&user_id=eq.${encodeURIComponent(user.id)}&task_id=eq.${encodeURIComponent(body.task_id)}&limit=1`).catch(() => []);
+            const rec = Array.isArray(charged) && charged[0];
+            if (rec && Number(rec.credits_charged) > 0 && rec.metadata && rec.metadata.pilot_request_id && !rec.metadata.refunded) {
+              await supabaseRest(`ghost_generations?id=eq.${encodeURIComponent(rec.id)}`, { method: 'PATCH', body: JSON.stringify({ metadata: { ...rec.metadata, refunded: true } }) });
+              await refundCreatorCredits(user, Number((Number(rec.credits_charged) * 0.01).toFixed(2)), `Estorno Pilot geração falhou (${rec.credits_charged} créditos)`);
+              result.payload.message = 'A geração falhou. Os créditos foram devolvidos.';
+            }
+          } catch (error) { console.warn('[pilot] failed refund:', error.message); }
           try {
             const refunded = await supabaseRest('rpc/refund_failed_community_render', {
               method: 'POST', body: JSON.stringify({ p_user: user.id, p_task: body.task_id })

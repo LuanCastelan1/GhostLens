@@ -153,6 +153,10 @@ def viewer_lease(entry):
         raise ValueError("persona indisponível")
 
 
+def connect(persona_id):
+    return device({"persona": str(UUID(persona_id))})
+
+
 def device(entry):
     name = worker.phone_name(entry["persona"])
     instance = worker.inspect(name)
@@ -290,6 +294,86 @@ def gallery_request(raw, signature):
     return {"code":0,"complete":True}
 
 
+
+# --- GhostAgent tasks (Pilot): one running task per persona, queued in-node.
+AGENT_TASKS = {}
+AGENT_LOCKS = {}
+AGENT_KINDS = {"warmup_day", "engagement_likes", "engagement_interest",
+               "account_status", "certificate", "comments_reply"}
+
+
+def _agent_run(task_id, entry):
+    lock = AGENT_LOCKS.setdefault(entry["persona"], threading.Lock())
+    with lock:
+        task = AGENT_TASKS.get(task_id)
+        if not task:
+            return
+        task["status"] = "running"
+        stop_lease = threading.Event()
+
+        def renew():
+            while not stop_lease.wait(30):
+                try:
+                    viewer_lease(entry)
+                except Exception:
+                    return
+
+        threading.Thread(target=renew, daemon=True).start()
+        try:
+            address = device(entry)
+            script = Path(__file__).with_name("ghostagent-task.py")
+            state_dir = os.environ.get("GHOSTAGENT_TASK_STATE", "/tmp/ghostagent-tasks")
+            proc = subprocess.run(
+                ["python3", str(script), "--confirm", "--device", address,
+                 "--adb-port", "15068", "--state-dir", state_dir],
+                input=json.dumps(task["payload"]), capture_output=True, text=True,
+                timeout=1900)
+            result = json.loads(proc.stdout.strip().splitlines()[-1])
+            task["result"] = result
+            task["status"] = result.get("outcome") or "failed"
+            if task["status"] == "dry_run":
+                task["status"] = "failed"
+        except Exception:
+            task["status"] = "failed"
+            task["result"] = {"outcome": "failed", "completed": False,
+                              "note": "Executor do agente falhou no nó. Confira a conta antes de repetir."}
+        finally:
+            stop_lease.set()
+            task.pop("payload", None)
+
+
+def agent_task(entry, data):
+    payload = data.get("task") or {}
+    task_id = str(payload.get("task_id") or "")
+    if payload.get("kind") not in AGENT_KINDS or payload.get("confirm") is not True:
+        raise ValueError("tarefa do agente recusada")
+    if not re.fullmatch(r"[A-Za-z0-9_-]{8,80}", task_id):
+        raise ValueError("task_id inválido")
+    viewer_lease(entry)
+    with LOCK:
+        existing = AGENT_TASKS.get(task_id)
+        if existing and existing["persona"] == entry["persona"]:
+            return {"task_id": task_id, "status": existing["status"]}
+        AGENT_TASKS[task_id] = {"persona": entry["persona"], "status": "queued",
+                                "result": None, "payload": payload}
+        # Bound memory: drop oldest finished tasks beyond 50.
+        finished = [k for k, v in AGENT_TASKS.items()
+                    if v["status"] not in ("queued", "running")]
+        for key in finished[:-50]:
+            AGENT_TASKS.pop(key, None)
+    threading.Thread(target=_agent_run, args=(task_id, entry), daemon=True).start()
+    return {"task_id": task_id, "status": "queued"}
+
+
+def agent_task_status(entry, data):
+    task_id = str(data.get("task_id") or "")
+    with LOCK:
+        task = AGENT_TASKS.get(task_id)
+        if not task or task["persona"] != entry["persona"]:
+            return None
+        return {"task_id": task_id, "status": task["status"], "result": task["result"]}
+
+
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, format, *args):
         # No cookies, tickets or request URLs in gateway logs.
@@ -315,7 +399,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def body(self):
         length = int(self.headers.get("Content-Length", "0"))
-        if not 0 < length <= 4096:
+        limit = 16384 if self.path in ("/agent_task", "/agent_task_status") else 4096
+        if not 0 < length <= limit:
             raise ValueError("Requisição inválida")
         data = json.loads(self.rfile.read(length))
         if not isinstance(data, dict):
@@ -323,7 +408,10 @@ class Handler(BaseHTTPRequestHandler):
         return data
 
     def do_POST(self):
-        if self.headers.get("Origin") != ORIGIN:
+        server_paths = ("/agent_task", "/agent_task_status", "/apps_catalog",
+                        "/sync_apks", "/install_app")
+        origin = self.headers.get("Origin")
+        if origin != ORIGIN and not (origin is None and self.path in server_paths):
             return self.respond(403)
         try:
             if self.path == "/gallery":
@@ -446,6 +534,15 @@ class Handler(BaseHTTPRequestHandler):
                 if res.returncode != 0:
                     return self.respond(500, {"error": (res.stderr or res.stdout or "Falha ao instalar APK")[:240]})
                 return self.respond(200, {"ok": True, "app": app_key, "persona": ticket["persona"], "files": len(apks)})
+            if self.path == "/agent_task":
+                entry = decode_ticket(data["ticket"])
+                return self.respond(202, agent_task(entry, data))
+            if self.path == "/agent_task_status":
+                entry = decode_ticket(data["ticket"])
+                result = agent_task_status(entry, data)
+                if result is None:
+                    return self.respond(404, {"error": "task_not_found"})
+                return self.respond(200, result)
             if self.path == "/mobile_ticket":
                 entry = self.session()
                 payload = base64.urlsafe_b64encode(json.dumps({
