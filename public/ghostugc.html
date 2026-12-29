@@ -212,6 +212,17 @@
       });
     }
 
+    async function downloadGhostLiveZip() {
+      const b64 = await (await fetch('/downloads/ghostlive-ugc-tiktok.zip.b64')).text();
+      const bin = atob(b64.replace(/\s/g, ''));
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      const url = URL.createObjectURL(new Blob([bytes], { type: 'application/zip' }));
+      const a = document.createElement('a');
+      a.href = url; a.download = 'ghostlive-ugc-tiktok.zip'; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+    }
+
     function GhostUgcApp() {
       const [productImg, setProductImg] = useState('');
       const [influencerImg, setInfluencerImg] = useState('');
@@ -782,9 +793,9 @@
                   <div className="section-hdr">
                     <span>🔴 GHOSTLIVE UGC TIKTOK — Live Commerce &amp; Extensão Chrome</span>
                     <div style={{ display: 'flex', gap: 6 }}>
-                      <a href="/downloads/ghostlive-ugc-tiktok.zip" download className="btn-sec" style={{ borderColor: 'var(--accent-lime)', color: 'var(--accent-lime)' }}>
+                      <button type="button" onClick={downloadGhostLiveZip} className="btn-sec" style={{ borderColor: 'var(--accent-lime)', color: 'var(--accent-lime)' }}>
                         ⬇ Baixar Extensão (.zip)
-                      </a>
+                      </button>
                       <button type="button" className="btn-sec" onClick={() => setShowLivePanel(false)}>✕ Fechar</button>
                     </div>
                   </div>
