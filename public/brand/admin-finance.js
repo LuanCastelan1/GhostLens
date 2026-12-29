@@ -66,6 +66,9 @@
     const kie = report.kie;
     const fields = {
       'creator-revenue': report.sources.generations || report.sources.external ? `${brl.format(total)} em créditos (${creator.charged_credits})` : missing,
+      refunds: report.refunds
+        ? `Estornos de créditos · ${report.refunds.count} no período · ${report.refunds.credits} CR devolvidos${report.refunds.limited ? ' (parcial)' : ''} · fora da receita`
+        : 'Estornos indisponíveis',
       'creator-cost': creator.known_usd_jobs > 0
         ? `${usd.format(creator.provider_usd)}${creatorCost === null ? '' : ' · ' + brl.format(creatorCost)}`
         : missing,

@@ -8,6 +8,7 @@ function renderMyAccount(grid) {
       <button type="button" data-account="profile">Dados pessoais</button>
       <button type="button" data-account="billing">Faturas e assinatura</button>
       <button type="button" data-account="templates">Licenças de templates</button>
+      <button type="button" data-account="credits">Extrato de créditos</button>
       <button type="button" data-account="history">Minhas gerações</button>
     </nav>
     <div class="account-panel" data-account-panel></div>`;
@@ -26,7 +27,9 @@ function renderMyAccount(grid) {
     return response.json();
   }
 
-  async function show(key) {
+  let revision = 0;
+  async function show(key, page = 0) {
+    const turn = ++revision;
     selected = key;
     section.querySelectorAll('[data-account]').forEach(button => {
       button.setAttribute('aria-pressed', String(button.dataset.account === key));
@@ -144,6 +147,37 @@ function renderMyAccount(grid) {
 
     panel.innerHTML = '<p role="status">Carregando…</p>';
     try {
+      if (key === 'credits') {
+        const result = await request('account_credits', {page});
+        if (selected !== key || turn !== revision) return;
+        panel.innerHTML = `<div class="cr-head"><h2>Extrato de créditos</h2><strong></strong></div>
+          <p>Movimentações concluídas · horários locais</p><ul class="cr-list"></ul>
+          <div class="cr-pages"><button type="button">Anterior</button><span></span><button type="button">Próxima</button></div>`;
+        const cr = n => n.toLocaleString('pt-BR') + ' CR';
+        panel.querySelector('.cr-head strong').textContent = 'Saldo · ' + cr(result.balance);
+        const list = panel.querySelector('.cr-list');
+        const labels = {debit:'Gasto',refund:'Estorno',credit:'Entrada'};
+        for (const row of result.rows) {
+          const li = document.createElement('li');
+          li.className = 'cr-' + row.type;
+          li.innerHTML = '<div><strong></strong><br><span></span></div><b></b>';
+          li.querySelector('strong').textContent = row.model_key ? getCreatorDisplayName(row.model_key, row.label) : row.label;
+          li.querySelector('span').textContent = labels[row.type] + ' · ' + new Date(row.created_at).toLocaleString('pt-BR');
+          li.querySelector('b').textContent = (row.type === 'debit' ? '−' : '+') + cr(row.credits);
+          list.append(li);
+        }
+        if (!result.rows.length) list.textContent = 'Nenhuma movimentação nesta página.';
+        const nav = panel.querySelector('.cr-pages');
+        nav.hidden = !page && !result.more;
+        nav.querySelector('span').textContent = 'Página ' + (page + 1);
+        const [prev,next] = nav.querySelectorAll('button');
+        prev.disabled = page === 0;
+        next.disabled = !result.more;
+        prev.onclick = () => show(key, page - 1);
+        next.onclick = () => show(key, page + 1);
+        if (page) panel.scrollIntoView({block:'start'});
+        return;
+      }
       if (key === 'history') {
         const {rows,partial} = await request('account_generations');
         if (selected !== key) return;
@@ -224,7 +258,7 @@ function renderMyAccount(grid) {
       }
       panel.append(status);
     } catch (error) {
-      if (selected === key) panel.querySelector('[role="status"]').textContent = error.message;
+      if (turn === revision && selected === key) panel.querySelector('[role="status"]').textContent = error.message;
     }
   }
 

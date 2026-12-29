@@ -238,6 +238,35 @@
       const [skuVerdict, setSkuVerdict] = useState(null);
       const [qaChecklist, setQaChecklist] = useState([]);
       const [showGuide, setShowGuide] = useState(false);
+      const [showLivePanel, setShowLivePanel] = useState(false);
+      const [liveConfig, setLiveConfig] = useState(() => {
+        try {
+          const saved = JSON.parse(localStorage.getItem('ghostlive_ugc_tiktok_v1') || 'null');
+          if (saved && typeof saved === 'object') return saved;
+        } catch {}
+        return {
+          productTitle: '',
+          productPrice: '',
+          productBenefits: '',
+          autoPin: true,
+          autoPinSeconds: 180,
+          autoChat: true,
+          humanDelaySec: 6,
+          antiLoopVariation: true,
+          mirrorAlternate: true,
+          audioPitchShift: true,
+          autoStopOnViolation: true,
+          maxDurationMin: 60,
+          autoResumeEnabled: false,
+          resumeCooldownMin: 20,
+          maxSessionsPerDay: 4,
+          shuffleOnResume: true,
+          overlayImage: '',
+          overlayPosition: 'top-right',
+          playlist: []
+        };
+      });
+      const [liveClipUrlInput, setLiveClipUrlInput] = useState('');
       const [videos, setVideos] = useState(() => {
         try { return JSON.parse(localStorage.getItem('ghostugc_videos_v1') || '[]'); } catch { return []; }
       });
@@ -248,6 +277,81 @@
       useEffect(() => {
         try { localStorage.setItem('ghostugc_videos_v1', JSON.stringify(videos)); } catch {}
       }, [videos]);
+
+      useEffect(() => {
+        try { localStorage.setItem('ghostlive_ugc_tiktok_v1', JSON.stringify(liveConfig)); } catch {}
+      }, [liveConfig]);
+
+      function addVideoToGhostLive(videoItem) {
+        if (!videoItem?.url) return;
+        setLiveConfig((prev) => {
+          const exists = (prev.playlist || []).some((c) => c.url === videoItem.url);
+          if (exists) return prev;
+          return {
+            ...prev,
+            productTitle: prev.productTitle || productName || '',
+            productBenefits: prev.productBenefits || offer || '',
+            playlist: [
+              ...(prev.playlist || []),
+              {
+                id: 'live_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                title: videoItem.title || 'Cena UGC',
+                url: videoItem.url,
+                duration: Number(videoItem.duration) || 10
+              }
+            ]
+          };
+        });
+        setShowLivePanel(true);
+        setStatus({ msg: '🔴 Vídeo adicionado à playlist do GHOSTLIVE UGC TIKTOK!', err: false });
+      }
+
+      function moveLiveClip(idx, dir) {
+        setLiveConfig((prev) => {
+          const list = [...(prev.playlist || [])];
+          const target = idx + dir;
+          if (target < 0 || target >= list.length) return prev;
+          const [item] = list.splice(idx, 1);
+          list.splice(target, 0, item);
+          return { ...prev, playlist: list };
+        });
+      }
+
+      async function copyGhostLiveConfig() {
+        const payload = {
+          app: 'GHOSTLIVE UGC TIKTOK',
+          version: '1.0.0',
+          productTitle: liveConfig.productTitle || productName || 'Produto TikTok Shop',
+          productPrice: liveConfig.productPrice || '',
+          productBenefits: liveConfig.productBenefits || offer || '',
+          autoPin: Boolean(liveConfig.autoPin),
+          autoPinSeconds: Math.max(30, Number(liveConfig.autoPinSeconds) || 180),
+          autoChat: Boolean(liveConfig.autoChat),
+          humanDelaySec: Math.max(2, Number(liveConfig.humanDelaySec) || 6),
+          antiLoopVariation: Boolean(liveConfig.antiLoopVariation),
+          mirrorAlternate: Boolean(liveConfig.mirrorAlternate),
+          audioPitchShift: Boolean(liveConfig.audioPitchShift),
+          autoStopOnViolation: liveConfig.autoStopOnViolation !== false,
+          maxDurationMin: Math.max(0, Number(liveConfig.maxDurationMin) || 0),
+          autoResumeEnabled: Boolean(liveConfig.autoResumeEnabled),
+          resumeCooldownMin: Math.max(5, Number(liveConfig.resumeCooldownMin) || 20),
+          maxSessionsPerDay: Math.max(1, Number(liveConfig.maxSessionsPerDay) || 4),
+          shuffleOnResume: liveConfig.shuffleOnResume !== false,
+          overlayImage: liveConfig.overlayImage || '',
+          overlayPosition: liveConfig.overlayPosition || 'top-right',
+          playlist: (liveConfig.playlist || []).map((c) => ({
+            title: c.title,
+            url: c.url,
+            duration: c.duration
+          }))
+        };
+        try {
+          await navigator.clipboard.writeText(JSON.stringify(payload, null, 2));
+          setStatus({ msg: '✅ Config do GHOSTLIVE UGC TIKTOK copiada! Cole na extensão Chrome.', err: false });
+        } catch {
+          setStatus({ msg: 'Não foi possível copiar automaticamente. Verifique as permissões do navegador.', err: true });
+        }
+      }
 
       const CREDITS_PER_SEC = engine === 'eros_drama' ? 45 : 14;
       const totalCredits = batchCount * duration * CREDITS_PER_SEC;
@@ -447,8 +551,16 @@
               <span>GHOST UGC</span>
               <span className="badge-green">MUSE VIDEO 2.0 • KIE.AI</span>
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
               <span style={{ fontSize: 11.5, color: 'var(--text-dim)' }}>{CREDITS_PER_SEC} créditos/seg · Áudio nativo PT-BR</span>
+              <button
+                type="button"
+                className="btn-sec"
+                style={showLivePanel ? { borderColor: 'var(--accent-lime)', color: 'var(--accent-lime)', background: 'rgba(190,242,100,0.08)' } : { borderColor: 'rgba(190,242,100,0.35)', color: '#fff' }}
+                onClick={() => setShowLivePanel((v) => !v)}
+              >
+                🔴 GHOSTLIVE UGC TIKTOK ({(liveConfig.playlist || []).length})
+              </button>
               <button type="button" className="btn-sec" onClick={() => setShowGuide((v) => !v)}>📘 Playbook Kalodata / GMV Max</button>
               <a href="/studio" className="btn-sec">← Voltar ao Studio</a>
             </div>
@@ -665,6 +777,222 @@
             </aside>
 
             <main className="right-col">
+              {showLivePanel && (
+                <div className="card" style={{ borderColor: 'rgba(190,242,100,0.45)', background: '#111218' }}>
+                  <div className="section-hdr">
+                    <span>🔴 GHOSTLIVE UGC TIKTOK — Live Commerce &amp; Extensão Chrome</span>
+                    <div style={{ display: 'flex', gap: 6 }}>
+                      <a href="/downloads/ghostlive-ugc-tiktok.zip" download className="btn-sec" style={{ borderColor: 'var(--accent-lime)', color: 'var(--accent-lime)' }}>
+                        ⬇ Baixar Extensão (.zip)
+                      </a>
+                      <button type="button" className="btn-sec" onClick={() => setShowLivePanel(false)}>✕ Fechar</button>
+                    </div>
+                  </div>
+
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                      <div style={{ fontSize: 11.5, fontWeight: 800, color: '#fff' }}>1. Playlist Anti-Loop ({(liveConfig.playlist || []).length} cenas)</div>
+                      <div style={{ display: 'flex', gap: 6 }}>
+                        <input
+                          value={liveClipUrlInput}
+                          onChange={(e) => setLiveClipUrlInput(e.target.value)}
+                          placeholder="Cole URL MP4 externa (opcional)..."
+                          style={{ flex: 1, background: '#0c0d12', border: '1px solid var(--border-subtle)', color: '#fff', borderRadius: 7, padding: '6px 9px', fontSize: 11.5 }}
+                        />
+                        <button
+                          type="button"
+                          className="btn-sec"
+                          onClick={() => {
+                            const url = liveClipUrlInput.trim();
+                            if (!url) return;
+                            addVideoToGhostLive({ url, title: `Cena ${(liveConfig.playlist || []).length + 1}`, duration: 10 });
+                            setLiveClipUrlInput('');
+                          }}
+                        >
+                          + URL
+                        </button>
+                      </div>
+
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 200, overflowY: 'auto' }}>
+                        {(liveConfig.playlist || []).length === 0 ? (
+                          <div style={{ fontSize: 11.5, color: 'var(--text-dim)', padding: 10, border: '1px dashed var(--border-subtle)', borderRadius: 8 }}>
+                            Clique em <strong>🔴 + GhostLive</strong> em qualquer vídeo gerado abaixo para montar sua fila de live sem loop óbvio.
+                          </div>
+                        ) : (
+                          (liveConfig.playlist || []).map((clip, idx) => (
+                            <div key={clip.id} style={{ display: 'flex', alignItems: 'center', gap: 8, background: '#0c0d12', border: '1px solid var(--border-subtle)', borderRadius: 8, padding: '6px 8px', fontSize: 11.5 }}>
+                              <span style={{ color: 'var(--accent-lime)', fontWeight: 800 }}>#{idx + 1}</span>
+                              <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{clip.title}</span>
+                              <button type="button" className="btn-sec" style={{ padding: '2px 6px', fontSize: 10 }} onClick={() => moveLiveClip(idx, -1)}>↑</button>
+                              <button type="button" className="btn-sec" style={{ padding: '2px 6px', fontSize: 10 }} onClick={() => moveLiveClip(idx, 1)}>↓</button>
+                              <button type="button" className="btn-sec" style={{ padding: '2px 6px', fontSize: 10 }} onClick={() => setLiveConfig((p) => ({ ...p, playlist: (p.playlist || []).filter((x) => x.id !== clip.id) }))}>✕</button>
+                            </div>
+                          ))
+                        )}
+                      </div>
+
+                      <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 11.5, color: 'var(--text-muted)', cursor: 'pointer' }}>
+                        <input
+                          type="checkbox"
+                          checked={Boolean(liveConfig.antiLoopVariation)}
+                          onChange={(e) => setLiveConfig((p) => ({ ...p, antiLoopVariation: e.target.checked }))}
+                        />
+                        <span>Micro-zoom + drift anti-hash no vídeo</span>
+                      </label>
+                      <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 11.5, color: 'var(--text-muted)', cursor: 'pointer' }}>
+                        <input
+                          type="checkbox"
+                          checked={Boolean(liveConfig.mirrorAlternate)}
+                          onChange={(e) => setLiveConfig((p) => ({ ...p, mirrorAlternate: e.target.checked }))}
+                        />
+                        <span>Espelhar (Mirror/Flip) alternado entre cenas</span>
+                      </label>
+                      <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 11.5, color: 'var(--text-muted)', cursor: 'pointer' }}>
+                        <input
+                          type="checkbox"
+                          checked={Boolean(liveConfig.audioPitchShift)}
+                          onChange={(e) => setLiveConfig((p) => ({ ...p, audioPitchShift: e.target.checked }))}
+                        />
+                        <span>Áudio da cena + variação sutil anti-fingerprint</span>
+                      </label>
+
+                      <div style={{ marginTop: 4, paddingTop: 8, borderTop: '1px solid var(--border-subtle)', display: 'flex', flexDirection: 'column', gap: 6 }}>
+                        <div style={{ fontSize: 11.5, fontWeight: 800, color: '#fff' }}>🖼️ Imagem / Banner na Tela da Live (Overlay)</div>
+                        <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
+                          <label className="btn-sec" style={{ cursor: 'pointer' }}>
+                            <input
+                              type="file"
+                              accept="image/*"
+                              hidden
+                              onChange={async (e) => {
+                                const f = e.target.files?.[0];
+                                if (!f) return;
+                                const dataUrl = await readDataUrl(f);
+                                setLiveConfig((p) => ({ ...p, overlayImage: dataUrl }));
+                              }}
+                            />
+                            {liveConfig.overlayImage ? '✅ Trocar Imagem' : '+ Subir Imagem'}
+                          </label>
+                          {productImg && (
+                            <button
+                              type="button"
+                              className="btn-sec"
+                              onClick={() => setLiveConfig((p) => ({ ...p, overlayImage: productImg }))}
+                            >
+                              Usar Foto do Produto
+                            </button>
+                          )}
+                          <select
+                            value={liveConfig.overlayPosition || 'top-right'}
+                            onChange={(e) => setLiveConfig((p) => ({ ...p, overlayPosition: e.target.value }))}
+                            style={{ background: '#0c0d12', border: '1px solid var(--border-subtle)', color: '#fff', borderRadius: 7, padding: '5px 8px', fontSize: 11 }}
+                          >
+                            <option value="top-right">Canto Superior</option>
+                            <option value="top-banner">Faixa no Topo</option>
+                            <option value="bottom-card">Rodapé (acima sacolinha)</option>
+                          </select>
+                          {liveConfig.overlayImage && (
+                            <button
+                              type="button"
+                              className="btn-sec"
+                              style={{ color: '#f87171' }}
+                              onClick={() => setLiveConfig((p) => ({ ...p, overlayImage: '' }))}
+                            >
+                              ✕
+                            </button>
+                          )}
+                        </div>
+                        {liveConfig.overlayImage && (
+                          <img src={liveConfig.overlayImage} alt="Overlay Live" style={{ width: 64, height: 64, objectFit: 'cover', borderRadius: 8, border: '1px solid rgba(190,242,100,0.4)' }} />
+                        )}
+                      </div>
+                    </div>
+
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                      <div style={{ fontSize: 11.5, fontWeight: 800, color: '#fff' }}>2. Produto Selecionado &amp; Automação TikTok Shop</div>
+                      <div style={{ display: 'grid', gridTemplateColumns: '1.4fr 0.8fr', gap: 6 }}>
+                        <input
+                          value={liveConfig.productTitle}
+                          onChange={(e) => setLiveConfig((p) => ({ ...p, productTitle: e.target.value }))}
+                          placeholder="Nome do produto na sacolinha..."
+                          style={{ background: '#0c0d12', border: '1px solid var(--border-subtle)', color: '#fff', borderRadius: 7, padding: '6px 9px', fontSize: 11.5 }}
+                        />
+                        <input
+                          value={liveConfig.productPrice}
+                          onChange={(e) => setLiveConfig((p) => ({ ...p, productPrice: e.target.value }))}
+                          placeholder="Preço / Oferta"
+                          style={{ background: '#0c0d12', border: '1px solid var(--border-subtle)', color: '#fff', borderRadius: 7, padding: '6px 9px', fontSize: 11.5 }}
+                        />
+                      </div>
+                      <textarea
+                        value={liveConfig.productBenefits}
+                        onChange={(e) => setLiveConfig((p) => ({ ...p, productBenefits: e.target.value }))}
+                        placeholder="FAQ / Benefícios para responder o chat (ex: frete grátis acima de R$ 79, envio imediato, garantia 30 dias...)"
+                        style={{ minHeight: 62, background: '#0c0d12', border: '1px solid var(--border-subtle)', color: '#fff', borderRadius: 7, padding: '6px 9px', fontSize: 11.5, resize: 'vertical' }}
+                      />
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, fontSize: 11.5 }}>
+                        <label style={{ display: 'flex', alignItems: 'center', gap: 6, color: 'var(--text-muted)', cursor: 'pointer' }}>
+                          <input type="checkbox" checked={Boolean(liveConfig.autoPin)} onChange={(e) => setLiveConfig((p) => ({ ...p, autoPin: e.target.checked }))} />
+                          <span>Auto-Pin ({liveConfig.autoPinSeconds}s)</span>
+                        </label>
+                        <label style={{ display: 'flex', alignItems: 'center', gap: 6, color: 'var(--text-muted)', cursor: 'pointer' }}>
+                          <input type="checkbox" checked={Boolean(liveConfig.autoChat)} onChange={(e) => setLiveConfig((p) => ({ ...p, autoChat: e.target.checked }))} />
+                          <span>Auto-Chat ({liveConfig.humanDelaySec}s delay)</span>
+                        </label>
+                      </div>
+                      <div style={{ display: 'grid', gridTemplateColumns: '1.3fr 0.7fr', gap: 8, fontSize: 11.5, alignItems: 'center' }}>
+                        <label style={{ display: 'flex', alignItems: 'center', gap: 6, color: '#fca5a5', cursor: 'pointer' }}>
+                          <input type="checkbox" checked={liveConfig.autoStopOnViolation !== false} onChange={(e) => setLiveConfig((p) => ({ ...p, autoStopOnViolation: e.target.checked }))} />
+                          <span>🛡️ Escudo Anti-Ban (Auto-Stop em alerta)</span>
+                        </label>
+                        <input
+                          type="number"
+                          min="0"
+                          value={liveConfig.maxDurationMin ?? 60}
+                          onChange={(e) => setLiveConfig((p) => ({ ...p, maxDurationMin: Number(e.target.value) || 0 }))}
+                          title="Duração de cada sessão em minutos (0 = livre)"
+                          placeholder="Sessão (min)"
+                          style={{ background: '#0c0d12', border: '1px solid var(--border-subtle)', color: '#fff', borderRadius: 7, padding: '5px 8px', fontSize: 11.5 }}
+                        />
+                      </div>
+                      <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 0.9fr 0.9fr', gap: 6, fontSize: 11, alignItems: 'center' }}>
+                        <label style={{ display: 'flex', alignItems: 'center', gap: 6, color: 'var(--accent-lime)', cursor: 'pointer' }}>
+                          <input type="checkbox" checked={Boolean(liveConfig.autoResumeEnabled)} onChange={(e) => setLiveConfig((p) => ({ ...p, autoResumeEnabled: e.target.checked }))} />
+                          <span>🔄 Retomar live</span>
+                        </label>
+                        <input
+                          type="number"
+                          min="5"
+                          value={liveConfig.resumeCooldownMin ?? 20}
+                          onChange={(e) => setLiveConfig((p) => ({ ...p, resumeCooldownMin: Number(e.target.value) || 20 }))}
+                          title="Intervalo de descanso entre lives (minutos)"
+                          placeholder="Pausa (min)"
+                          style={{ background: '#0c0d12', border: '1px solid var(--border-subtle)', color: '#fff', borderRadius: 7, padding: '5px 7px', fontSize: 11 }}
+                        />
+                        <input
+                          type="number"
+                          min="1"
+                          max="12"
+                          value={liveConfig.maxSessionsPerDay ?? 4}
+                          onChange={(e) => setLiveConfig((p) => ({ ...p, maxSessionsPerDay: Number(e.target.value) || 4 }))}
+                          title="Máximo de sessões/retomadas no dia"
+                          placeholder="Sessões/dia"
+                          style={{ background: '#0c0d12', border: '1px solid var(--border-subtle)', color: '#fff', borderRadius: 7, padding: '5px 7px', fontSize: 11 }}
+                        />
+                      </div>
+                      <div style={{ display: 'flex', gap: 8, marginTop: 2 }}>
+                        <button type="button" className="btn-primary" style={{ padding: '8px 12px', fontSize: 12 }} onClick={copyGhostLiveConfig}>
+                          📋 Copiar Config da Live (JSON)
+                        </button>
+                      </div>
+                      <div style={{ fontSize: 10.5, color: 'var(--text-dim)', lineHeight: 1.4 }}>
+                        No Chrome: abra <code>chrome://extensions</code> → ative <strong>Modo do desenvolvedor</strong> → <strong>Carregar sem compactação</strong> na pasta descompactada, abra <code>shop.tiktok.com/streamer/live</code> e cole a config.
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
               {showGuide && (
                 <div className="card" style={{ borderColor: 'rgba(190,242,100,0.4)' }}>
                   <div className="section-hdr">
@@ -766,9 +1094,12 @@
                     <div className="video-meta">
                       <strong>{v.title}</strong>
                       <span style={{ color: 'var(--text-dim)' }}>{v.ratio} · {v.duration}s</span>
-                      <div style={{ display: 'flex', gap: 6 }}>
+                      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                         <button type="button" className="btn-sec" style={{ flex: 1, borderColor: 'var(--accent-lime)', color: 'var(--accent-lime)' }} onClick={() => sendToGhostStudio(v)}>
-                          ✂ Importar p/ Studio
+                          ✂ Studio
+                        </button>
+                        <button type="button" className="btn-sec" style={{ flex: 1, borderColor: 'rgba(190,242,100,0.45)', color: '#fff' }} onClick={() => addVideoToGhostLive(v)}>
+                          🔴 + GhostLive
                         </button>
                         <a href={v.url} download={`ghostugc-${v.id}.mp4`} className="btn-sec" style={{ textAlign: 'center' }}>⬇ MP4</a>
                       </div>

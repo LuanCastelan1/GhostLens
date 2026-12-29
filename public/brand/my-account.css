@@ -21,3 +21,14 @@
 .my-account .account-card + .account-card { margin-top:12px; }
 .my-account .account-settings-grid .account-card { margin:0; }
 .my-account [role="status"]:empty { display:none; }
+
+.my-account .cr-head,.my-account .cr-list li,.my-account .cr-pages:not([hidden]) {display:flex;align-items:center;justify-content:space-between;gap:12px}
+.my-account .cr-head {flex-wrap:wrap}
+.my-account .cr-head strong {padding:8px 14px;background:#212b1b;border:1px solid #50683b;border-radius:20px;color:#bef264}
+.my-account .cr-list {padding:0;list-style:none}
+.my-account .cr-list li {background:#101211;border:1px solid #303731;border-radius:12px;padding:14px;overflow-wrap:anywhere}
+.my-account .cr-list span {font-size:13px}
+.my-account .cr-list b {white-space:nowrap;font-variant-numeric:tabular-nums;color:#bef264}
+.my-account .cr-list .cr-debit b {color:#fafafa}
+.my-account .cr-list .cr-refund span {color:#bef264}
+.my-account .cr-pages button:disabled {opacity:.45;cursor:default}

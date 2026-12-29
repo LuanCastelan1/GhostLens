@@ -2,7 +2,7 @@
 // GhostLens • Recarga de créditos via PIX (Asaas)
 // Rota: /api/create_credit_pix
 //
-// POST { pack_id: 'ghost_1'|'ghost_10'|'ghost_25'|'ghost_50'|'ghost_100' }
+// POST { pack_id: 'ghost_10'|'ghost_25'|'ghost_50'|'ghost_100' }
 // Authorization: Bearer <access_token do Supabase>
 //
 // O webhook /api/webhook_asaas credita a carteira quando o Asaas confirmar
@@ -18,7 +18,6 @@ const SUPABASE_URL = (process.env.SUPABASE_URL || 'https://mbelyevitfksmknlyhgr.
 const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
 
 const PACKS = {
-  ghost_1: 1,
   ghost_10: 10,
   ghost_25: 25,
   ghost_50: 50,
@@ -121,7 +120,7 @@ module.exports = async (req, res) => {
     const amount = PACKS[packId];
     const cpfCnpj = String(body.cpfCnpj || '').replace(/\D/g, '');
 
-    if (!amount) {
+    if (!Number.isInteger(amount) || amount < 10) {
       return res.status(400).json({ error: 'invalid_pack' });
     }
 

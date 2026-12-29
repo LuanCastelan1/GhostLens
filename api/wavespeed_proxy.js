@@ -206,14 +206,16 @@ function estimateCreatorCredits(body) {
     return (Number(config.creditsPerPhoto) || 10) * Math.max(1, Math.min(50, count));
   }
 
+  // Carrossel: cada imagem gerada cobra o valor dela, uma vez por imagem.
+  // Pilot chama 1 slide por vez (num_photos=1) -> 1x por slide, total = valor x slides.
+  // Studio manual manda num_photos/prompts com a quantidade -> valor x quantidade.
+  const photoCount = Math.max(1, Math.min(4, Math.max(Number(body.num_photos) || 1, Array.isArray(body.prompts) ? body.prompts.length : 0)));
   if (config.creditsPerPhoto) {
-    const count = Math.max(1, Math.min(4, Number(body.num_photos) || 4));
-    return (Number(config.creditsPerPhoto) || 0) * count;
+    return (Number(config.creditsPerPhoto) || 0) * photoCount;
   }
 
   if (config.control === 'pose_extract') {
-    const count = Math.max(1, Math.min(4, Number(body.num_photos) || 4));
-    return (Number(config.credits) || 20) * count;
+    return (Number(config.credits) || 20) * photoCount;
   }
 
   if (key === 'ghost_video_clone_t8') {
@@ -232,7 +234,9 @@ function estimateCreatorCredits(body) {
 
   if (config.mode === 'video' || config.control === 'video' || config.control === 'motion') {
     const seconds = Math.max(1, Math.min(60, Number(body.duration_seconds || body.duration || 5) || 5));
-    const rate = Number(body.credits_per_second) || Number(config.credits) || 35;
+    // Taxa só do servidor: nunca confiar em credits_per_second do cliente.
+    const VIDEO_CREDITS_PER_SECOND = { eros_drama: 60, ghost_video_premium: 45, ghost_video_hd: 30, ghost_video_fast: 20, ghost_video_prime: 25, ghost_video_transition: 30, ghost_video_h3_fast: 30, ghost_video_h3_transition: 30, ghost_video_clone_720: 35, ghost_video_alt_fidelity: 25 };
+    const rate = VIDEO_CREDITS_PER_SECOND[key] || Number(config.credits) || 35;
     return Math.ceil(seconds * rate);
   }
 
@@ -271,7 +275,25 @@ async function debitCreatorCredits(user, credits, description) {
   return { ok: true, amount, new_balance: result.new_balance };
 }
 
+async function categorizeRefund(userId, refundId, amount, description) {
+  const path = 'ghost_transactions?' + new URLSearchParams({
+    user_id: 'eq.' + userId, asaas_payment_id: 'eq.' + refundId, valor: 'eq.' + amount
+  });
+  const rows = await supabaseRest(path + '&select=id,tipo,detalhes');
+  if (rows.length !== 1) throw Error('refund_row_missing');
+  const row = rows[0];
+  if (row.tipo === 'estorno') return;
+  if (row.tipo !== 'deposito_pix') throw Error('unexpected_refund_type');
+  const detalhes = { ...row.detalhes, category: 'estorno', description };
+  const target = path + '&id=eq.' + encodeURIComponent(row.id) + '&tipo=eq.deposito_pix';
+  const updated = await supabaseRest(target, {
+    method: 'PATCH', body: JSON.stringify({ tipo: 'estorno', detalhes })
+  });
+  if (updated.length !== 1) throw Error('refund_not_tagged');
+}
+
 async function refundCreatorCredits(user, amount, description) {
+  const refundId = 'refund-' + require('node:crypto').randomUUID();
   if (!amount) return { ok: true };
   try {
     const result = await supabaseRest('rpc/credit_ghost_wallet', {
@@ -279,9 +301,14 @@ async function refundCreatorCredits(user, amount, description) {
       body: JSON.stringify({
         p_user_id_or_email: user.email,
         p_amount: amount,
-        p_asaas_id: `refund-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+        p_asaas_id: refundId
       })
     });
+    // A falha de classificação nunca deve repetir o crédito.
+    if (result?.success === true) {
+      try { await categorizeRefund(user.id, refundId, amount, description); }
+      catch (error) { console.error('[creator] refund category', refundId, error.status || error.name); }
+    }
     return { ok: Boolean(result && result.success === true), result };
   } catch (err) {
     console.error('[creator] refund failed:', err.message);
@@ -1471,6 +1498,9 @@ module.exports = async (req, res) => {
       return require('../lib/ghostphone-cloud').handleCloudApps(req, res, user,
         require('../lib/my-account').activeGhostPhonePlan);
     }
+    if (['ghostphone_camera_qr', 'ghostphone_camera_status'].includes(action)) {
+      return require('../lib/ghostphone-camera').handleGhostPhoneCamera(req, res, user);
+    }
     if (['ghostphone_agent_task', 'ghostphone_agent_confirm', 'ghostphone_agent_task_status'].includes(action)) {
       return require('../lib/ghostphone-agent').handleGhostPhoneAgent(req, res, user,
         require('../lib/my-account').activeGhostPhonePlan);
@@ -1572,6 +1602,9 @@ module.exports = async (req, res) => {
       return require('../lib/media-tools').handleMediaTools(req, res, user);
     }
     if (action === 'fish_voice_generate') {
+      const engine=body.engine ?? 'standard';
+      if (!['standard','drama'].includes(engine)) return res.status(400).json({error:'invalid_voice_engine'});
+      const dramaVoice=engine==='drama';
       res.setHeader('Cache-Control', 'private, no-store');
       const { voices, generateFishVoice } = require('../lib/fish-voice-review');
       const voiceId = body.voice_id;
@@ -1591,7 +1624,7 @@ module.exports = async (req, res) => {
         return res.status(400).json({ error: 'invalid_input', message: 'Escolha uma voz e escreva até 5.000 bytes de texto.' });
       }
       const freeAccess = isAdminUser(user);
-      const credits = Math.max(10, Math.ceil(bytes / 50));
+      const credits = Math.max(dramaVoice ? 15 : 10, Math.ceil(bytes * (dramaVoice ? 100 : 30) / 1000));
       const idemKey = typeof body.idempotency_key === 'string' && /^[a-zA-Z0-9_-]{8,120}$/.test(body.idempotency_key)
         ? `${user.id}:${body.idempotency_key}` : null;
       globalThis.__fishVoiceIdem = globalThis.__fishVoiceIdem || new Map();
@@ -1603,11 +1636,11 @@ module.exports = async (req, res) => {
         const limit = await enforceRateLimit(`fish-voice-generate:${user.id}`, 10, 600);
         if (!limit.allowed) return res.status(429).json({ error: 'rate_limited', message: 'Aguarde antes de gerar outra voz.' });
         if (!freeAccess) {
-          debit = await debitCreatorCredits(user, credits, `Fish Audio voz (${credits} créditos)`);
+          debit = await debitCreatorCredits(user, credits, `${dramaVoice ? "GhostDrama Voice" : "GhostVoice"} (${credits} créditos)`);
           if (!debit.ok) return res.status(402).json({ error: 'insufficient_credits', message: `Saldo insuficiente. Esta geração custa ${credits} créditos.`, required_credits: credits, current_balance: debit.balance });
         }
-        const stored = await generateFishVoice({ voiceId, text, reference });
-        const providerCostUsd = bytes * 15 / 1_000_000;
+        const stored = await generateFishVoice({ voiceId, text, reference, engine });
+        const providerCostUsd = bytes * (dramaVoice ? 50 : 15) / 1_000_000;
         await logVoiceGeneration({
           user, mode: 'tts', provider: 'fish_audio', voiceId:reference?'sample':voiceId, credits,
           freeAccess, providerCostUsd, characters: text.length, status: 'success'
@@ -1619,9 +1652,9 @@ module.exports = async (req, res) => {
         }
         return res.status(200).json(payload);
       } catch (err) {
-        if (debit.amount > 0) await refundCreatorCredits(user, debit.amount, `Estorno Fish Audio (${credits} créditos)`);
+        if (debit.amount > 0) await refundCreatorCredits(user, debit.amount, `Estorno ${dramaVoice ? "GhostDrama Voice" : "GhostVoice"} (${credits} créditos)`);
         console.warn('[fish] generation failed:', err.name);
-        return res.status(502).json({ error: 'fish_generation_failed', message: 'Não foi possível gerar com essa voz do Fish Audio. Tente outra voz ou tente novamente.' });
+        return res.status(502).json({ error: 'fish_generation_failed', message: 'Não foi possível gerar com essa voz. Tente outra voz ou tente novamente.' });
       }
     }
     if (action === 'fish_voice_review' || action === 'fish_voice_preview') {
@@ -2404,7 +2437,7 @@ module.exports = async (req, res) => {
           if (result.payload && typeof result.payload === 'object') result.payload.eros_bonus_used = Boolean(result.payload.task_id);
         }
         if (debit.amount > 0 && result.status !== 200) {
-          await refundCreatorCredits(user, debit.amount, `Estorno GhostCreator (${credits} créditos)`);
+          await refundCreatorCredits(user, debit.amount, `Estorno GhostCreator ${body.engine_key || body.workflow_key || body.model || 'geração'} (${credits} créditos)`);
         }
         if (result.payload && typeof result.payload === 'object') {
           result.payload.credits_charged = freeAccess ? 0 : credits;
@@ -2416,7 +2449,7 @@ module.exports = async (req, res) => {
         return res.status(result.status).json(result.payload);
       } catch (genErr) {
         if (debit.amount > 0) {
-          await refundCreatorCredits(user, debit.amount, `Estorno GhostCreator (${credits} créditos)`);
+          await refundCreatorCredits(user, debit.amount, `Estorno GhostCreator ${body.engine_key || body.workflow_key || body.model || 'geração'} (${credits} créditos)`);
         }
         await logGhostGenerationStart({
           user,
@@ -2457,11 +2490,11 @@ module.exports = async (req, res) => {
         await logGhostGenerationFinish(user.id, body.task_id, result.payload);
         if (result.payload.status === 'failed' && typeof body.task_id === 'string') {
           try {
-            const charged = await supabaseRest(`ghost_generations?select=id,credits_charged,metadata&user_id=eq.${encodeURIComponent(user.id)}&task_id=eq.${encodeURIComponent(body.task_id)}&limit=1`).catch(() => []);
+            const charged = await supabaseRest(`ghost_generations?select=id,credits_charged,metadata,workflow_key&user_id=eq.${encodeURIComponent(user.id)}&task_id=eq.${encodeURIComponent(body.task_id)}&limit=1`).catch(() => []);
             const rec = Array.isArray(charged) && charged[0];
             if (rec && Number(rec.credits_charged) > 0 && rec.metadata && rec.metadata.pilot_request_id && !rec.metadata.refunded) {
               await supabaseRest(`ghost_generations?id=eq.${encodeURIComponent(rec.id)}`, { method: 'PATCH', body: JSON.stringify({ metadata: { ...rec.metadata, refunded: true } }) });
-              await refundCreatorCredits(user, Number((Number(rec.credits_charged) * 0.01).toFixed(2)), `Estorno Pilot geração falhou (${rec.credits_charged} créditos)`);
+              await refundCreatorCredits(user, Number((Number(rec.credits_charged) * 0.01).toFixed(2)), `Estorno GhostCreator ${rec.workflow_key} (${rec.credits_charged} créditos)`);
               result.payload.message = 'A geração falhou. Os créditos foram devolvidos.';
             }
           } catch (error) { console.warn('[pilot] failed refund:', error.message); }

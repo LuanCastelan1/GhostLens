@@ -375,6 +375,8 @@ Camera: locked static tripod shot, completely steady framing.
       ]);
       const [prevVideoUrl, setPrevVideoUrl] = useState('');
       const [prevVideoLabel, setPrevVideoLabel] = useState('');
+      const [prevLastFrame, setPrevLastFrame] = useState('');
+      const [lockFaceOnExtend, setLockFaceOnExtend] = useState(true);
       const [prompt, setPrompt] = useState(TEMPLATE_3_CHARS);
       const [resId, setResId] = useState('9:16');
       const [cameraMode, setCameraMode] = useState('static');
@@ -417,22 +419,75 @@ Camera: locked static tripod shot, completely steady framing.
         setCharacters((prev) => prev.map((c, i) => i === idx ? { ...c, audioData: dataUrl, audioName: file.name } : c));
       }
 
+      function extractLastFrameDataUrl(videoSrc) {
+        return new Promise((resolve) => {
+          if (!videoSrc) return resolve('');
+          const vid = document.createElement('video');
+          vid.crossOrigin = 'anonymous';
+          vid.muted = true;
+          vid.playsInline = true;
+          let done = false;
+          const finish = (val) => {
+            if (done) return;
+            done = true;
+            vid.src = '';
+            resolve(val || '');
+          };
+          const timer = setTimeout(() => finish(''), 8000);
+          vid.onloadedmetadata = () => {
+            const targetTime = Math.max(0, (Number(vid.duration) || 1) - 0.08);
+            try { vid.currentTime = targetTime; } catch { clearTimeout(timer); finish(''); }
+          };
+          vid.onseeked = () => {
+            clearTimeout(timer);
+            try {
+              const canvas = document.createElement('canvas');
+              canvas.width = vid.videoWidth || 720;
+              canvas.height = vid.videoHeight || 1280;
+              const ctx = canvas.getContext('2d');
+              ctx.drawImage(vid, 0, 0, canvas.width, canvas.height);
+              finish(canvas.toDataURL('image/jpeg', 0.92));
+            } catch {
+              finish('');
+            }
+          };
+          vid.onerror = () => { clearTimeout(timer); finish(''); };
+          vid.src = videoSrc;
+        });
+      }
+
       async function handlePrevVideoPick(file) {
         if (!file) return;
         const dataUrl = await readFileAsDataUrl(file);
         setPrevVideoUrl(dataUrl);
         setPrevVideoLabel(file.name);
         setSceneMode('extend');
+        setStatus({ msg: '🎞 Extraindo último frame do vídeo para continuidade...', err: false });
+        const frame = await extractLastFrameDataUrl(dataUrl);
+        setPrevLastFrame(frame);
+        setStatus({ msg: frame ? '✅ Último frame extraído! Rosto da musa travado para o Extend.' : '⚠️ Vídeo carregado (não foi possível extrair o último frame).', err: false });
       }
 
-      function continueFromClip(clip) {
+      async function continueFromClip(clip) {
         setPrevVideoUrl(clip.url);
         setPrevVideoLabel(`Cena ${clip.index}`);
         setSceneMode('extend');
-        if (!prompt.includes('<Video 1>')) {
-          setPrompt((p) => `Continue seamlessly from the final frame of <Video 1>.\n\n` + p);
-        }
-        setStatus({ msg: `Cena ${clip.index} carregada como <Video 1> para continuação.`, err: false });
+        setStatus({ msg: `🎞 Extraindo último frame da Cena ${clip.index} com trava de rosto...`, err: false });
+        const frame = await extractLastFrameDataUrl(clip.url);
+        setPrevLastFrame(frame);
+        setPrompt((p) => {
+          const clean = p.replace(/^Continue seamlessly[^\n]*\n*/i, '');
+          const header = frame
+            ? 'Continue seamlessly from the exact final pose, outfit, lighting, and setting of <Picture 1>, keeping the exact facial identity of <Picture 2> (even if <Picture 1> has head tilted or facing away).\n\n'
+            : 'Continue seamlessly from the final frame of <Video 1>.\n\n';
+          return header + clean;
+        });
+        setStatus({
+          msg: frame
+            ? `✅ Cena ${clip.index} pronta para Extend! Último frame (<Picture 1>) + Rosto da Musa (<Picture 2>) travados.`
+            : `Cena ${clip.index} carregada como <Video 1> para continuação.`,
+          err: false
+        });
       }
 
       async function runDirectorAI() {
@@ -458,7 +513,10 @@ Camera: locked static tripod shot, completely steady framing.
               action: 'ghostdrama_prompt_enhance',
               idea,
               characters: characters.map((c) => ({ index: c.id, name: c.name, hasImage: !!c.imgData, hasAudio: !!c.audioData })),
-              images,
+              images: (sceneMode === 'extend' && lockFaceOnExtend && prevLastFrame)
+                ? [prevLastFrame, ...images].slice(0, 6)
+                : images,
+              last_frame: sceneMode === 'extend' ? prevLastFrame : '',
               camera_rule: cam.rule,
               aspect_ratio: resId,
               duration: Number(duration) || 10,
@@ -551,11 +609,21 @@ ${shots.join('\n')}`);
           seed: Number(seed) || 16,
           reference_image: characters[0].imgData
         };
-        if (characters[1].imgData) body.reference_image_2 = characters[1].imgData;
-        if (characters[2].imgData) body.reference_image_3 = characters[2].imgData;
-        if (characters[3].imgData) body.reference_image_4 = characters[3].imgData;
-        if (characters[4].imgData) body.reference_image_5 = characters[4].imgData;
-        if (characters[5].imgData) body.reference_image_6 = characters[5].imgData;
+        if (sceneMode === 'extend' && lockFaceOnExtend && prevLastFrame) {
+          body.reference_image = prevLastFrame;
+          body.reference_image_2 = characters[0].imgData;
+          if (characters[1].imgData) body.reference_image_3 = characters[1].imgData;
+          if (characters[2].imgData) body.reference_image_4 = characters[2].imgData;
+          if (characters[3].imgData) body.reference_image_5 = characters[3].imgData;
+          if (characters[4].imgData) body.reference_image_6 = characters[4].imgData;
+          body.last_frame = prevLastFrame;
+        } else {
+          if (characters[1].imgData) body.reference_image_2 = characters[1].imgData;
+          if (characters[2].imgData) body.reference_image_3 = characters[2].imgData;
+          if (characters[3].imgData) body.reference_image_4 = characters[3].imgData;
+          if (characters[4].imgData) body.reference_image_5 = characters[4].imgData;
+          if (characters[5].imgData) body.reference_image_6 = characters[5].imgData;
+        }
 
         if (characters[0].audioData) body.audio_1 = characters[0].audioData;
         if (characters[1].audioData) body.audio_2 = characters[1].audioData;
@@ -794,10 +862,25 @@ ${shots.join('\n')}`);
                   </div>
 
                   {sceneMode === 'extend' && (
-                    <div className="char-card has-media" style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                      <div style={{ fontSize: 12 }}>
-                        <strong style={{ color: 'var(--accent-lime)' }}>&lt;Video 1&gt; Base de Continuação:</strong>{' '}
-                        <span>{prevVideoLabel || 'Nenhum vídeo selecionado'}</span>
+                    <div className="char-card has-media" style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                        {prevLastFrame && (
+                          <img
+                            src={prevLastFrame}
+                            alt="Último Frame"
+                            style={{ width: 44, height: 64, objectFit: 'cover', borderRadius: 6, border: '1px solid rgba(190,242,100,0.45)' }}
+                          />
+                        )}
+                        <div style={{ fontSize: 12, display: 'flex', flexDirection: 'column', gap: 4 }}>
+                          <div>
+                            <strong style={{ color: 'var(--accent-lime)' }}>&lt;Video 1&gt; Base de Continuação:</strong>{' '}
+                            <span>{prevVideoLabel || 'Nenhum vídeo selecionado'}</span>
+                          </div>
+                          <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11, color: '#cbd5e1', cursor: 'pointer' }}>
+                            <input type="checkbox" checked={lockFaceOnExtend} onChange={(e) => setLockFaceOnExtend(e.target.checked)} />
+                            <span>🔒 Travar Último Frame (&lt;Picture 1&gt;) + Rosto da Musa (&lt;Picture 2&gt;)</span>
+                          </label>
+                        </div>
                       </div>
                       <label className="btn-secondary" style={{ cursor: 'pointer' }}>
                         <input type="file" accept="video/*" hidden onChange={(e) => handlePrevVideoPick(e.target.files?.[0])} />

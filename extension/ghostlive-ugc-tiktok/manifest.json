@@ -1,0 +1,34 @@
+{
+  "manifest_version": 3,
+  "name": "GHOSTLIVE UGC TIKTOK",
+  "version": "1.0.0",
+  "description": "Câmera virtual anti-loop, detector de perfil/produto, Auto-Pin e Auto-Chat integrados ao Studio UGC do GhostLens.",
+  "permissions": ["activeTab", "storage", "scripting"],
+  "host_permissions": [
+    "https://shop.tiktok.com/*",
+    "https://www.tiktok.com/*"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "GHOSTLIVE UGC TIKTOK"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://shop.tiktok.com/*",
+        "https://www.tiktok.com/*"
+      ],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["page-virtual-cam.js"],
+      "matches": [
+        "https://shop.tiktok.com/*",
+        "https://www.tiktok.com/*"
+      ]
+    }
+  ]
+}

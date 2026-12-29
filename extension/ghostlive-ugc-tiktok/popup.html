@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <title>GHOSTLIVE UGC TIKTOK</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      width: 360px;
+      background: #0c0d12;
+      color: #f8fafc;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 12px;
+      padding: 12px;
+    }
+    .hdr {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      padding-bottom: 8px;
+      margin-bottom: 10px;
+    }
+    .brand { display: flex; align-items: center; gap: 7px; font-weight: 800; letter-spacing: .04em; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: #bef264; box-shadow: 0 0 8px #bef264; }
+    .card {
+      background: #13141b;
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 10px;
+      padding: 10px;
+      margin-bottom: 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    label { font-size: 10.5px; font-weight: 700; color: #94a3b8; text-transform: uppercase; }
+    textarea, select, input {
+      width: 100%;
+      background: #0c0d12;
+      border: 1px solid rgba(255,255,255,0.12);
+      color: #fff;
+      border-radius: 7px;
+      padding: 7px 8px;
+      font-size: 11.5px;
+      outline: none;
+    }
+    textarea:focus, select:focus, input:focus { border-color: #bef264; }
+    .row { display: flex; gap: 6px; align-items: center; }
+    .btn {
+      border: 1px solid rgba(255,255,255,0.12);
+      background: #1a1c26;
+      color: #fff;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-weight: 700;
+      font-size: 11.5px;
+      cursor: pointer;
+    }
+    .btn:hover { border-color: #bef264; color: #bef264; }
+    .btn-primary {
+      background: #bef264;
+      color: #070a03;
+      border: none;
+      width: 100%;
+      font-weight: 900;
+    }
+    .btn-primary:hover { background: #a3e635; color: #000; }
+    .status { font-size: 11px; color: #bef264; min-height: 16px; }
+    .check { display: flex; align-items: center; gap: 6px; color: #cbd5e1; font-size: 11.5px; text-transform: none; font-weight: 500; cursor: pointer; }
+    .check input { width: auto; }
+  </style>
+</head>
+<body>
+  <div class="hdr">
+    <div class="brand"><span class="dot"></span> GHOSTLIVE UGC TIKTOK</div>
+    <span style="font-size:10px;color:#94a3b8;">v1.0</span>
+  </div>
+
+  <div class="card">
+    <label>1. Perfil &amp; Produto na Aba do TikTok</label>
+    <div id="profileInfo" style="color:#cbd5e1;">Abra <code>shop.tiktok.com/streamer/live</code> e clique em Detectar.</div>
+    <div class="row">
+      <button id="btnDetect" class="btn" style="flex:1;">🔍 Detectar Perfil &amp; Produtos</button>
+    </div>
+    <select id="selProduct">
+      <option value="">Nenhum produto detectado ainda...</option>
+    </select>
+  </div>
+
+  <div class="card">
+    <label>2. Config do Studio UGC (JSON)</label>
+    <textarea id="txtConfig" rows="3" placeholder="Cole aqui o JSON copiado do painel GHOSTLIVE UGC TIKTOK no Studio UGC..."></textarea>
+    <div class="row">
+      <button id="btnImportJson" class="btn" style="flex:1;">📥 Carregar Playlist &amp; IA</button>
+      <span id="lblClips" style="color:#bef264;font-weight:800;">0 cenas</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <label>3. Controles &amp; Escudo Anti-Ban</label>
+    <label class="check"><input type="checkbox" id="chkCam" checked> Câmera Virtual + Áudio (Playlist)</label>
+    <label class="check"><input type="checkbox" id="chkPin" checked> Auto-Pin no produto selecionado</label>
+    <label class="check"><input type="checkbox" id="chkChat" checked> Auto-Chat IA com variação humana</label>
+    <label class="check" style="color:#fca5a5;"><input type="checkbox" id="chkGuard" checked> 🛡️ Escudo Anti-Ban (pausa/encerra em alerta)</label>
+    <div class="row">
+      <label style="flex:1;margin:0;">Sessão (min, 0=livre):</label>
+      <input type="number" id="numMaxMin" min="0" value="60" style="width:90px;">
+    </div>
+    <label class="check" style="color:#bef264;"><input type="checkbox" id="chkAutoResume"> 🔄 Retomar live após descanso</label>
+    <div class="row">
+      <input type="number" id="numCooldownMin" min="5" value="20" title="Pausa entre lives (min)" placeholder="Pausa min">
+      <input type="number" id="numMaxSessions" min="1" max="12" value="4" title="Máximo de sessões por dia" placeholder="Sessões/dia">
+    </div>
+    <button id="btnApply" class="btn btn-primary">▶ Ativar na Live do TikTok</button>
+    <div id="status" class="status"></div>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
