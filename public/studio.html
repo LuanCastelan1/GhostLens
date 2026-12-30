@@ -10650,13 +10650,19 @@
             <div style="background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 16px; padding: 16px;">
               <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 10px;">
                 <div>
-                  <div style="font-size: 0.78rem; font-weight: 800; color: #fff;">Histórico da conta</div>
-                  <div style="font-size: 0.64rem; color: var(--text-muted);">Suas gerações ficam salvas na conta; selecione para ver na prévia</div>
+                  <div style="font-size: 0.78rem; font-weight: 800; color: #fff;">Galeria · últimas gerações</div>
+                  <div style="font-size: 0.64rem; color: var(--text-muted);">Salvas na sua conta, em qualquer aparelho. Clique numa miniatura para ver na prévia.</div>
                 </div>
                 <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end;">
                   <span id="creatorHistoryCount" style="font-size: 0.62rem; color: #64748b;">0 itens</span>
                   <button type="button" onclick="clearCreatorHistory()" style="background: transparent; border: 1px solid rgba(255,255,255,0.1); color: #94a3b8; font-size: 0.56rem; font-weight: 700; padding: 3px 6px; border-radius: 5px; cursor: pointer;">Limpar</button>
                 </div>
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
+                <button type="button" class="creator-history-add-btn" onclick="ghostGalleryFilter('all')">Tudo</button>
+                <button type="button" class="creator-history-add-btn" onclick="ghostGalleryFilter('image')">Fotos</button>
+                <button type="button" class="creator-history-add-btn" onclick="ghostGalleryFilter('video')">Vídeos</button>
+                <button type="button" class="creator-history-add-btn" onclick="ghostGalleryFilter('favorite')">Favoritos</button>
               </div>
               <div id="gridCreatorHistory" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 9px;"></div>
             </div>
@@ -11319,145 +11325,172 @@
       }
       window.selectCreatorRef = selectCreatorRef;
 
-      const CREATOR_HISTORY_CACHE_PREFIX = 'ghost_creator_history_v1:';
+      /* GALERIA DA CONTA (R2 por cliente): miniaturas das últimas gerações
+         vêm do servidor (media_gallery_list, URL assinada). Nada de
+         localStorage: trocou de aparelho, a galeria continua lá. */
       const creatorHistoryPersisted = new Set();
       let creatorHistoryOwnerId = null;
+      let currentCreatorGalleryItems = [];
+      let creatorGalleryFilter = 'all';
+      let creatorGalleryCursor = null;
+      let creatorGalleryStorageReady = true;
 
       function ensureCreatorHistoryOwner() {
         const uid = (currentUser && currentUser.id) || 'anon';
         if (creatorHistoryOwnerId !== uid) {
           creatorHistoryOwnerId = uid;
           currentCreatorHistory = [];
+          currentCreatorGalleryItems = [];
           creatorHistoryPersisted.clear();
+          // Limpa o cache antigo do navegador (migração: agora é bucket).
+          try { localStorage.removeItem(`ghost_creator_history_v1:${uid}`); } catch {}
         }
       }
 
-      function creatorHistoryCacheKey() {
-        const uid = (currentUser && currentUser.id) || 'anon';
-        return `${CREATOR_HISTORY_CACHE_PREFIX}${uid}`;
+      async function creatorGalleryApi(body) {
+        const token = await getSupabaseAccessToken();
+        if (!token) throw new Error('no_token');
+        const res = await fetch('/api/wavespeed_proxy', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify(body)
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || ('gallery_' + res.status));
+        return data;
       }
 
-      function readCreatorHistoryCache() {
-        try {
-          const items = JSON.parse(localStorage.getItem(creatorHistoryCacheKey()) || '[]');
-          return Array.isArray(items)
-            ? items.filter((url) => typeof url === 'string' && /^https:\/\//i.test(url)).slice(0, 60)
-            : [];
-        } catch {
-          return [];
-        }
+      function syncCreatorHistoryUrls() {
+        currentCreatorHistory = currentCreatorGalleryItems.map((it) => it.media_url).filter(Boolean);
       }
 
-      function writeCreatorHistoryCache() {
-        try {
-          const urls = currentCreatorHistory.filter((url) => /^https:\/\//i.test(url)).slice(0, 60);
-          if (urls.length) localStorage.setItem(creatorHistoryCacheKey(), JSON.stringify(urls));
-          else localStorage.removeItem(creatorHistoryCacheKey());
-        } catch {}
-      }
-
-      function persistCreatorHistory(url, meta = {}) {
+      async function persistCreatorHistory(url, meta = {}) {
         if (!/^https:\/\//i.test(url) || creatorHistoryPersisted.has(url)) return;
         creatorHistoryPersisted.add(url);
-        getSupabaseAccessToken().then((token) => {
-          if (!token) return;
-          fetch('/api/wavespeed_proxy', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-            body: JSON.stringify({
-              action: 'media_history_save',
-              media_url: url,
-              media_type: meta.type === 'video' || meta.type === 'audio' ? meta.type : 'image',
-              model: meta.model || currentCreatorModel,
-              prompt: meta.prompt || document.getElementById('txtCreatorPrompt')?.value?.slice(0, 2000) || '',
-              persona_id: meta.persona_id || currentCreatorProfileId,
-              persona_name: meta.persona_name || currentCreatorMusa
-            })
-          }).catch(() => {});
-        }).catch(() => {});
-      }
-
-      async function loadCreatorHistory() {
-        ensureCreatorHistoryOwner();
-        const cached = readCreatorHistoryCache();
-        if (cached.length) {
-          currentCreatorHistory = [...new Set([...cached, ...currentCreatorHistory])].slice(0, 60);
-          renderCreatorHistory();
-        }
         try {
-          const token = await getSupabaseAccessToken();
-          if (!token) return;
-          const res = await fetch('/api/wavespeed_proxy', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-            body: JSON.stringify({ action: 'media_history_list' })
+          const data = await creatorGalleryApi({
+            action: 'media_history_save',
+            media_url: url,
+            media_type: meta.type === 'video' || meta.type === 'audio' ? meta.type : 'image',
+            model: meta.model || currentCreatorModel,
+            prompt: meta.prompt || document.getElementById('txtCreatorPrompt')?.value?.slice(0, 2000) || '',
+            persona_id: meta.persona_id || currentCreatorProfileId,
+            persona_name: meta.persona_name || currentCreatorMusa
           });
-          const data = await res.json().catch(() => ({}));
-          if (!res.ok || !Array.isArray(data.items)) return;
-          const serverUrls = data.items
-            .map((item) => item && item.media_url)
-            .filter((url) => typeof url === 'string' && /^https:\/\//i.test(url));
-          currentCreatorHistory = [...new Set([...serverUrls, ...currentCreatorHistory])].slice(0, 60);
-          renderCreatorHistory();
-          writeCreatorHistoryCache();
+          // Troca a URL temporária pela URL assinada do bucket do cliente.
+          if (data && data.item && data.item.media_url) {
+            const idx = currentCreatorGalleryItems.findIndex((it) => it.media_url === url);
+            if (idx >= 0) currentCreatorGalleryItems[idx] = { ...currentCreatorGalleryItems[idx], ...data.item };
+            else currentCreatorGalleryItems.unshift(data.item);
+            syncCreatorHistoryUrls();
+            renderCreatorHistory();
+          }
         } catch {}
       }
+
+      async function loadCreatorHistory(append = false) {
+        ensureCreatorHistoryOwner();
+        try {
+          const data = await creatorGalleryApi({
+            action: 'media_gallery_list', limit: 60,
+            cursor: append ? creatorGalleryCursor : undefined,
+            media_type: creatorGalleryFilter === 'image' || creatorGalleryFilter === 'video' ? creatorGalleryFilter : undefined,
+            favorite: creatorGalleryFilter === 'favorite' ? true : undefined
+          });
+          creatorGalleryStorageReady = data.storage_ready !== false;
+          creatorGalleryCursor = data.next_cursor || null;
+          const items = Array.isArray(data.items) ? data.items : [];
+          currentCreatorGalleryItems = append
+            ? [...currentCreatorGalleryItems, ...items]
+            : items;
+          syncCreatorHistoryUrls();
+          renderCreatorHistory();
+        } catch { renderCreatorHistory(); }
+      }
       window.loadCreatorHistory = loadCreatorHistory;
+      window.ghostGalleryFilter = (f) => { creatorGalleryFilter = f; creatorGalleryCursor = null; loadCreatorHistory(); };
+      window.ghostGalleryMore = () => loadCreatorHistory(true);
+      window.ghostGalleryFavorite = async (i, event) => {
+        if (event) { event.preventDefault(); event.stopPropagation(); }
+        const it = currentCreatorGalleryItems[i]; if (!it || !it.id) return;
+        it.favorite = !it.favorite; renderCreatorHistory();
+        try { await creatorGalleryApi({ action: 'media_gallery_favorite', id: it.id, favorite: it.favorite }); }
+        catch { it.favorite = !it.favorite; renderCreatorHistory(); showToast('Favoritos liberam após a migração da galeria.', 3500); }
+      };
+      window.ghostGalleryDelete = async (i, event) => {
+        if (event) { event.preventDefault(); event.stopPropagation(); }
+        const it = currentCreatorGalleryItems[i]; if (!it) return;
+        if (!window.confirm('Apagar esta geração da sua conta? Não dá pra desfazer.')) return;
+        currentCreatorGalleryItems.splice(i, 1); syncCreatorHistoryUrls(); renderCreatorHistory();
+        if (!it.id) return;
+        try { await creatorGalleryApi({ action: 'media_gallery_delete', id: it.id }); showToast('Apagado da conta.', 2500); }
+        catch { showToast('Não consegui apagar agora. Tente de novo.', 3000); loadCreatorHistory(); }
+      };
 
       function renderCreatorHistory() {
         ensureCreatorHistoryOwner();
         const grid = document.getElementById('gridCreatorHistory');
         const count = document.getElementById('creatorHistoryCount');
         if (!grid) return;
-        if (count) count.innerText = `${currentCreatorHistory.length} itens`;
-
-        if (!currentCreatorHistory.length) {
-          grid.innerHTML = '<div style="grid-column: 1 / -1; font-size: 0.68rem; color: #64748b; padding: 12px 0;">Nenhum resultado ainda. Suas gerações aparecem aqui e ficam salvas na sua conta.</div>';
+        if (count) count.innerText = `${currentCreatorGalleryItems.length} itens salvos na conta`;
+        const warn = creatorGalleryStorageReady === false
+          ? '<div style="grid-column:1/-1;font-size:.68rem;color:#fbbf24;padding:8px 0">Armazenamento ainda não ligado: itens antigos podem expirar. Baixe os importantes.</div>' : '';
+        if (!currentCreatorGalleryItems.length) {
+          grid.innerHTML = warn + '<div style="grid-column: 1 / -1; font-size: 0.68rem; color: #64748b; padding: 12px 0;">Nenhuma geração ainda. Suas fotos e vídeos ficam salvos aqui, na sua conta, em qualquer aparelho.</div>';
           return;
         }
-
-        grid.innerHTML = currentCreatorHistory.map((u, i) => {
-          const isVideo = /\.(mp4|webm|mov)(\?|$)/i.test(u);
+        grid.innerHTML = warn + currentCreatorGalleryItems.map((it, i) => {
+          const u = it.media_url || '';
+          const isVideo = it.media_type === 'video' || /\.(mp4|webm|mov)(\?|$)/i.test(u);
+          const thumb = isVideo
+            ? `<video src="${ghostEsc(u)}" muted playsinline preload="metadata" style="width:100%;height:100%;object-fit:cover;display:block;pointer-events:none"></video><span style="position:absolute;bottom:6px;left:8px;color:#fff;font-size:.62rem;font-weight:800;text-shadow:0 1px 4px #000">▶ VÍDEO</span>`
+            : `<img draggable="true" title="Arraste para o card ou clique para ver" src="${ghostEsc(it.thumb_url || u)}" alt="Geração ${i + 1}" loading="lazy" decoding="async" style="width:100%;height:100%;object-fit:cover;display:block;" onerror="this.style.opacity='0.25';">`;
           return `
-          <div class="creator-history-item" onclick="selectCreatorHistoryItem(${i})" style="width: 100%; border-radius: 8px; border: 1px solid rgba(255,255,255,0.08); background: #000; cursor: pointer; transition: 0.15s; padding: ${isVideo ? '0' : '0 6px 6px'}; box-sizing: border-box;">
-            <div style="width: 100%; aspect-ratio: 1; border-radius: 8px; overflow: hidden;">
-            ${isVideo ? '<span class="creator-history-video">▶ Vídeo</span>' : `<img draggable="true" title="Arraste para o card ou clique para ver" src="${ghostEsc(u)}" alt="Imagem do histórico ${i + 1}" loading="lazy" decoding="async" style="width:100%;height:100%;object-fit:cover;display:block;" onerror="this.style.opacity='0.25';">`}
+          <div class="creator-history-item" onclick="selectCreatorHistoryItem(${i})" style="width: 100%; border-radius: 8px; border: 1px solid rgba(255,255,255,0.08); background: #000; cursor: pointer; transition: 0.15s; padding: 0 6px 6px; box-sizing: border-box;">
+            <div style="width: 100%; aspect-ratio: 1; border-radius: 8px; overflow: hidden; position: relative;">
+              ${thumb}
+              ${it.favorite ? '<span style="position:absolute;top:6px;right:8px;color:#bef264;font-size:14px;text-shadow:0 1px 4px #000">★</span>' : ''}
             </div>
-            ${isVideo ? '' : `<button type="button" class="creator-history-add-btn" onclick="addGeneratedHistoryPhotoToCard(${i}, event)">Adicionar ao card</button>`}
+            <div style="display:flex;gap:4px;margin-top:6px;">
+              ${isVideo ? '' : `<button type="button" class="creator-history-add-btn" style="flex:1" onclick="addGeneratedHistoryPhotoToCard(${i}, event)">Adicionar ao card</button>`}
+              <a class="creator-history-add-btn" style="flex:1;text-align:center;text-decoration:none" href="${ghostEsc(u)}" download target="_blank" rel="noopener" onclick="event.stopPropagation()">Baixar</a>
+              <button type="button" class="creator-history-add-btn" onclick="ghostGalleryFavorite(${i}, event)" title="Favoritar">★</button>
+              <button type="button" class="creator-history-add-btn" onclick="ghostGalleryDelete(${i}, event)" title="Apagar">✕</button>
+            </div>
+            <div style="font-size:.6rem;color:#64748b;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${ghostEsc(it.persona_name || '')}${it.created_at ? ' · ' + new Date(it.created_at).toLocaleDateString('pt-BR') : ''}</div>
           </div>`;
-        }).join('');
+        }).join('') + (creatorGalleryCursor
+          ? '<button type="button" class="creator-history-add-btn" style="grid-column:1/-1" onclick="ghostGalleryMore()">Carregar mais</button>' : '');
       }
       window.renderCreatorHistory = renderCreatorHistory;
 
       function addCreatorHistory(url, meta = {}) {
         if (!url) return;
         ensureCreatorHistoryOwner();
-        currentCreatorHistory = [url, ...currentCreatorHistory.filter((u) => u !== url)].slice(0, 60);
+        // Miniatura otimista imediata; persist troca pela URL do bucket.
+        currentCreatorGalleryItems = [
+          { media_url: url, media_type: meta.type || (/\.(mp4|webm|mov)(\?|$)/i.test(url) ? 'video' : 'image'), persona_name: meta.persona_name || currentCreatorMusa, created_at: new Date().toISOString() },
+          ...currentCreatorGalleryItems.filter((it) => it.media_url !== url)
+        ].slice(0, 60);
+        syncCreatorHistoryUrls();
         renderCreatorHistory();
-        writeCreatorHistoryCache();
         persistCreatorHistory(url, meta);
       }
       window.addCreatorHistory = addCreatorHistory;
 
       async function clearCreatorHistory() {
-        if (!currentCreatorHistory.length) return;
-        if (!window.confirm('Apagar o histórico da sua conta? Essa ação não pode ser desfeita.')) return;
+        if (!currentCreatorGalleryItems.length) return;
+        if (!window.confirm('Apagar toda a galeria da sua conta? Essa ação não pode ser desfeita.')) return;
+        currentCreatorGalleryItems = [];
         currentCreatorHistory = [];
         creatorHistoryPersisted.clear();
-        writeCreatorHistoryCache();
         renderCreatorHistory();
         try {
-          const token = await getSupabaseAccessToken();
-          if (!token) return;
-          const res = await fetch('/api/wavespeed_proxy', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-            body: JSON.stringify({ action: 'media_history_clear' })
-          });
-          if (!res.ok) throw new Error('media_history_clear_failed');
-          showToast('Histórico apagado da conta.', 3000);
+          await creatorGalleryApi({ action: 'media_history_clear' });
+          showToast('Galeria apagada da conta.', 3000);
         } catch {
-          showToast('Histórico limpo neste navegador. Tente limpar a conta novamente.', 4000);
+          showToast('Não consegui apagar a conta agora. Tente novamente.', 4000);
+          loadCreatorHistory();
         }
       }
       window.clearCreatorHistory = clearCreatorHistory;
@@ -17327,7 +17360,8 @@ N/A`;
       function selectCreatorHistoryItem(index) {
         const url = (currentCreatorHistory || [])[index];
         if (!url) return;
-        setCreatorPreviewMedia(url, /\.(mp4|webm|mov)(\?|$)/i.test(url) ? 'video' : 'image', false);
+        const item = (typeof currentCreatorGalleryItems !== 'undefined' && currentCreatorGalleryItems[index]) || null;
+        setCreatorPreviewMedia(url, item && item.media_type === 'video' ? 'video' : /\.(mp4|webm|mov)(\?|$)/i.test(url) ? 'video' : 'image', false);
         document.querySelectorAll('#gridCreatorHistory > div').forEach((el, i) => {
           el.style.borderColor = i === index ? 'var(--accent-lime)' : 'rgba(255,255,255,0.08)';
         });

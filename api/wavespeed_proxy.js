@@ -42,6 +42,7 @@ const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
 const OWNER_USER_ID = process.env.GHOSTLENS_OWNER_USER_ID || '';
 const BLOCKED_OWNER_SESSION_ID = process.env.GHOSTLENS_BLOCKED_OWNER_SESSION_ID || '';
 const mediaAccess = require('../lib/media-access');
+const gallery = require('../lib/gallery-actions');
 
 const TTS_MODEL = 'wavespeed-ai/qwen3-tts/text-to-speech';
 const TTS_VOICES = new Set(['Vivian', 'Serena', 'Ono_Anna', 'Sohee', 'Uncle_Fu', 'Dylan', 'Eric', 'Ryan', 'Aiden']);
@@ -104,6 +105,35 @@ function isAdminUser(user) {
   if (!user?.id || !user.email_confirmed_at) return false;
   if (user.id === OWNER_USER_ID) return user.ghostlensOwnerSession === true;
   return user.app_metadata?.role === 'admin';
+}
+
+function galleryPlan(user) { return isAdminUser(user) ? 'admin' : 'starter'; }
+
+/** Archive a finished generation into the client's R2 gallery (server-side,
+ *  even if the browser closed). Dedup by content hash; flag on the
+ *  generation record so repeat polls do not re-download. Never throws. */
+async function archiveFinishedGeneration(user, taskId, payload) {
+  try {
+    if (!payload || payload.status !== 'success') return null;
+    const recs = await supabaseRest(`ghost_generations?select=id,metadata,workflow_key&user_id=eq.${encodeURIComponent(user.id)}&task_id=eq.${encodeURIComponent(taskId)}&limit=1`).catch(() => []);
+    const rec = Array.isArray(recs) && recs[0];
+    if (rec && rec.metadata && rec.metadata.gallery_archived) return null;
+    const results = await gallery.archiveGenerationOutputs({
+      supabaseRest, user, payload,
+      meta: { task_id: taskId, model: (rec && rec.workflow_key) || null },
+      plan: galleryPlan(user)
+    });
+    if (rec && results.some((r) => r.archived)) {
+      await supabaseRest(`ghost_generations?id=eq.${encodeURIComponent(rec.id)}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ metadata: { ...(rec.metadata || {}), gallery_archived: true } })
+      }).catch(() => {});
+    }
+    return results;
+  } catch (err) {
+    console.warn('[gallery] archive:', err.message);
+    return null;
+  }
 }
 
 async function getPersonaForUser(user, clientKey) {
@@ -1664,7 +1694,7 @@ module.exports = async (req, res) => {
     const externalRequest = (action === 'creator_generate' && modelFor(body.engine_key || body.workflow_key || body.model)) ||
       (action === 'creator_status' && typeof body.task_id === 'string' && body.task_id.startsWith('kie:'));
     const requestedBonus = action === 'creator_generate' ? bonusKind(body, getRunningHubCatalog()) : null;
-    const historyAction = ['media_history_list', 'media_history_save', 'media_history_clear'].includes(action);
+    const historyAction = ['media_history_list', 'media_history_save', 'media_history_clear', 'media_gallery_list', 'media_gallery_delete', 'media_gallery_favorite'].includes(action);
     const entitled = (externalRequest || historyAction) ? false : await isEntitled(user);
     const bonusTask = !externalRequest && action === 'creator_status' && await findBonusTask(user, body.task_id);
     // A successful debit can leave a user at zero. Allow them to finish polling
@@ -1879,15 +1909,33 @@ module.exports = async (req, res) => {
       }
     }
 
-    if (action === 'media_history_list') {
+    if (action === 'media_history_list' || action === 'media_gallery_list') {
       try {
-        const rows = await supabaseRest(
-          `ghost_media_history?user_id=eq.${user.id}&select=id,media_url,media_type,model,prompt,persona_id,persona_name,created_at&order=created_at.desc&limit=60`
-        );
-        return res.status(200).json({ items: Array.isArray(rows) ? rows : [] });
+        const data = await gallery.listGallery({ supabaseRest, user, body });
+        return res.status(200).json(data);
       } catch (err) {
         console.warn('[media_history] list:', err.message);
         return res.status(200).json({ items: [], storage_ready: false });
+      }
+    }
+
+    if (action === 'media_gallery_delete') {
+      try {
+        const data = await gallery.deleteItem({ supabaseRest, user, id: String(body.id || '') });
+        return res.status(data.ok ? 200 : 404).json(data);
+      } catch (err) {
+        console.warn('[gallery] delete:', err.message);
+        return res.status(503).json({ error: 'gallery_delete_failed' });
+      }
+    }
+
+    if (action === 'media_gallery_favorite') {
+      try {
+        const data = await gallery.setFavorite({ supabaseRest, user, id: String(body.id || ''), favorite: body.favorite });
+        return res.status(200).json(data);
+      } catch (err) {
+        console.warn('[gallery] favorite:', err.message);
+        return res.status(503).json({ error: 'gallery_favorite_failed', message: 'Favoritos liberam apos a migracao da galeria.' });
       }
     }
 
@@ -1901,27 +1949,44 @@ module.exports = async (req, res) => {
       const mediaType = ['image', 'video', 'audio'].includes(String(body.media_type))
         ? String(body.media_type)
         : 'image';
-      const doc = {
-        user_id: user.id,
-        persona_id: body.persona_id ? String(body.persona_id).slice(0, 120) : null,
-        persona_name: body.persona_name ? String(body.persona_name).slice(0, 120) : null,
-        media_url: mediaUrl,
-        media_type: mediaType,
-        model: body.model ? String(body.model).slice(0, 120) : null,
-        prompt: body.prompt ? String(body.prompt).slice(0, 2000) : null
-      };
       try {
+        // Bytes go to the client's private R2 folder; the provider URL is
+        // only a source. If archiving fails, keep the legacy URL row so the
+        // generation is never lost silently.
+        try {
+          const result = await gallery.archiveAndSave({
+            supabaseRest, user, sourceUrl: mediaUrl, mediaType,
+            meta: {
+              persona_id: body.persona_id, persona_name: body.persona_name,
+              model: body.model, prompt: body.prompt, task_id: body.task_id
+            },
+            plan: galleryPlan(user)
+          });
+          if (result.archived) return res.status(200).json({ item: result.item, archived: true, deduped: Boolean(result.deduped) });
+          console.warn('[gallery] not archived:', result.reason);
+        } catch (archiveErr) {
+          console.warn('[gallery] archive failed, keeping URL row:', archiveErr.message);
+        }
+        const doc = {
+          user_id: user.id,
+          persona_id: body.persona_id ? String(body.persona_id).slice(0, 120) : null,
+          persona_name: body.persona_name ? String(body.persona_name).slice(0, 120) : null,
+          media_url: mediaUrl,
+          media_type: mediaType,
+          model: body.model ? String(body.model).slice(0, 120) : null,
+          prompt: body.prompt ? String(body.prompt).slice(0, 2000) : null
+        };
         const existing = await supabaseRest(
           `ghost_media_history?user_id=eq.${user.id}&media_url=eq.${encodeURIComponent(mediaUrl)}&select=id,created_at&limit=1`
         );
         if (Array.isArray(existing) && existing.length) {
-          return res.status(200).json({ item: existing[0], deduped: true });
+          return res.status(200).json({ item: existing[0], deduped: true, archived: false });
         }
         const inserted = await supabaseRest('ghost_media_history', {
           method: 'POST',
           body: JSON.stringify(doc)
         });
-        return res.status(200).json({ item: Array.isArray(inserted) ? inserted[0] : inserted });
+        return res.status(200).json({ item: Array.isArray(inserted) ? inserted[0] : inserted, archived: false });
       } catch (err) {
         console.warn('[media_history] save:', err.message);
         return res.status(503).json({ error: 'media_history_not_configured', message: 'Rode o arquivo MEDIA_HISTORY.sql no Supabase.' });
@@ -1930,8 +1995,8 @@ module.exports = async (req, res) => {
 
     if (action === 'media_history_clear') {
       try {
-        await supabaseRest(`ghost_media_history?user_id=eq.${user.id}`, { method: 'DELETE' });
-        return res.status(200).json({ ok: true });
+        const data = await gallery.clearGallery({ supabaseRest, user });
+        return res.status(200).json(data);
       } catch (err) {
         console.warn('[media_history] clear:', err.message);
         return res.status(503).json({ error: 'media_history_not_configured', message: 'Rode o arquivo MEDIA_HISTORY.sql no Supabase.' });
@@ -2478,6 +2543,7 @@ module.exports = async (req, res) => {
       if (typeof body.task_id === 'string' && body.task_id.startsWith('kie:')) {
         const result = await queryExternal(body.task_id, user);
         await finishCommunityRun(body.task_id, user, result);
+        if (result.status === 200 && result.payload) await archiveFinishedGeneration(user, body.task_id, result.payload);
         return res.status(result.status).json(result.payload);
       }
       const result = await queryCreatorTask(body.task_id);
@@ -2508,6 +2574,7 @@ module.exports = async (req, res) => {
           }
         }
         await finishCommunityRun(body.task_id, user, result);
+        await archiveFinishedGeneration(user, body.task_id, result.payload);
       }
       return res.status(result.status).json(result.payload);
     }
