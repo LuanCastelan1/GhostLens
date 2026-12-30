@@ -74,7 +74,7 @@
   function resetAdjustments() {
     turn = 0;
     foregroundMask = null;
-    cutout.textContent = 'Remover fundo de retrato';
+    cutout.textContent = 'Remover fundo';
     form.reset();
     const scale = Math.min(1, 8192 / Math.max(source.naturalWidth, source.naturalHeight),
       Math.sqrt(maxPixels / (source.naturalWidth * source.naturalHeight)));
@@ -130,6 +130,100 @@
     controls.height.value = width;
     schedulePreview();
   });
+
+  function loadImage(sourceUrl) {
+    return new Promise((resolve, reject) => {
+      const image = new Image();
+      image.crossOrigin = 'anonymous';
+      image.onload = () => resolve(image);
+      image.onerror = () => reject(new Error('image_load_failed'));
+      image.src = sourceUrl;
+    });
+  }
+
+  function maskCanvasFromResult(result) {
+    const masks = result.confidenceMasks || [];
+    const person = masks.length === 1 ? masks[0] : masks[1];
+    if (!person) throw new Error('mask_missing');
+    const probabilities = person.getAsFloat32Array();
+    const mask = document.createElement('canvas');
+    mask.width = person.width;
+    mask.height = person.height;
+    const context = mask.getContext('2d');
+    const pixels = context.createImageData(mask.width, mask.height);
+    let covered = 0;
+    for (let i = 0; i < probabilities.length; i++) {
+      const alpha = Math.round(255 * Math.max(0, Math.min(1, (probabilities[i] - .2) / .65)));
+      pixels.data[i * 4 + 3] = alpha;
+      if (alpha > 127) covered++;
+    }
+    context.putImageData(pixels, 0, 0);
+    return { mask, coverage: probabilities.length ? covered / probabilities.length : 0 };
+  }
+
+  async function segmentPerson(image) {
+    const segmenter = await getSegmenter();
+    return new Promise((resolve, reject) => {
+      try {
+        segmenter.segment(image, result => {
+          try { resolve(maskCanvasFromResult(result)); } catch (error) { reject(error); }
+        });
+      } catch (error) { reject(error); }
+    });
+  }
+
+  // Cutout de referência: script no navegador (segmentação da pessoa),
+  // não é workflow pago. Devolve PNG com fundo transparente, aparado.
+  async function cutoutToPng(sourceUrl, options = {}) {
+    if (!sourceUrl) throw new Error('image_required');
+    const image = await loadImage(sourceUrl);
+    const { mask, coverage } = await segmentPerson(image);
+    if (coverage < .005) throw new Error('person_not_found');
+    if (coverage > .985) throw new Error('background_not_separated');
+    const maxSide = Math.min(Math.max(Number(options.maxSide) || 2048, 256), 4096);
+    const scale = Math.min(1, maxSide / Math.max(image.naturalWidth, image.naturalHeight));
+    const width = Math.max(1, Math.round(image.naturalWidth * scale));
+    const height = Math.max(1, Math.round(image.naturalHeight * scale));
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const context = canvas.getContext('2d', { willReadFrequently: true });
+    context.imageSmoothingQuality = 'high';
+    context.drawImage(image, 0, 0, width, height);
+    context.globalCompositeOperation = 'destination-in';
+    context.drawImage(mask, 0, 0, width, height);
+    context.globalCompositeOperation = 'source-over';
+    let output = canvas;
+    if (options.trim !== false) {
+      const pixels = context.getImageData(0, 0, width, height).data;
+      let minX = width, minY = height, maxX = -1, maxY = -1;
+      for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x++) {
+          if (pixels[(y * width + x) * 4 + 3] > 12) {
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
+          }
+        }
+      }
+      if (maxX < 0) throw new Error('person_not_found');
+      const pad = Math.round(Math.max(width, height) * .012);
+      minX = Math.max(0, minX - pad); minY = Math.max(0, minY - pad);
+      maxX = Math.min(width - 1, maxX + pad); maxY = Math.min(height - 1, maxY + pad);
+      output = document.createElement('canvas');
+      output.width = maxX - minX + 1;
+      output.height = maxY - minY + 1;
+      output.getContext('2d').drawImage(canvas, minX, minY, output.width, output.height, 0, 0, output.width, output.height);
+    }
+    return {
+      dataUrl: output.toDataURL('image/png'),
+      width: output.width,
+      height: output.height,
+      coverage
+    };
+  }
+
   function getSegmenter() {
     const sdk = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21';
     segmenterPromise ??= import(sdk + '/vision_bundle.mjs')
@@ -153,7 +247,7 @@
   cutout.addEventListener('click', async () => {
     if (foregroundMask) {
       foregroundMask = null;
-      cutout.textContent = 'Remover fundo de retrato';
+      cutout.textContent = 'Remover fundo';
       schedulePreview();
       return;
     }
@@ -161,29 +255,15 @@
     cutout.disabled = reset.disabled = submit.disabled = true;
     message.textContent = 'Separando a pessoa do fundo…';
     try {
-      const segmenter = await getSegmenter();
+      const { mask, coverage } = await segmentPerson(source);
       if (request !== version) return;
-      segmenter.segment(source, result => {
-        const masks = result.confidenceMasks || [];
-        const person = masks.length === 1 ? masks[0] : masks[1];
-        if (!person) throw new Error('mask_missing');
-        const probabilities = person.getAsFloat32Array();
-        const mask = document.createElement('canvas');
-        mask.width = person.width;
-        mask.height = person.height;
-        const context = mask.getContext('2d');
-        const pixels = context.createImageData(mask.width, mask.height);
-        for (let i = 0; i < probabilities.length; i++) {
-          pixels.data[i * 4 + 3] = Math.round(255 * Math.max(0, Math.min(1, (probabilities[i] - .2) / .65)));
-        }
-        context.putImageData(pixels, 0, 0);
-        foregroundMask = mask;
-      });
+      if (coverage < .005) throw new Error('person_not_found');
+      foregroundMask = mask;
       cutout.textContent = 'Restaurar fundo';
       message.textContent = '';
       schedulePreview();
     } catch {
-      if (request === version) message.textContent = 'Não foi possível recortar o retrato neste navegador.';
+      if (request === version) message.textContent = 'Não achei a pessoa nessa foto. Use uma foto da musa em destaque.';
     } finally {
       if (request === version) cutout.disabled = reset.disabled = submit.disabled = false;
     }
@@ -241,6 +321,7 @@
   });
 
   window.GhostPhotoEditor = {
+    cutout: cutoutToPng,
     open(url) {
       if (!dialog.open) dialog.showModal();
       filePicker.hidden = true;

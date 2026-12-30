@@ -1682,7 +1682,7 @@
   <script defer src="/brand/admin-crm.js"></script>
   <script src="/brand/admin-customers.js?v=2" defer></script>
   <link rel="stylesheet" href="/creator-photo-editor.css">
-  <script src="/creator-photo-editor.js" defer></script>
+  <script src="/creator-photo-editor.js?v=cutout1" defer></script>
   <link rel="stylesheet" href="/brand/workspace-home.css?v=media-tools-graphite">
   <link rel="stylesheet" href="/brand/creator-workspace.css?v=creator-vitrine">
   <link rel="stylesheet" href="/brand/lora-intake.css?v=3">
@@ -9025,6 +9025,7 @@
       let currentCreatorAspectRatio = '3:4';
       let currentCreatorMediaUrl = CREATOR_PLACEHOLDER;
       let creatorPhotoWithExif = null;
+      let creatorCutoutOriginalUrl = null;
       let currentCreatorRefs = [];
       let currentCreatorHistory = [];
       let currentLockedTemplatePrompt = '';
@@ -9738,6 +9739,7 @@
                     </label>
                   </div>
                 </div>
+                <button type="button" id="btnComposerCutout" hidden onclick="cutoutCreatorReference('composer', this)" style="align-self:flex-start;background:rgba(190,242,100,0.12);border:1px solid rgba(190,242,100,0.35);color:var(--accent-lime);font-size:0.62rem;font-weight:800;padding:6px 9px;border-radius:6px;cursor:pointer;">Remover fundo da musa · PNG</button>
                 <div id="lblEditorModeNote" style="display: none; font-size: 0.58rem; color: #94a3b8; line-height: 1.35; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06); border-radius: 7px; padding: 7px 9px;"></div>
                 <div id="boxEditorPosePresetRow" style="display: none; align-items: center; justify-content: space-between; gap: 8px; background: rgba(190,242,100,0.06); border: 1px solid rgba(190,242,100,0.2); border-radius: 8px; padding: 8px 10px;">
                   <div>
@@ -9819,6 +9821,7 @@
                     <span style="font-size: 0.6rem; font-weight: 700;">Foto da musa · clique ou arraste</span>
                   </label>
                 </div>
+                <button type="button" id="btnPoseCutout" hidden onclick="cutoutCreatorReference('pose', this)" style="align-self:flex-start;background:rgba(190,242,100,0.12);border:1px solid rgba(190,242,100,0.35);color:var(--accent-lime);font-size:0.62rem;font-weight:800;padding:6px 9px;border-radius:6px;cursor:pointer;">Remover fundo da musa · PNG</button>
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
                   <div id="poseSlot1">
                     <div style="font-size: 0.6rem; color: #94a3b8; margin-bottom: 3px;">Pose 1</div>
@@ -10205,6 +10208,7 @@
                     <span id="markRefToVideoPhoto" aria-hidden="true" style="font-size:1.6rem; line-height:1; color:var(--accent-lime);">+</span>
                     <span id="labelRefToVideoPhoto" style="font-size:.72rem; font-weight:750;">Foto de referência</span>
                   </button>
+                  <button class="creator-swap-remove-photo" type="button" id="btnCreatorRefCutout" hidden onclick="cutoutCreatorReference('ref0', this)" title="Recorta a musa da referência, fundo transparente">Remover fundo</button>
                   <button class="creator-swap-remove-photo" type="button" onclick="removeCreatorRef(0)">Remover foto</button>
                 </div>
                 <div id="boxVideoEndPhoto" data-ghost-drop="creator-ref-1" title="Clique ou arraste a foto final aqui" style="display:none; align-items:center; gap:8px;">
@@ -10622,6 +10626,7 @@
 
               <div class="creator-result-actions" style="width: 100%; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border-subtle); display: flex; gap: 8px; flex-wrap: wrap; justify-content: center;">
                 <button type="button" id="btnCreatorAddToCard" class="creator-add-to-card-btn" hidden onclick="addCurrentGeneratedPhotoToCard()">Adicionar ao card</button>
+                <button type="button" id="btnCreatorCutout" class="creator-add-to-card-btn" hidden onclick="cutoutCurrentCreatorPhoto()" title="Recorta a musa e deixa o fundo transparente (PNG), sem gastar créditos">Remover fundo · PNG</button>
                 <button type="button" id="btnCreatorEditPhoto" class="creator-photo-button" hidden onclick="openCreatorPhotoEditor()">Editar imagem</button>
                 <button type="button" id="btnOpenGhostStudio" hidden onclick="sendToVideoEditor()" style="background: #1a1c26; border: 1px solid rgba(255,255,255,0.09); color: #cbd5e1; font-weight: 600; font-size: 0.72rem; padding: 9px 12px; border-radius: 8px; cursor: pointer;">Enviar para o Ghost Studio</button>
                 <button type="button" onclick="downloadCreatorMedia()" style="background: #1a1c26; border: 1px solid rgba(255,255,255,0.09); color: #cbd5e1; font-weight: 600; font-size: 0.72rem; padding: 9px 12px; border-radius: 8px; cursor: pointer;">Baixar</button>
@@ -10919,6 +10924,7 @@
             : currentCreatorModel === premiumVideoModel ? '<Picture 1>'
             : creatorVideoPhotoCount[currentCreatorModel] === 2 ? 'Foto inicial' : 'Foto de referência';
           document.getElementById('labelRefToVideoPhoto').textContent = photo ? `Trocar ${label}` : label;
+          const refCutoutBtn = document.getElementById('btnCreatorRefCutout'); if (refCutoutBtn) refCutoutBtn.hidden = !photo;
         }
         const end = document.getElementById('imgVideoEndPhoto');
         if (end) {
@@ -11021,6 +11027,7 @@
           if (!response.ok) throw new Error('fetch_failed');
           const blob = await response.blob();
           if (!/^image\//.test(blob.type || '')) throw new Error('not_image');
+          if (blob.type === 'image/png') return await ghostResizePngPreserveAlpha(blob, 1536);
           return await ghostCompressImage(blob, 1536, 0.9);
         } catch (e) {
           return url;
@@ -11073,6 +11080,153 @@
         finally { if (btn) { btn.disabled = false; btn.textContent = original || 'Adicionar ao card'; } }
       }
       window.addGeneratedHistoryPhotoToCard = addGeneratedHistoryPhotoToCard;
+
+
+      /* ─── CUTOUT DA MUSA (remover fundo) ───
+         Script no navegador: segmenta a pessoa e gera PNG transparente.
+         Não é workflow pago nem gasta créditos. Produto/objeto sozinho
+         ainda não recorta bem — isso fica pro swap de produto depois. */
+      function ghostResizePngPreserveAlpha(blob, maxSide = 1536) {
+        return new Promise((resolve, reject) => {
+          const url = URL.createObjectURL(blob);
+          const img = new Image();
+          img.onload = () => {
+            try {
+              const scale = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
+              const canvas = document.createElement('canvas');
+              canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+              canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+              canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+              resolve(canvas.toDataURL('image/png'));
+            } catch (e) { reject(e); } finally { URL.revokeObjectURL(url); }
+          };
+          img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('png_load_failed')); };
+          img.src = url;
+        });
+      }
+      window.ghostResizePngPreserveAlpha = ghostResizePngPreserveAlpha;
+
+      async function ghostCutoutPhoto(sourceUrl, maxSide = 2048) {
+        if (!window.GhostPhotoEditor || typeof window.GhostPhotoEditor.cutout !== 'function') {
+          throw new Error('cutout_unavailable');
+        }
+        return window.GhostPhotoEditor.cutout(sourceUrl, { maxSide, trim: true });
+      }
+
+      async function ghostSaveCutoutToGallery(dataUrl) {
+        // PNG grande estoura o corpo da requisição: reduz só a cópia da galeria.
+        let upload = dataUrl;
+        if (upload.length > 3800000) {
+          const blob = await (await fetch(dataUrl)).blob();
+          upload = await ghostResizePngPreserveAlpha(blob, 1280);
+        }
+        if (upload.length > 4000000) return null;
+        const data = await creatorGalleryApi({
+          action: 'media_gallery_upload',
+          media_data: upload,
+          model: 'ghost_cutout',
+          prompt: 'Cutout da musa · fundo transparente',
+          persona_id: currentCreatorProfileId,
+          persona_name: currentCreatorMusa
+        });
+        if (data && data.item) {
+          currentCreatorGalleryItems = [data.item, ...currentCreatorGalleryItems.filter((it) => it.id !== data.item.id)].slice(0, 60);
+          syncCreatorHistoryUrls();
+          renderCreatorHistory();
+          return data.item;
+        }
+        return null;
+      }
+
+      function ghostCutoutErrorToast(error) {
+        if (error && error.message === 'person_not_found') {
+          showToast('Não achei a musa nessa foto. Use uma foto com ela em destaque.', 5000);
+        } else if (error && error.message === 'background_not_separated') {
+          showToast('O fundo está colado na musa nessa foto. Tente outra foto dela.', 5000);
+        } else {
+          showToast('Não consegui remover o fundo agora. Tente de novo.', 4500);
+        }
+      }
+
+      async function cutoutCurrentCreatorPhoto() {
+        const btn = document.getElementById('btnCreatorCutout');
+        if (!currentCreatorMediaUrl || currentCreatorMediaUrl === CREATOR_PLACEHOLDER || (btn && btn.disabled)) return;
+        if (creatorCutoutOriginalUrl) {
+          const original = creatorCutoutOriginalUrl;
+          creatorCutoutOriginalUrl = null;
+          setCreatorPreviewMedia(original, 'image', false);
+          showToast('Fundo restaurado.', 3000);
+          return;
+        }
+        const source = currentCreatorMediaUrl;
+        const originalLabel = btn ? btn.textContent : '';
+        if (btn) { btn.disabled = true; btn.textContent = 'Recortando a musa…'; }
+        try {
+          const result = await ghostCutoutPhoto(source, 2048);
+          if (source !== currentCreatorMediaUrl) return;
+          creatorCutoutOriginalUrl = source;
+          setCreatorPreviewMedia(result.dataUrl, 'image', false);
+          showToast('Fundo removido · PNG transparente. Use Adicionar ao card ou Baixar.', 5000);
+          ghostSaveCutoutToGallery(result.dataUrl)
+            .then((item) => { if (item) showToast('Cutout salvo na sua galeria.', 3500); })
+            .catch(() => showToast('Cutout pronto, mas não salvou na galeria. Baixe o PNG.', 5000));
+        } catch (error) {
+          ghostCutoutErrorToast(error);
+        } finally {
+          if (btn) { btn.disabled = false; if (!creatorCutoutOriginalUrl) btn.textContent = originalLabel || 'Remover fundo · PNG'; }
+        }
+      }
+      window.cutoutCurrentCreatorPhoto = cutoutCurrentCreatorPhoto;
+
+      async function cutoutHistoryPhoto(index, event) {
+        if (event) { event.preventDefault(); event.stopPropagation(); }
+        const item = (currentCreatorGalleryItems || [])[index];
+        const url = item && item.media_url;
+        if (!url) return;
+        const btn = event && event.currentTarget;
+        const originalLabel = btn ? btn.textContent : '';
+        if (btn) { btn.disabled = true; btn.textContent = 'Recortando…'; }
+        try {
+          const result = await ghostCutoutPhoto(url, 2048);
+          creatorCutoutOriginalUrl = url;
+          setCreatorPreviewMedia(result.dataUrl, 'image', false);
+          document.getElementById('creatorPreviewCanvas')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          showToast('Fundo removido · PNG transparente na prévia.', 4500);
+          ghostSaveCutoutToGallery(result.dataUrl).catch(() => {});
+        } catch (error) {
+          ghostCutoutErrorToast(error);
+        } finally {
+          if (btn) { btn.disabled = false; btn.textContent = originalLabel || 'Remover fundo · PNG'; }
+        }
+      }
+      window.cutoutHistoryPhoto = cutoutHistoryPhoto;
+
+      async function cutoutCreatorReference(target, btn) {
+        const source = target === 'composer' ? currentComposerCharacter
+          : target === 'pose' ? currentPoseMuse
+          : currentCreatorRefs[0];
+        if (!source || (btn && btn.disabled)) { showToast('Envie a foto da musa primeiro.', 3500); return; }
+        const originalLabel = btn ? btn.textContent : '';
+        if (btn) { btn.disabled = true; btn.textContent = 'Recortando…'; }
+        try {
+          const result = await ghostCutoutPhoto(source, 1536);
+          if (target === 'composer') {
+            currentComposerCharacter = result.dataUrl;
+            composerDropPreview('composerCharacterDrop', result.dataUrl);
+          } else if (target === 'pose') {
+            currentPoseMuse = result.dataUrl;
+            composerDropPreview('poseMuseDrop', result.dataUrl);
+          } else {
+            ghostApplyPhotoToCard(result.dataUrl);
+          }
+          showToast('Referência recortada · fundo transparente (PNG).', 4500);
+        } catch (error) {
+          ghostCutoutErrorToast(error);
+        } finally {
+          if (btn) { btn.disabled = false; btn.textContent = originalLabel || 'Remover fundo'; }
+        }
+      }
+      window.cutoutCreatorReference = cutoutCreatorReference;
 
       async function ghostAddPhotoFileToCard(files) {
         const images = Array.from(files || []).filter((f) => /^image\//.test(f.type || ''));
@@ -11458,7 +11612,8 @@
               <button type="button" class="creator-history-add-btn" onclick="ghostGalleryFavorite(${i}, event)" title="Favoritar">★</button>
               <button type="button" class="creator-history-add-btn" onclick="ghostGalleryDelete(${i}, event)" title="Apagar">✕</button>
             </div>
-            <div style="font-size:.6rem;color:#64748b;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${ghostEsc(it.persona_name || '')}${it.created_at ? ' · ' + new Date(it.created_at).toLocaleDateString('pt-BR') : ''}</div>
+            ${isVideo ? '' : `<button type="button" class="creator-history-add-btn" style="width:100%;margin-top:4px" onclick="cutoutHistoryPhoto(${i}, event)">Remover fundo · PNG</button>`}
+              <div style="font-size:.6rem;color:#64748b;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${ghostEsc(it.persona_name || '')}${it.created_at ? ' · ' + new Date(it.created_at).toLocaleDateString('pt-BR') : ''}</div>
           </div>`;
         }).join('') + (creatorGalleryCursor
           ? '<button type="button" class="creator-history-add-btn" style="grid-column:1/-1" onclick="ghostGalleryMore()">Carregar mais</button>' : '');
@@ -12443,13 +12598,19 @@
         const downloadExif = document.getElementById('btnCreatorDownloadExif');
         if (downloadExif) downloadExif.hidden = true;
         const photoReady = type === 'image' && url !== CREATOR_PLACEHOLDER;
-        for (const id of ['btnCreatorAddToCard', 'btnCreatorEditPhoto', 'btnCreatorSendToDcim', 'btnCreatorApplyPhotoExif']) {
+        for (const id of ['btnCreatorAddToCard', 'btnCreatorCutout', 'btnCreatorEditPhoto', 'btnCreatorSendToDcim', 'btnCreatorApplyPhotoExif']) {
           const button = document.getElementById(id);
           if (button) button.hidden = !photoReady;
         }
 
+        if (creatorCutoutOriginalUrl && url !== creatorCutoutOriginalUrl && !String(url).startsWith('data:image/png')) creatorCutoutOriginalUrl = null;
+        const cutoutBtn = document.getElementById('btnCreatorCutout');
+        if (cutoutBtn) cutoutBtn.textContent = creatorCutoutOriginalUrl ? 'Restaurar fundo' : 'Remover fundo · PNG';
         const img = document.getElementById('imgCreatorMainPreview');
         const video = document.getElementById('videoCreatorMainPreview');
+        const canvasBox = document.getElementById('creatorPreviewCanvas');
+        if (canvasBox) canvasBox.style.background = String(url).startsWith('data:image/png')
+          ? 'repeating-conic-gradient(#2a2f3a 0% 25%, #12141c 0% 50%) 0 0/26px 26px' : '#000';
         if (type === 'video') {
           if (img) img.style.display = 'none';
           if (video) {
@@ -12480,7 +12641,12 @@
       function composerDropPreview(dropId, dataUrl) {
         const el = document.getElementById(dropId);
         if (!el) return;
-        el.innerHTML = `<img src="${dataUrl}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.9;"><span style="position:relative;z-index:1;background:rgba(0,0,0,.65);color:#fff;font-size:.55rem;padding:2px 6px;border-radius:4px;">Trocar</span>`;
+        const checker = String(dataUrl).startsWith('data:image/png')
+          ? 'background:repeating-conic-gradient(#2a2f3a 0% 25%, #171a21 0% 50%) 0 0/18px 18px;' : '';
+        el.innerHTML = `<img src="${dataUrl}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:.95;${checker}"><span style="position:relative;z-index:1;background:rgba(0,0,0,.65);color:#fff;font-size:.55rem;padding:2px 6px;border-radius:4px;">Trocar</span>`;
+        const btnId = dropId === 'composerCharacterDrop' ? 'btnComposerCutout' : dropId === 'poseMuseDrop' ? 'btnPoseCutout' : null;
+        const btn = btnId && document.getElementById(btnId);
+        if (btn) btn.hidden = !dataUrl;
       }
 
       function nearestCreatorAspect(width, height) {
@@ -17649,6 +17815,14 @@ N/A`;
           document.body.removeChild(videoLink);
           return;
         }
+        if (String(currentCreatorMediaUrl).startsWith('data:image/png')) {
+          const a = document.createElement('a');
+          a.href = currentCreatorMediaUrl;
+          a.download = `GHOST_CUTOUT_${Math.floor(1000 + Math.random() * 9000)}.png`;
+          document.body.appendChild(a); a.click(); a.remove();
+          showToast('PNG transparente baixado.', 3500);
+          return;
+        }
         const useAntiHash = creatorAntiHashEnabled();
         if (useAntiHash) {
           const canvas = document.createElement('canvas');
@@ -21307,7 +21481,7 @@ N/A`;
           </select></label>
         </fieldset>
         <div class="creator-photo-actions">
-          <button class="creator-photo-button" type="button" data-photo-action="cutout" disabled>Remover fundo de retrato</button>
+          <button class="creator-photo-button" type="button" data-photo-action="cutout" disabled>Remover fundo</button>
           <button class="creator-photo-button" type="button" data-photo-action="reset" disabled>Restaurar ajustes</button>
           <button class="creator-photo-button creator-photo-primary" type="submit" disabled>Baixar PNG</button>
         </div>

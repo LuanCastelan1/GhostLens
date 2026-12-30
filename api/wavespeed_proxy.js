@@ -1694,7 +1694,7 @@ module.exports = async (req, res) => {
     const externalRequest = (action === 'creator_generate' && modelFor(body.engine_key || body.workflow_key || body.model)) ||
       (action === 'creator_status' && typeof body.task_id === 'string' && body.task_id.startsWith('kie:'));
     const requestedBonus = action === 'creator_generate' ? bonusKind(body, getRunningHubCatalog()) : null;
-    const historyAction = ['media_history_list', 'media_history_save', 'media_history_clear', 'media_gallery_list', 'media_gallery_delete', 'media_gallery_favorite'].includes(action);
+    const historyAction = ['media_history_list', 'media_history_save', 'media_history_clear', 'media_gallery_list', 'media_gallery_delete', 'media_gallery_favorite', 'media_gallery_upload'].includes(action);
     const entitled = (externalRequest || historyAction) ? false : await isEntitled(user);
     const bonusTask = !externalRequest && action === 'creator_status' && await findBonusTask(user, body.task_id);
     // A successful debit can leave a user at zero. Allow them to finish polling
@@ -1936,6 +1936,32 @@ module.exports = async (req, res) => {
       } catch (err) {
         console.warn('[gallery] favorite:', err.message);
         return res.status(503).json({ error: 'gallery_favorite_failed', message: 'Favoritos liberam apos a migracao da galeria.' });
+      }
+    }
+
+    if (action === 'media_gallery_upload') {
+      // Cutout PNG gerado no navegador: bytes vão direto pro bucket do cliente.
+      const match = /^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/]+=*)$/.exec(String(body.media_data || ''));
+      if (!match || match[2].length > 4200000) {
+        return res.status(400).json({ error: 'invalid_media_data', message: 'Imagem inválida ou grande demais para salvar na galeria.' });
+      }
+      try {
+        const result = await gallery.archiveBytesAndSave({
+          supabaseRest, user,
+          bytes: Buffer.from(match[2], 'base64'),
+          declaredMime: match[1],
+          mediaType: 'image',
+          meta: {
+            persona_id: body.persona_id, persona_name: body.persona_name,
+            model: body.model || 'ghost_cutout', prompt: body.prompt || 'Cutout · fundo transparente'
+          },
+          plan: galleryPlan(user)
+        });
+        if (!result.archived) return res.status(503).json({ error: result.reason || 'gallery_upload_failed' });
+        return res.status(200).json({ item: result.item, archived: true, deduped: Boolean(result.deduped) });
+      } catch (err) {
+        console.warn('[gallery] upload:', err.message);
+        return res.status(503).json({ error: 'gallery_upload_failed', message: 'Não consegui salvar na galeria agora.' });
       }
     }
 
