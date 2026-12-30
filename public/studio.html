@@ -9084,7 +9084,7 @@
         });
         if(new Blob([JSON.stringify(payload)]).size>4400000) throw Error('Arquivos grandes demais. Encurte os áudios ou use MP3 e tente novamente.');
       }
-      const creatorSwapModels = new Set(['ghost_video_clone_t8', 'ghost_video_replay']);
+      const creatorSwapModels = new Set(['ghost_video_clone_t8', 'ghost_video_replay', 'ghost_video_swap_thing']);
       const kieMotionModels = new Set(['kie_kling_26_motion', 'kie_kling_30_motion']);
       const creatorMotionModels = new Set([...kieMotionModels, 'kling_4_motion', 'kling_3_motion', 'kling_26_motion']);
       const creatorModelNames = {
@@ -9114,7 +9114,7 @@
         [premiumVideoModel]: 3,
         ghost_video_fast: 1, ghost_video_hd: 1, ghost_video_prime: 1, ghost_video_h3_fast: 1, ghost_video_alt_fidelity: 1,
         ghost_video_transition: 2, ghost_video_h3_transition: 2,
-        ghost_video_clone_t8: 1, ghost_video_replay: 1,
+        ghost_video_clone_t8: 1, ghost_video_replay: 1, ghost_video_swap_thing: 1,
         kie_grok_video: 1, kie_kling_26_motion: 1, kie_kling_30_motion: 1, kie_kling_30_video: 2
       };
       let currentPersonaLoraName = '';
@@ -10185,6 +10185,11 @@
                   <button type="button" onclick="document.getElementById('fileMotionDepth')?.click()" style="background: #12141c; border: 1px solid rgba(255,255,255,0.08); color: #cbd5e1; font-size: 0.6rem; font-weight: 700; padding: 5px 8px; border-radius: 6px; cursor: pointer;">Depth video (opcional)</button>
                   <span id="lblMotionDepthStatus" style="font-size: 0.58rem; color: #64748b;">Não enviado</span>
                 </div>
+                <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap; border-top: 1px solid rgba(255,255,255,0.06); padding-top: 8px;">
+                  <button type="button" onclick="document.getElementById('fileMotionGuide')?.click()" style="background: #12141c; border: 1px solid rgba(255,255,255,0.08); color: #cbd5e1; font-size: 0.6rem; font-weight: 700; padding: 5px 8px; border-radius: 6px; cursor: pointer;">+ Vídeo Guia</button>
+                  <button type="button" onclick="openGuideVideoTrimmer('motion')" style="background: rgba(190,242,100,0.12); border: 1px solid rgba(190,242,100,0.35); color: var(--accent-lime); font-size: 0.6rem; font-weight: 800; padding: 5px 8px; border-radius: 6px; cursor: pointer;">✂ Recortar Trecho</button>
+                  <span id="lblMotionGuideStatus" style="font-size: 0.58rem; color: #64748b;">Nenhum vídeo guia</span>
+                </div>
 
                 <div style="font-size: 0.58rem; color: #64748b; line-height: 1.35;">Envie o vídeo guia no slot Motion Transfer e a foto da musa no slot Character.</div>
               </div>
@@ -10259,6 +10264,7 @@
                 </div>
                 <div class="creator-swap-source" style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
                   <button type="button" onclick="document.getElementById('fileCloneSource')?.click()" style="background: #12141c; border: 1px solid rgba(255,255,255,0.08); color: #cbd5e1; font-size: 0.62rem; font-weight: 800; padding: 6px 9px; border-radius: 6px; cursor: pointer;"><span aria-hidden="true">+</span> Vídeo fonte</button>
+                  <button type="button" onclick="openGuideVideoTrimmer('clone')" style="background: rgba(190,242,100,0.12); border: 1px solid rgba(190,242,100,0.35); color: var(--accent-lime); font-size: 0.62rem; font-weight: 800; padding: 6px 9px; border-radius: 6px; cursor: pointer;">✂ Recortar Trecho</button>
                   <span id="lblCloneSourceStatus" style="font-size: 0.58rem; color: #64748b;">Nenhum vídeo</span>
                 </div>
                 <label style="display: flex; align-items: center; gap: 6px; font-size: 0.62rem; color: #cbd5e1;"><input type="checkbox" id="chkCloneAudio" checked> Usar áudio do vídeo</label>
@@ -10628,6 +10634,7 @@
                 <button type="button" id="btnCreatorAddToCard" class="creator-add-to-card-btn" hidden onclick="addCurrentGeneratedPhotoToCard()">Adicionar ao card</button>
                 <button type="button" id="btnCreatorCutout" class="creator-add-to-card-btn" hidden onclick="cutoutCurrentCreatorPhoto()" title="Recorta a musa e deixa o fundo transparente (PNG), sem gastar créditos">Remover fundo · PNG</button>
                 <button type="button" id="btnCreatorEditPhoto" class="creator-photo-button" hidden onclick="openCreatorPhotoEditor()">Editar imagem</button>
+                <button type="button" id="btnExtendCreatorVideo" hidden onclick="extendCreatorVideo()" style="background: rgba(190,242,100,0.12); border: 1px solid rgba(190,242,100,0.4); color: var(--accent-lime); font-weight: 800; font-size: 0.72rem; padding: 9px 12px; border-radius: 8px; cursor: pointer;">⏩ Estender Vídeo</button>
                 <button type="button" id="btnOpenGhostStudio" hidden onclick="sendToVideoEditor()" style="background: #1a1c26; border: 1px solid rgba(255,255,255,0.09); color: #cbd5e1; font-weight: 600; font-size: 0.72rem; padding: 9px 12px; border-radius: 8px; cursor: pointer;">Enviar para o Ghost Studio</button>
                 <button type="button" onclick="downloadCreatorMedia()" style="background: #1a1c26; border: 1px solid rgba(255,255,255,0.09); color: #cbd5e1; font-weight: 600; font-size: 0.72rem; padding: 9px 12px; border-radius: 8px; cursor: pointer;">Baixar</button>
                 <button type="button" id="btnCreatorSendToDcim" hidden onclick="injectMediaToPhoneGallery()" style="background: linear-gradient(135deg, #0284c7, #38bdf8); border: none; color: #fff; font-weight: 800; font-size: 0.72rem; padding: 9px 14px; border-radius: 8px; cursor: pointer;">Enviar para a DCIM</button>
@@ -11871,6 +11878,7 @@
         ],
         swap: [
           { id: 'tool_vid_clone_hd', name: 'EROS-REMAKE', desc: 'Troque a personagem preservando a cena e o movimento do vídeo guia', model: 'ghost_video_clone_t8', pinned: true, icon: 'vid_gen', section: 'Character Swap', uncensored: true },
+          { id: 'tool_vid_swap_thing', name: 'EROS-ANYTHING', desc: 'Troque qualquer objeto, produto ou roupa no vídeo mantendo pessoa, câmera e movimento', model: 'ghost_video_swap_thing', pinned: true, icon: 'vid_gen', section: 'Object & Product Swap', uncensored: true },
           { id: 'tool_eros_dancing', name: 'EROS DANCING', desc: 'Leve os movimentos da pessoa no vídeo guia para o cenário da foto de referência', disabled: true, badge: 'Integração pendente', icon: 'vid_gen', section: 'Motion Control' },
           { id: 'tool_vid_replay', name: 'EROS-REPLAY', desc: 'Substitua a personagem mantendo o cenário do vídeo guia', model: 'ghost_video_replay', pinned: false, icon: 'vid_gen', section: 'Character Swap', uncensored: true },
           { id: 'tool_genjutsu_higgsfield', name: 'Genjutsu', desc: 'Troca de personagem com vídeo guia', disabled: true, badge: 'Pendente', icon: 'vid_gen', section: 'Character Swap' }
@@ -12111,6 +12119,7 @@
         ghost_video_h3_transition: 'Explore movimentos entre duas fotos, como uma mudança de pose ou enquadramento.',
         ghost_video_clone_720: 'Use uma foto e um vídeo guia para criar uma nova versão da cena.',
         ghost_video_clone_t8: 'Substitua a personagem mantendo a ação e a cena do vídeo guia.',
+        ghost_video_swap_thing: 'Troque apenas um objeto, produto ou roupa do vídeo mantendo pessoa, câmera e luz.',
         ghost_video_replay: 'Troque a personagem mantendo o cenário do vídeo guia.'
       };
 
@@ -12593,6 +12602,8 @@
         if(note)note.textContent=version?(version.aligned?'Voz original · pausas ajustadas':'Voz original · sem ajuste de pausas')+' · Baixe antes de sair. Histórico e Studio mantêm o original.':'';
         const editorButton = document.getElementById('btnOpenGhostStudio');
         if (editorButton) editorButton.hidden = type !== 'video';
+        const extendButton = document.getElementById('btnExtendCreatorVideo');
+        if (extendButton) extendButton.hidden = type !== 'video';
         const interpButton=document.getElementById('btnCreatorInterpolate'); if(interpButton){interpButton.hidden=type!=='video'||url===CREATOR_PLACEHOLDER; interpButton.textContent='Interpolar a 60 FPS · '+(typeof mediaToolPrice==='function'?mediaToolPrice('ghost_60fps',true):'50 créditos');}
         creatorPhotoWithExif = null;
         const downloadExif = document.getElementById('btnCreatorDownloadExif');
@@ -15878,17 +15889,191 @@ N/A`;
       }
       window.setGhostSwapPrompt = setGhostSwapPrompt;
 
+      let guideTrimTarget = 'clone';
+      let guideTrimSourceUrl = '';
+      let guideTrimSourceName = '';
+
+      function alignToH3Duration(sec) {
+        const frames = Math.max(22, Math.round(sec * 24));
+        const k = Math.max(1, Math.ceil((frames - 5) / 17));
+        return (17 * k + 5) / 24;
+      }
+
+      async function trimVideoSegmentInBrowser(srcUrl, startSec, endSec, holdLastFrame, keepAudio) {
+        return new Promise((resolve, reject) => {
+          const vid = document.createElement('video');
+          vid.crossOrigin = 'anonymous';
+          vid.playsInline = true;
+          vid.muted = !keepAudio;
+          vid.src = srcUrl;
+          vid.onloadedmetadata = async () => {
+            try {
+              const w = Math.min(720, vid.videoWidth || 720);
+              const h = Math.round((w / (vid.videoWidth || 720)) * (vid.videoHeight || 1280));
+              const canvas = document.createElement('canvas');
+              canvas.width = w;
+              canvas.height = h;
+              const ctx = canvas.getContext('2d');
+              const baseDuration = Math.max(0.5, endSec - startSec);
+              const totalDuration = holdLastFrame ? Math.max(baseDuration, alignToH3Duration(baseDuration)) : baseDuration;
+
+              const stream = canvas.captureStream(24);
+              let audioCtx = null;
+              if (keepAudio) {
+                try {
+                  const AC = window.AudioContext || window.webkitAudioContext;
+                  if (AC) {
+                    audioCtx = new AC();
+                    const dest = audioCtx.createMediaStreamDestination();
+                    const src = audioCtx.createMediaElementSource(vid);
+                    src.connect(dest);
+                    dest.stream.getAudioTracks().forEach(t => stream.addTrack(t));
+                  }
+                } catch {}
+              }
+              const mime = MediaRecorder.isTypeSupported('video/mp4') ? 'video/mp4' : 'video/webm;codecs=vp8';
+              const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 1800000 });
+              const chunks = [];
+              rec.ondataavailable = (e) => { if (e.data && e.data.size > 0) chunks.push(e.data); };
+              rec.onstop = () => {
+                if (audioCtx) audioCtx.close().catch(() => {});
+                const blob = new Blob(chunks, { type: mime.split(';')[0] });
+                const r = new FileReader();
+                r.onload = () => resolve({ dataUrl: r.result, duration: totalDuration });
+                r.onerror = () => reject(new Error('Erro ao ler trecho recortado'));
+                r.readAsDataURL(blob);
+              };
+
+              vid.currentTime = startSec;
+              vid.onseeked = () => {
+                vid.onseeked = null;
+                rec.start();
+                vid.play().catch(() => {});
+                const t0 = performance.now();
+                let holding = false;
+                const tick = () => {
+                  const elapsed = (performance.now() - t0) / 1000;
+                  if (!holding && (vid.currentTime >= endSec || elapsed >= baseDuration)) {
+                    holding = true;
+                    vid.pause();
+                  }
+                  if (!holding && vid.readyState >= 2) {
+                    ctx.drawImage(vid, 0, 0, w, h);
+                  }
+                  if (elapsed >= totalDuration) {
+                    rec.stop();
+                    return;
+                  }
+                  requestAnimationFrame(tick);
+                };
+                requestAnimationFrame(tick);
+              };
+            } catch (err) { reject(err); }
+          };
+          vid.onerror = () => reject(new Error('Não foi possível abrir o vídeo para recorte.'));
+        });
+      }
+
+      function openGuideVideoTrimmer(target) {
+        guideTrimTarget = target === 'motion' ? 'motion' : 'clone';
+        const src = guideTrimTarget === 'motion' ? currentMotionVideo : currentCloneVideo;
+        if (!src) {
+          showToast('Suba primeiro um vídeo guia para recortar o trecho.', 3500);
+          return;
+        }
+        guideTrimSourceUrl = src;
+        let modal = document.getElementById('modalGuideVideoTrim');
+        if (!modal) {
+          modal = document.createElement('div');
+          modal.id = 'modalGuideVideoTrim';
+          modal.style.cssText = 'position:fixed;inset:0;z-index:10050;background:rgba(0,0,0,0.85);display:flex;align-items:center;justify-content:center;padding:16px;';
+          modal.innerHTML = `
+            <div style="background:#13141b;border:1px solid rgba(190,242,100,0.35);border-radius:14px;padding:18px;max-width:440px;width:100%;display:flex;flex-direction:column;gap:10px;color:#fff;">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <strong style="font-size:0.9rem;color:#bef264;">✂ Recortar Vídeo Guia (Trim + Hold Last Frame)</strong>
+                <button type="button" onclick="document.getElementById('modalGuideVideoTrim').style.display='none'" style="background:none;border:none;color:#94a3b8;font-size:1.1rem;cursor:pointer;">✕</button>
+              </div>
+              <video id="vidTrimPreview" controls playsinline style="width:100%;max-height:240px;border-radius:8px;background:#000;"></video>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:0.75rem;">
+                <label>Início (seg)<input id="numTrimStart" type="number" step="0.1" min="0" value="0" style="width:100%;margin-top:4px;background:#0c0d12;border:1px solid rgba(255,255,255,0.12);color:#fff;border-radius:6px;padding:6px;"></label>
+                <label>Fim (seg)<input id="numTrimEnd" type="number" step="0.1" min="0.5" value="5" style="width:100%;margin-top:4px;background:#0c0d12;border:1px solid rgba(255,255,255,0.12);color:#fff;border-radius:6px;padding:6px;"></label>
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button type="button" onclick="setQuickTrimLength(5)" style="background:#1c1e28;border:1px solid rgba(255,255,255,0.12);color:#cbd5e1;border-radius:6px;padding:4px 8px;font-size:0.7rem;cursor:pointer;">5s (Kling/H3)</button>
+                <button type="button" onclick="setQuickTrimLength(8)" style="background:#1c1e28;border:1px solid rgba(255,255,255,0.12);color:#cbd5e1;border-radius:6px;padding:4px 8px;font-size:0.7rem;cursor:pointer;">8s</button>
+                <button type="button" onclick="setQuickTrimLength(10)" style="background:#1c1e28;border:1px solid rgba(255,255,255,0.12);color:#cbd5e1;border-radius:6px;padding:4px 8px;font-size:0.7rem;cursor:pointer;">10s</button>
+              </div>
+              <label style="display:flex;align-items:center;gap:7px;font-size:0.72rem;color:#cbd5e1;cursor:pointer;">
+                <input id="chkTrimHoldLast" type="checkbox" checked>
+                <span>🔒 Hold Last Frame (alinhar ao bloco 17k+5 sem inventar movimento no final)</span>
+              </label>
+              <button type="button" id="btnApplyGuideTrim" onclick="applyGuideVideoTrim()" style="background:#bef264;color:#000;border:none;border-radius:8px;padding:10px;font-weight:900;cursor:pointer;">✔ Aplicar Recorte</button>
+            </div>`;
+          document.body.appendChild(modal);
+        }
+        const vid = document.getElementById('vidTrimPreview');
+        vid.src = guideTrimSourceUrl;
+        vid.onloadedmetadata = () => {
+          const maxDur = Number(vid.duration) || 5;
+          document.getElementById('numTrimStart').value = '0';
+          document.getElementById('numTrimEnd').value = Math.min(5, maxDur).toFixed(1);
+        };
+        modal.style.display = 'flex';
+      }
+      window.openGuideVideoTrimmer = openGuideVideoTrimmer;
+
+      function setQuickTrimLength(len) {
+        const start = Number(document.getElementById('numTrimStart')?.value || 0);
+        const vid = document.getElementById('vidTrimPreview');
+        const maxDur = Number(vid?.duration) || (start + len);
+        const endEl = document.getElementById('numTrimEnd');
+        if (endEl) endEl.value = Math.min(maxDur, start + len).toFixed(1);
+      }
+      window.setQuickTrimLength = setQuickTrimLength;
+
+      async function applyGuideVideoTrim() {
+        const start = Math.max(0, Number(document.getElementById('numTrimStart')?.value || 0));
+        const end = Math.max(start + 0.5, Number(document.getElementById('numTrimEnd')?.value || (start + 5)));
+        const hold = Boolean(document.getElementById('chkTrimHoldLast')?.checked);
+        const btn = document.getElementById('btnApplyGuideTrim');
+        if (btn) { btn.disabled = true; btn.textContent = '⏳ Recortando trecho...'; }
+        try {
+          const keepAudio = guideTrimTarget === 'clone' ? Boolean(document.getElementById('chkCloneAudio')?.checked) : false;
+          const res = await trimVideoSegmentInBrowser(guideTrimSourceUrl, start, end, hold, keepAudio);
+          if (guideTrimTarget === 'motion') {
+            currentMotionVideo = res.dataUrl;
+            const st = document.getElementById('lblMotionGuideStatus');
+            if (st) st.textContent = `${guideTrimSourceName || 'Vídeo'} (${start.toFixed(1)}s–${end.toFixed(1)}s${hold ? ' • Hold' : ''})`;
+          } else {
+            currentCloneVideo = res.dataUrl;
+            const st = document.getElementById('lblCloneSourceStatus');
+            if (st) st.textContent = `${guideTrimSourceName || 'Vídeo'} (${start.toFixed(1)}s–${end.toFixed(1)}s${hold ? ' • Hold' : ''})`;
+          }
+          document.getElementById('modalGuideVideoTrim').style.display = 'none';
+          showToast(`✅ Trecho recortado (${res.duration.toFixed(2)}s) pronto para geração!`, 4000);
+        } catch (err) {
+          showToast(err.message || 'Falha ao recortar vídeo.', 4000);
+        } finally {
+          if (btn) { btn.disabled = false; btn.textContent = '✔ Aplicar Recorte'; }
+        }
+      }
+      window.applyGuideVideoTrim = applyGuideVideoTrim;
+
       async function handleMotionGuideUpload(files) {
         const file = (files || [])[0];
         if (!file) return;
-        if (file.size > 4 * 1024 * 1024) {
-          showToast('Vídeo acima de 4 MB. Por enquanto use um clipe curto; o upload assinado entra na próxima etapa.', 5000);
+        if (file.size > 25 * 1024 * 1024) {
+          showToast('Vídeo acima de 25 MB. Use um clipe de até 25 MB para recortar.', 5000);
           return;
         }
         const reader = new FileReader();
         reader.onload = () => {
           currentMotionVideo = reader.result;
-          showToast('Vídeo de movimento carregado.', 2500);
+          guideTrimSourceName = file.name || 'Vídeo guia';
+          const st = document.getElementById('lblMotionGuideStatus');
+          if (st) st.textContent = guideTrimSourceName;
+          if (file.size > 4 * 1024 * 1024) openGuideVideoTrimmer('motion');
+          else showToast('Vídeo de movimento carregado. Use "✂ Recortar Trecho" se quiser cortar.', 3000);
         };
         reader.onerror = () => showToast('Não foi possível ler o vídeo.', 4000);
         reader.readAsDataURL(file);
@@ -15898,17 +16083,19 @@ N/A`;
       async function handleCloneSourceUpload(files) {
         const file = (files || [])[0];
         if (!file) return;
-        if (file.size > 4 * 1024 * 1024) {
-          showToast('Vídeo acima de 4 MB. Use um clipe curto de até 4 MB por enquanto.', 5000);
+        if (file.size > 25 * 1024 * 1024) {
+          showToast('Vídeo acima de 25 MB. Use um clipe de até 25 MB para recortar.', 5000);
           return;
         }
         const reader = new FileReader();
         reader.onload = () => {
           currentCloneVideo = reader.result;
           currentVideoTemplateId = '';
+          guideTrimSourceName = file.name || 'Vídeo carregado';
           const status = document.getElementById('lblCloneSourceStatus');
-          if (status) status.innerText = file.name || 'Vídeo carregado';
-          showToast('Vídeo fonte do clone carregado.', 2500);
+          if (status) status.innerText = guideTrimSourceName;
+          if (file.size > 4 * 1024 * 1024) openGuideVideoTrimmer('clone');
+          else showToast('Vídeo fonte carregado. Use "✂ Recortar Trecho" se quiser ajustar início/fim.', 3000);
         };
         reader.onerror = () => showToast('Não foi possível ler o vídeo fonte.', 4000);
         reader.readAsDataURL(file);
@@ -17731,6 +17918,79 @@ N/A`;
           showToast(err.message || 'Não foi possível enviar a foto para o celular.', 4500);
         }
       }
+
+      function extractLastFrameForExtend(videoSrc) {
+        return new Promise((resolve) => {
+          if (!videoSrc) return resolve('');
+          const vid = document.createElement('video');
+          vid.crossOrigin = 'anonymous';
+          vid.muted = true;
+          vid.playsInline = true;
+          let done = false;
+          const finish = (val) => {
+            if (done) return;
+            done = true;
+            vid.src = '';
+            resolve(val || '');
+          };
+          const timer = setTimeout(() => finish(''), 8000);
+          vid.onloadedmetadata = () => {
+            try { vid.currentTime = Math.max(0, (Number(vid.duration) || 1) - 0.08); } catch { clearTimeout(timer); finish(''); }
+          };
+          vid.onseeked = () => {
+            clearTimeout(timer);
+            try {
+              const c = document.createElement('canvas');
+              c.width = vid.videoWidth || 720;
+              c.height = vid.videoHeight || 1280;
+              c.getContext('2d').drawImage(vid, 0, 0, c.width, c.height);
+              finish(c.toDataURL('image/jpeg', 0.92));
+            } catch { finish(''); }
+          };
+          vid.onerror = () => { clearTimeout(timer); finish(''); };
+          vid.src = videoSrc;
+        });
+      }
+
+      async function extendCreatorVideo() {
+        const videoEl = document.getElementById('videoCreatorMainPreview');
+        const videoUrl = videoEl?.currentSrc || videoEl?.src || currentCreatorResultUrl;
+        if (!videoUrl) {
+          showToast('Gere ou selecione um vídeo primeiro para estender.', 3500);
+          return;
+        }
+        showToast('🎞 Extraindo último frame e travando rosto da musa...', 3500);
+        const lastFrame = await extractLastFrameForExtend(videoUrl);
+        if (!lastFrame) {
+          showToast('Não foi possível extrair o último frame deste vídeo.', 4000);
+          return;
+        }
+        const personaData = typeof getCreatorDataForProfile === 'function' ? (getCreatorDataForProfile(currentCreatorProfileId) || {}) : {};
+        const musaFace = (personaData.references && personaData.references[0]) || currentCreatorRefs.find(r => r && r !== lastFrame) || '';
+        currentCreatorRefs = musaFace ? [lastFrame, musaFace] : [lastFrame];
+        if (typeof renderCreatorRefStrip === 'function') renderCreatorRefStrip();
+
+        if (currentCreatorModel === 'eros_drama') {
+          const inp1 = document.getElementById('dramaImage1');
+          const inp2 = document.getElementById('dramaImage2');
+          if (inp1) inp1.dataset.preloadedUrl = lastFrame;
+          if (inp2 && musaFace) inp2.dataset.preloadedUrl = musaFace;
+        } else if (typeof setCreatorStudioMode === 'function') {
+          setCreatorStudioMode('video');
+          if (typeof selectModelFromPicker === 'function') selectModelFromPicker('ghost_video_premium');
+        }
+
+        const promptEl = document.getElementById('txtCreatorPrompt');
+        if (promptEl) {
+          const base = promptEl.value.replace(/^Continue seamlessly[^\n]*\n*/i, '').trim();
+          const inst = musaFace
+            ? 'Continue seamlessly from the exact final pose, outfit, lighting, and setting of <Picture 1>, keeping the exact facial identity of <Picture 2> (even if <Picture 1> has head tilted or facing away).'
+            : 'Continue seamlessly from the exact final pose, outfit, lighting, and setting of the reference frame.';
+          promptEl.value = base ? `${inst}\n\n${base}` : inst;
+        }
+        showToast('✅ Último frame + Rosto da Musa carregados! Ajuste a ação e clique em Gerar.', 5000);
+      }
+      window.extendCreatorVideo = extendCreatorVideo;
 
       function sendToVideoEditor() {
         const video = document.getElementById('videoCreatorMainPreview');
@@ -22956,7 +23216,7 @@ refModels=['kie_nano_banana_3','kie_grok_image_20','muse_image','seedream_5','kl
    gpObservers.push(gridObserver);
   }
  }
- var tries=0,timer=setInterval(function(){tries++;if(typeof window.renderGhostAgentPilot==='function'&&!window.__gpWrapped){window.__gpWrapped=true;var orig=window.renderGhostAgentPilot;window.renderGhostAgentPilot=async function(grid,ctx){var r=await orig(grid,ctx);inject(grid);return r;};clearInterval(timer);}else if(tries>100)clearInterval(timer);},100);
+ var tries=0,timer=setInterval(function(){tries++;if(typeof window.renderGhostAgentPilot==='function'&&!window.__gpWrapped){window.__gpWrapped=true;var orig=window.renderGhostAgentPilot;window.renderGhostAgentPilot=async function(grid,ctx){inject(grid);var staging=document.createElement('div');Promise.resolve().then(function(){return orig(staging,ctx);}).then(function(){if(!grid.querySelector('.gp-wrap'))return;Array.from(staging.children).forEach(function(ch){grid.appendChild(ch);});}).catch(function(e){try{console.warn('GhostAgent Pilot sync',e);}catch(_){}});return;};clearInterval(timer);}else if(tries>100)clearInterval(timer);},100);
 })();
 </script>
 
