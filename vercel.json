@@ -1,14 +1,68 @@
 {
   "cleanUrls": true,
   "redirects": [
-    { "source": "/proposta", "destination": "/ghostphone#planos", "permanent": false },
-    { "source": "/pix", "has": [{ "type": "query", "key": "plan", "value": "(?<plano>solo|pro|agency)" }], "destination": "/entrar?plano=:plano", "permanent": false },
-    { "source": "/pix", "destination": "/ghostphone#planos", "permanent": false }
+    {
+      "source": "/proposta",
+      "destination": "/ghostphone#planos",
+      "permanent": false
+    },
+    {
+      "source": "/pix",
+      "has": [
+        {
+          "type": "query",
+          "key": "plan",
+          "value": "(?<plano>solo|pro|agency)"
+        }
+      ],
+      "destination": "/entrar?plano=:plano",
+      "permanent": false
+    },
+    {
+      "source": "/pix",
+      "destination": "/ghostphone#planos",
+      "permanent": false
+    }
   ],
   "crons": [
-    { "path": "/api/wavespeed_proxy?action=ghostphone_waitlist_cron", "schedule": "0 14 * * *" }
+    {
+      "path": "/api/wavespeed_proxy?action=ghostphone_waitlist_cron",
+      "schedule": "0 14 * * *"
+    }
   ],
   "rewrites": [
+    {
+      "source": "/api/create_credit_pix",
+      "destination": "/api/license?route=create_credit_pix"
+    },
+    {
+      "source": "/api/create_license_checkout",
+      "destination": "/api/license?route=create_license_checkout"
+    },
+    {
+      "source": "/api/create_license_pix",
+      "destination": "/api/license?route=create_license_pix"
+    },
+    {
+      "source": "/api/license_lookup",
+      "destination": "/api/license?route=license_lookup"
+    },
+    {
+      "source": "/api/license_session",
+      "destination": "/api/license?route=license_session"
+    },
+    {
+      "source": "/api/license_transfer",
+      "destination": "/api/license?route=license_transfer"
+    },
+    {
+      "source": "/api/my_license",
+      "destination": "/api/license?route=my_license"
+    },
+    {
+      "source": "/api/verify_license",
+      "destination": "/api/license?route=verify_license"
+    },
     {
       "source": "/templates/previews/:asset(admin-[a-f0-9-]+).mp4",
       "destination": "/api/wavespeed_proxy?action=template_asset&asset=:asset.mp4"
