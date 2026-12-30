@@ -1,0 +1,27 @@
+'use strict';
+const assert=require('node:assert/strict'),crypto=require('node:crypto');
+const user={id:crypto.randomUUID()},id=crypto.randomUUID(),res={setHeader(){},status(code){this.code=code;return this},json(data){return data}};
+let rpc;
+require('../lib/ghostlens-backend').supabaseRest=async endpoint=>{rpc=endpoint;return {id}};
+const {cloudPersona}=require('../lib/ghostphone-cloud'),{handleGhostPhoneCamera}=require('../lib/ghostphone-camera');
+(async()=>{
+ process.env.GHOSTPHONE_CLOUD_PROVISIONING='1';
+ const create=name=>cloudPersona({body:{action:'ghostphone_cloud_create',request_id:id,name,camera:true}},res,user,async()=>'Starter');
+ const qr=(camera,uid=user)=>handleGhostPhoneCamera({body:{action:'ghostphone_camera_qr',persona_id:id,facing:'front'}},res,uid,{supabaseRest:async url=>url.includes('user_id=eq.'+user.id)?[{name:'QA',power:'running',node_id:'test',camera,camera_image:'ghostphone-camera:v1'}]:[]});
+ delete process.env.GHOSTPHONE_CAMERA_NEW_PERSONAS;
+ await create('QA');assert.equal(rpc,'rpc/reserve_ghostphone_persona');
+ await qr(true);assert.equal(res.code,503);
+ process.env.GHOSTPHONE_CAMERA_NEW_PERSONAS='1';
+ await create('Leninha Lima');assert.equal(rpc,'rpc/reserve_ghostphone_persona');
+ await create('QA');assert.equal(rpc,'rpc/reserve_ghostphone_camera_v1');
+ await qr(false);assert.equal(res.code,409);
+ await qr(true,{id:crypto.randomUUID()});assert.equal(res.code,404);
+ process.env.GHOSTPHONE_VIEWER_ORIGIN='https://viewer.invalid';
+ process.env.GHOSTPHONE_VIEWER_SECRET=crypto.randomBytes(32).toString('hex');
+ const ticket=(await qr(true)).url.split('#ticket=')[1];
+ const [body,sig]=ticket.split('.');
+ const sign=s=>crypto.createHmac('sha256',process.env.GHOSTPHONE_VIEWER_SECRET).update(s).digest('base64url');
+ assert.equal(sign('camera-v1:'+body),sig);assert.notEqual(sign(body),sig);
+ assert.equal(JSON.parse(Buffer.from(body,'base64url')).facing,'front');
+ console.log('Camera rollout checks passed');
+})();

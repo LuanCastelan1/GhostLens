@@ -35,7 +35,7 @@
   <div id="miniQrBox" hidden style="background:#171a18;border:1px solid #627c38;border-radius:12px;padding:10px;margin-bottom:10px;text-align:center;">
     <div style="font-size:12px;color:var(--ghost-green);font-weight:700;margin-bottom:6px;">Escaneie no iPhone / Android (Touch)</div>
     <div id="miniQrCanvas" style="display:inline-block;background:#fff;padding:6px;border-radius:8px;"></div>
-    <div style="font-size:11px;color:#b6c4bb;margin-top:6px;">Link válido por 60s · <button type="button" id="btnCloseMiniQr" style="padding:2px 8px;font-size:11px;">Fechar</button></div>
+    <div style="font-size:11px;color:#b6c4bb;margin-top:6px;">Controlar Android pelo celular · QR renovado automaticamente · <button type="button" id="btnCloseMiniQr" style="padding:2px 8px;font-size:11px;">Fechar</button></div>
   </div>
   <p id="status" role="status">Conectando ao Android…</p>
   <div id="display" aria-label="Tela do Android">
@@ -64,23 +64,41 @@
   const btnMiniQr = document.getElementById('btnMiniQr');
   const miniQrBox = document.getElementById('miniQrBox');
   const miniQrCanvas = document.getElementById('miniQrCanvas');
-  document.getElementById('btnCloseMiniQr').onclick = () => { miniQrBox.hidden = true; };
-  btnMiniQr.onclick = async () => {
-    if (!miniQrBox.hidden) { miniQrBox.hidden = true; return; }
-    if (!session) return;
+  let qrTimer, qrGeneration=0;
+  function closeControlQR(){
+    ++qrGeneration;
+    clearTimeout(qrTimer);
+    miniQrCanvas.replaceChildren();
+    miniQrBox.hidden=true;
+  }
+  async function refreshControlQR(){
+    clearTimeout(qrTimer);
+    const generation=++qrGeneration;
+    if(!session || miniQrBox.hidden) return closeControlQR();
+    if(document.hidden){ miniQrCanvas.replaceChildren(); return; }
     try {
-      const r = await fetch('/mobile_ticket', { method: 'POST', headers: { ...headers(), 'Content-Type': 'application/json' }, body: '{}' });
-      const d = await r.json();
-      if (!r.ok || !d.url) throw new Error('Indisponível');
-      const qr = qrcode(0, 'M');
+      const r=await fetch('/mobile_ticket',{method:'POST',headers:{...headers(),'Content-Type':'application/json'},body:'{}',signal:AbortSignal.timeout(8000)});
+      const d=await r.json();
+      if(generation!==qrGeneration)return;
+      if(!r.ok || !d.url)throw new Error();
+      const qr=qrcode(0,'M');
       qr.addData(d.url);
       qr.make();
-      miniQrCanvas.innerHTML = qr.createImgTag(4, 0);
-      miniQrBox.hidden = false;
+      miniQrCanvas.innerHTML=qr.createImgTag(4,0);
+      qrTimer=setTimeout(refreshControlQR,40000);
     } catch {
-      status.textContent = 'Não foi possível gerar o QR agora.';
+      if(generation!==qrGeneration)return;
+      miniQrCanvas.textContent='Reconectando…';
+      qrTimer=setTimeout(refreshControlQR,5000);
     }
+  }
+  document.getElementById('btnCloseMiniQr').onclick=closeControlQR;
+  btnMiniQr.onclick=()=>{
+    if(!miniQrBox.hidden)return closeControlQR();
+    if(session){miniQrBox.hidden=false;refreshControlQR();}
   };
+  document.addEventListener('visibilitychange',()=>{if(!miniQrBox.hidden)refreshControlQR();});
+  window.addEventListener('pagehide',closeControlQR);
   let floatingWindow;
   floatButton.hidden = !window.documentPictureInPicture;
   floatButton.onclick = async () => {
