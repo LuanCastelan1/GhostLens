@@ -22486,6 +22486,7 @@ refModels=['kie_nano_banana_3','kie_grok_image_20','muse_image','seedream_5','kl
    var backend=GP_BACKEND_MODEL[modelId]||(VIDEO[modelId]?modelId:'');
    if(!backend)throw new Error('Este modelo ainda não tem ligação real no backend. Escolha outro gerador — nada foi cobrado.');
    var id=identity||{},isVideo=!!VIDEO[modelId];
+   try{ if(window.translatePromptIfNeeded) prompt=await window.translatePromptIfNeeded(prompt); }catch(e){}
    var payload={action:'creator_generate',request_id:(q.requestId||'pilot')+'-'+(suffix||'main')+'-a'+(+q.attempt||0),idempotency_key:(q.requestId||'pilot')+'-'+(suffix||'main')+'-a'+(+q.attempt||0),pilot:true,engine_key:backend,model:backend,prompt:prompt,persona_name:plan.persona,aspect_ratio:q.typeKey==='story'||q.typeKey==='reel'?'9:16':'4:5',references:refsOverride||(id.referenceImage?[id.referenceImage]:[]),duration_seconds:isVideo?(+q.seconds||5):undefined,duration:isVideo?String(+q.seconds||5):undefined};
    if(q.loraId){payload.use_lora=true;payload.lora_musa=q.loraId;payload.lora_name=q.loraId;if(String(q.loraId).indexOf('api-lora-')<0)payload.persona_id=q.loraId;}
    if(modelId==='eros_pose_editor'||modelId==='eros_refs'){payload.prompts=[prompt];payload.num_photos=1;}
