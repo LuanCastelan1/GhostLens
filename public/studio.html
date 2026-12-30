@@ -22424,7 +22424,7 @@ refModels=['kie_nano_banana_3','kie_grok_image_20','muse_image','seedream_5','kl
    if(e.target.matches('[data-gp-cap]'))plan.cap=Number(e.target.value)||0;
    if(e.target.matches('[data-gp-pref]'))plan.pref[e.target.dataset.gpPref]=e.target.value;
    if(e.target.matches('[data-gp-identity]'))plan.identity[e.target.dataset.gpIdentity]=e.target.value;
-   if(e.target.matches('[data-gp-item]')){var p=e.target.dataset.gpItem.split(':');plan.days[+p[0]].items[+p[1]][p[2]]=p[2]==='slides'?Math.min(10,Math.max(5,Number(e.target.value)||7)):e.target.value;}
+   if(e.target.matches('[data-gp-item]')){var p=e.target.dataset.gpItem.split(':');plan.days[+p[0]].items[+p[1]][p[2]]=p[2]==='slides'?Math.min(10,Math.max(4,Number(e.target.value)||7)):e.target.value;}
    if(e.target.matches('[data-gp-promptmode]')){var q=e.target.dataset.gpPromptmode.split(':');plan.days[+q[0]].items[+q[1]].promptMode=e.target.value;}
    if(e.target.matches('[data-gp-prompt]')){var r=e.target.dataset.gpPrompt.split(':');plan.days[+r[0]].items[+r[1]].prompt=e.target.value;}
    if(e.target.matches('[data-gp-engage]')){var en=e.target.dataset.gpEngage.split(':');plan.days[+en[0]].engage[en[1]]=en[1].indexOf('Qty')>-1?Math.max(0,Number(e.target.value)||0):e.target.value;}
