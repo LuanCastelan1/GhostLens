@@ -1605,6 +1605,27 @@
     @media (max-width: 620px) {
       #ghostTutorialCard { width: calc(100vw - 20px); padding: 15px; }
     }
+
+    [data-ghost-drop].ghost-drop-active, label.ghost-drop-active {
+      outline: 2px dashed var(--accent-lime) !important;
+      outline-offset: 3px;
+      box-shadow: 0 0 0 4px rgba(190,242,100,0.14), 0 0 24px rgba(190,242,100,0.28) !important;
+    }
+    .creator-add-to-card-btn {
+      background: var(--accent-lime); color: #101210; border: none;
+      font-weight: 900; font-size: 0.72rem; padding: 9px 14px;
+      border-radius: 8px; cursor: pointer;
+      box-shadow: 0 4px 16px rgba(190,242,100,0.30);
+    }
+    .creator-add-to-card-btn:disabled { opacity: 0.55; cursor: wait; }
+    .creator-history-add-btn {
+      width: 100%; margin-top: 6px; background: rgba(190,242,100,0.14);
+      border: 1px solid rgba(190,242,100,0.45); color: var(--accent-lime);
+      font-weight: 800; font-size: 0.62rem; padding: 7px 6px;
+      border-radius: 7px; cursor: pointer;
+    }
+    .creator-history-add-btn:hover { background: rgba(190,242,100,0.24); }
+    .creator-history-add-btn:disabled { opacity: 0.55; cursor: wait; }
   </style>
   <style>
     @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
@@ -4177,6 +4198,13 @@
 
     window.addEventListener('dragenter', (e) => {
       dragCounter++;
+      const ghostZone = typeof ghostCreatorDropTarget === 'function' ? ghostCreatorDropTarget(e) : null;
+      if (ghostZone) {
+        ghostZone.classList.add('ghost-drop-active');
+        const overlay = document.getElementById('dragDropOverlay');
+        if (overlay) overlay.style.display = 'none';
+        return;
+      }
       const overlay = document.getElementById('dragDropOverlay');
       if (overlay) overlay.style.display = 'flex';
       const dock = document.getElementById('dockBar');
@@ -4187,6 +4215,10 @@
     });
 
     window.addEventListener('dragleave', (e) => {
+      const ghostZone = typeof ghostCreatorDropTarget === 'function' ? ghostCreatorDropTarget(e) : null;
+      if (ghostZone && !(e.relatedTarget && ghostZone.contains(e.relatedTarget))) {
+        ghostZone.classList.remove('ghost-drop-active');
+      }
       dragCounter--;
       if (dragCounter <= 0) {
         dragCounter = 0;
@@ -4210,10 +4242,21 @@
         dock.style.boxShadow = '';
       }
 
+      document.querySelectorAll('.ghost-drop-active').forEach((el) => el.classList.remove('ghost-drop-active'));
+      if (typeof handleGhostCreatorDrop === 'function' && handleGhostCreatorDrop(e)) return;
       const dt = e.dataTransfer;
       if (dt && dt.files && dt.files.length) {
         handleFileSelected(dt.files);
       }
+    });
+
+    window.addEventListener('dragover', (e) => {
+      const ghostZone = typeof ghostCreatorDropTarget === 'function' ? ghostCreatorDropTarget(e) : null;
+      if (!ghostZone) return;
+      ghostZone.classList.add('ghost-drop-active');
+      if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
+      const overlay = document.getElementById('dragDropOverlay');
+      if (overlay) overlay.style.display = 'none';
     });
 
     function selectModel(engineKey, label, price) {
@@ -9401,7 +9444,7 @@
             </div>
 
             <!-- CARD PRINCIPAL DE CONTROLES (WORKSPACE) -->
-            <div id="cardCreatorControls" style="background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 16px; padding: 18px; display: flex; flex-direction: column; gap: 14px;">
+            <div id="cardCreatorControls" data-ghost-drop="creator-card" title="Arraste uma foto para este card" style="background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 16px; padding: 18px; display: flex; flex-direction: column; gap: 14px;">
 
               <div class="creator-parameter-scroll" role="region" aria-label="Parâmetros de criação" tabindex="0">
               <!-- TOPO DO CARD: < Ferramentas + Título + [Templates] -->
@@ -9519,7 +9562,7 @@
               </div>
 
               <!-- CAPACIDADES REAIS DOS MODELOS EXTERNOS (KIE/MAGNIFIC) -->
-              <div id="boxExternalImageControls" style="display:none; flex-direction:column; gap:8px; background:#0a0c12; border:1px solid rgba(255,255,255,0.08); border-radius:12px; padding:12px;">
+              <div id="boxExternalImageControls" data-ghost-drop="creator-refs" title="Arraste fotos de referência aqui" style="display:none; flex-direction:column; gap:8px; background:#0a0c12; border:1px solid rgba(255,255,255,0.08); border-radius:12px; padding:12px;">
                 <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
                   <span id="lblExternalRefsTitle" style="font-size:0.62rem; font-weight:800; color:#64748b; text-transform:uppercase; letter-spacing:0.5px;">Referências (0/1)</span>
                   <span id="lblExternalModelCaps" style="font-size:0.56rem; color:var(--accent-lime); font-weight:800; text-align:right; line-height:1.3;"></span>
@@ -9531,7 +9574,7 @@
               </div>
 
               <!-- SEÇÃO DE REFERÊNCIAS GERAIS (SCREENSHOTS 4 & 5) -->
-              <div id="boxGeneralReferencesSection" style="display: none;">
+              <div id="boxGeneralReferencesSection" data-ghost-drop="creator-refs" title="Arraste fotos de referência aqui" style="display: none;">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
                   <label id="lblGeneralReferencesTitle" style="font-size: 0.62rem; font-weight: 800; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px;">REFERENCES (0/10)</label>
                 </div>
@@ -9681,7 +9724,7 @@
                   <div id="boxComposerSceneSlot">
                     <div style="font-size: 0.62rem; color: #94a3b8; margin-bottom: 4px;">Cenário</div>
                     <input type="file" id="fileComposerScene" accept="image/*" style="display: none;" onchange="handleComposerSceneUpload(this.files)">
-                    <label for="fileComposerScene" id="composerSceneDrop" style="height: 96px; border: 1.5px dashed rgba(190,242,100,0.3); border-radius: 9px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; cursor: pointer; color: #bef264; background: rgba(190,242,100,0.03); overflow: hidden; position: relative;">
+                    <label for="fileComposerScene" id="composerSceneDrop" data-ghost-drop="composer-scene" title="Clique ou arraste a foto aqui" style="height: 96px; border: 1.5px dashed rgba(190,242,100,0.3); border-radius: 9px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; cursor: pointer; color: #bef264; background: rgba(190,242,100,0.03); overflow: hidden; position: relative;">
                       <span style="font-size: 1.2rem; line-height: 1;">＋</span>
                       <span style="font-size: 0.6rem; font-weight: 700;">Adicionar cenário</span>
                     </label>
@@ -9689,9 +9732,9 @@
                   <div id="boxComposerCharacterSlot">
                     <div style="font-size: 0.62rem; color: #94a3b8; margin-bottom: 4px;">Musa / Personagem</div>
                     <input type="file" id="fileComposerCharacter" accept="image/*" style="display: none;" onchange="handleComposerCharacterUpload(this.files)">
-                    <label for="fileComposerCharacter" id="composerCharacterDrop" style="height: 96px; border: 1.5px dashed rgba(56,189,248,0.3); border-radius: 9px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; cursor: pointer; color: #38bdf8; background: rgba(56,189,248,0.03); overflow: hidden; position: relative;">
+                    <label for="fileComposerCharacter" id="composerCharacterDrop" data-ghost-drop="composer-character" title="Clique ou arraste a foto da musa aqui" style="height: 96px; border: 1.5px dashed rgba(56,189,248,0.3); border-radius: 9px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; cursor: pointer; color: #38bdf8; background: rgba(56,189,248,0.03); overflow: hidden; position: relative;">
                       <span style="font-size: 1.2rem; line-height: 1;">＋</span>
-                      <span style="font-size: 0.6rem; font-weight: 700;">Foto da musa</span>
+                      <span style="font-size: 0.6rem; font-weight: 700;">Foto da musa · clique ou arraste</span>
                     </label>
                   </div>
                 </div>
@@ -9771,16 +9814,16 @@
                 <div>
                   <div style="font-size: 0.62rem; color: #94a3b8; margin-bottom: 4px;">Foto da musa (identidade + roupa + cenário)</div>
                   <input type="file" id="filePoseMuse" accept="image/*" style="display: none;" onchange="handlePoseMuseUpload(this.files)">
-                  <label for="filePoseMuse" id="poseMuseDrop" style="height: 82px; border: 1.5px dashed rgba(190,242,100,0.3); border-radius: 9px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; cursor: pointer; color: #bef264; background: rgba(190,242,100,0.03); overflow: hidden; position: relative;">
+                  <label for="filePoseMuse" id="poseMuseDrop" data-ghost-drop="pose-muse" title="Clique ou arraste a foto da musa aqui" style="height: 82px; border: 1.5px dashed rgba(190,242,100,0.3); border-radius: 9px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; cursor: pointer; color: #bef264; background: rgba(190,242,100,0.03); overflow: hidden; position: relative;">
                     <span style="font-size: 1.2rem; line-height: 1;">＋</span>
-                    <span style="font-size: 0.6rem; font-weight: 700;">Adicionar foto da musa</span>
+                    <span style="font-size: 0.6rem; font-weight: 700;">Foto da musa · clique ou arraste</span>
                   </label>
                 </div>
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
                   <div id="poseSlot1">
                     <div style="font-size: 0.6rem; color: #94a3b8; margin-bottom: 3px;">Pose 1</div>
                     <input type="file" id="filePoseRef1" accept="image/*" style="display: none;" onchange="handlePoseRefUpload(0, this.files)">
-                    <label for="filePoseRef1" id="poseRefDrop1" style="height: 72px; border: 1.5px dashed rgba(56,189,248,0.3); border-radius: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; cursor: pointer; color: #38bdf8; background: rgba(56,189,248,0.03); overflow: hidden; position: relative;">
+                    <label for="filePoseRef1" id="poseRefDrop1" data-ghost-drop="pose-ref-0" title="Clique ou arraste a pose aqui" style="height: 72px; border: 1.5px dashed rgba(56,189,248,0.3); border-radius: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; cursor: pointer; color: #38bdf8; background: rgba(56,189,248,0.03); overflow: hidden; position: relative;">
                       <span style="font-size: 1rem; line-height: 1;">＋</span>
                       <span style="font-size: 0.56rem; font-weight: 700;">Referência</span>
                     </label>
@@ -9788,7 +9831,7 @@
                   <div id="poseSlot2">
                     <div style="font-size: 0.6rem; color: #94a3b8; margin-bottom: 3px;">Pose 2</div>
                     <input type="file" id="filePoseRef2" accept="image/*" style="display: none;" onchange="handlePoseRefUpload(1, this.files)">
-                    <label for="filePoseRef2" id="poseRefDrop2" style="height: 72px; border: 1.5px dashed rgba(56,189,248,0.3); border-radius: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; cursor: pointer; color: #38bdf8; background: rgba(56,189,248,0.03); overflow: hidden; position: relative;">
+                    <label for="filePoseRef2" id="poseRefDrop2" data-ghost-drop="pose-ref-1" title="Clique ou arraste a pose aqui" style="height: 72px; border: 1.5px dashed rgba(56,189,248,0.3); border-radius: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; cursor: pointer; color: #38bdf8; background: rgba(56,189,248,0.03); overflow: hidden; position: relative;">
                       <span style="font-size: 1rem; line-height: 1;">＋</span>
                       <span style="font-size: 0.56rem; font-weight: 700;">Referência</span>
                     </label>
@@ -9796,7 +9839,7 @@
                   <div id="poseSlot3">
                     <div style="font-size: 0.6rem; color: #94a3b8; margin-bottom: 3px;">Pose 3</div>
                     <input type="file" id="filePoseRef3" accept="image/*" style="display: none;" onchange="handlePoseRefUpload(2, this.files)">
-                    <label for="filePoseRef3" id="poseRefDrop3" style="height: 72px; border: 1.5px dashed rgba(56,189,248,0.3); border-radius: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; cursor: pointer; color: #38bdf8; background: rgba(56,189,248,0.03); overflow: hidden; position: relative;">
+                    <label for="filePoseRef3" id="poseRefDrop3" data-ghost-drop="pose-ref-2" title="Clique ou arraste a pose aqui" style="height: 72px; border: 1.5px dashed rgba(56,189,248,0.3); border-radius: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; cursor: pointer; color: #38bdf8; background: rgba(56,189,248,0.03); overflow: hidden; position: relative;">
                       <span style="font-size: 1rem; line-height: 1;">＋</span>
                       <span style="font-size: 0.56rem; font-weight: 700;">Referência</span>
                     </label>
@@ -9804,7 +9847,7 @@
                   <div id="poseSlot4">
                     <div style="font-size: 0.6rem; color: #94a3b8; margin-bottom: 3px;">Pose 4</div>
                     <input type="file" id="filePoseRef4" accept="image/*" style="display: none;" onchange="handlePoseRefUpload(3, this.files)">
-                    <label for="filePoseRef4" id="poseRefDrop4" style="height: 72px; border: 1.5px dashed rgba(56,189,248,0.3); border-radius: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; cursor: pointer; color: #38bdf8; background: rgba(56,189,248,0.03); overflow: hidden; position: relative;">
+                    <label for="filePoseRef4" id="poseRefDrop4" data-ghost-drop="pose-ref-3" title="Clique ou arraste a pose aqui" style="height: 72px; border: 1.5px dashed rgba(56,189,248,0.3); border-radius: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; cursor: pointer; color: #38bdf8; background: rgba(56,189,248,0.03); overflow: hidden; position: relative;">
                       <span style="font-size: 1rem; line-height: 1;">＋</span>
                       <span style="font-size: 0.56rem; font-weight: 700;">Referência</span>
                     </label>
@@ -10155,7 +10198,7 @@
                     <div style="display:grid;gap:8px">${dramaSlot(2)}${dramaSlot(3)}</div>
                   </details>
                 </div>
-                <div id="boxRefToVideoPhoto" style="display:none; align-items:center; gap:10px;">
+                <div id="boxRefToVideoPhoto" data-ghost-drop="creator-ref-0" title="Clique ou arraste a foto de referência aqui" style="display:none; align-items:center; gap:10px;">
                   <input type="file" id="fileRefToVideoPhoto" accept="image/*" hidden onchange="handleRefToVideoPhoto(this)">
                   <button type="button" onclick="document.getElementById('fileRefToVideoPhoto').click()" style="display:grid; justify-items:center; gap:6px; min-width:128px; padding:12px; border:1px dashed #76856c; border-radius:12px; background:#141b15; color:#f1f5ed; cursor:pointer;">
                     <img id="imgRefToVideoPhoto" alt="" width="56" height="56" style="display:none; object-fit:cover; border-radius:6px;">
@@ -10164,7 +10207,7 @@
                   </button>
                   <button class="creator-swap-remove-photo" type="button" onclick="removeCreatorRef(0)">Remover foto</button>
                 </div>
-                <div id="boxVideoEndPhoto" style="display:none; align-items:center; gap:8px;">
+                <div id="boxVideoEndPhoto" data-ghost-drop="creator-ref-1" title="Clique ou arraste a foto final aqui" style="display:none; align-items:center; gap:8px;">
                   <input type="file" id="fileVideoEndPhoto" accept="image/*" hidden onchange="handleRefToVideoPhoto(this, 1)">
                   <button type="button" onclick="document.getElementById('fileVideoEndPhoto').click()" style="display:grid; justify-items:center; gap:6px; min-width:128px; padding:12px; border:1px dashed #76856c; border-radius:12px; background:#141b15; color:#f1f5ed; cursor:pointer;">
                     <img id="imgVideoEndPhoto" alt="" width="56" height="56" style="display:none; object-fit:cover; border-radius:6px;">
@@ -10172,7 +10215,7 @@
                     <span id="labelVideoEndPhoto" style="font-size:.72rem; font-weight:750;">Foto final</span>
                   </button>
                 </div>
-                <div id="boxVideoThirdPhoto" style="display:none; align-items:center; gap:8px;">
+                <div id="boxVideoThirdPhoto" data-ghost-drop="creator-ref-2" title="Clique ou arraste a foto aqui" style="display:none; align-items:center; gap:8px;">
                   <input type="file" id="fileVideoThirdPhoto" accept="image/*" hidden onchange="handleRefToVideoPhoto(this, 2)">
                   <button type="button" onclick="document.getElementById('fileVideoThirdPhoto').click()" style="display:grid; justify-items:center; gap:6px; min-width:128px; padding:12px; border:1px dashed #76856c; border-radius:12px; background:#141b15; color:#f1f5ed; cursor:pointer;">
                     <img id="imgVideoThirdPhoto" alt="" width="56" height="56" style="display:none; object-fit:cover; border-radius:6px;">
@@ -10180,7 +10223,7 @@
                     <span style="font-size:.72rem; font-weight:750;">&lt;Picture 3&gt; (opcional)</span>
                   </button>
                 </div>
-                <div id="boxPremiumMoreRefs" style="display:none; flex-direction:column; gap:6px; background:#0c0f14; border:1px solid rgba(190,242,100,0.18); border-radius:8px; padding:8px;">
+                <div id="boxPremiumMoreRefs" data-ghost-drop="creator-refs" title="Arraste fotos de referência aqui" style="display:none; flex-direction:column; gap:6px; background:#0c0f14; border:1px solid rgba(190,242,100,0.18); border-radius:8px; padding:8px;">
                   <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
                     <span style="font-size:0.62rem; font-weight:800; color:#cbd5e1;">Referências extras (até 9)</span>
                     <span id="premiumRefCount" style="font-size:0.58rem; color:var(--accent-lime);">0/6</span>
@@ -10562,7 +10605,7 @@
               </div>
 
               <div id="creatorPreviewCanvas" style="width: 100%; min-height: 520px; background: #000; border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; overflow: hidden; display: flex; align-items: center; justify-content: center; position: relative; box-shadow: 0 16px 40px rgba(0,0,0,0.6);">
-                <img id="imgCreatorMainPreview" src="${CREATOR_PLACEHOLDER}" alt="Preview da Musa" style="width: 100%; height: 100%; min-height: 520px; object-fit: contain; display: block;">
+                <img id="imgCreatorMainPreview" draggable="true" title="Arraste esta foto para o card ao lado" src="${CREATOR_PLACEHOLDER}" alt="Preview da Musa" style="width: 100%; height: 100%; min-height: 520px; object-fit: contain; display: block;">
                 <video id="videoCreatorMainPreview" controls playsinline style="display: none; width: 100%; height: 100%; min-height: 520px; object-fit: contain; background: #08090d;"></video>
                 <div id="creatorLoadingOverlay" style="display: none; position: absolute; inset: 0; background: rgba(9,10,14,0.86); backdrop-filter: blur(8px); flex-direction: column; align-items: center; justify-content: center; gap: 12px; z-index: 10;">
                   <div class="eros-orbit"><div class="eros-orbit-core"></div></div>
@@ -10578,6 +10621,7 @@
               </div>
 
               <div class="creator-result-actions" style="width: 100%; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border-subtle); display: flex; gap: 8px; flex-wrap: wrap; justify-content: center;">
+                <button type="button" id="btnCreatorAddToCard" class="creator-add-to-card-btn" hidden onclick="addCurrentGeneratedPhotoToCard()">Adicionar ao card</button>
                 <button type="button" id="btnCreatorEditPhoto" class="creator-photo-button" hidden onclick="openCreatorPhotoEditor()">Editar imagem</button>
                 <button type="button" id="btnOpenGhostStudio" hidden onclick="sendToVideoEditor()" style="background: #1a1c26; border: 1px solid rgba(255,255,255,0.09); color: #cbd5e1; font-weight: 600; font-size: 0.72rem; padding: 9px 12px; border-radius: 8px; cursor: pointer;">Enviar para o Ghost Studio</button>
                 <button type="button" onclick="downloadCreatorMedia()" style="background: #1a1c26; border: 1px solid rgba(255,255,255,0.09); color: #cbd5e1; font-weight: 600; font-size: 0.72rem; padding: 9px 12px; border-radius: 8px; cursor: pointer;">Baixar</button>
@@ -10962,6 +11006,195 @@
       }
       window.handleCreatorRefFiles = handleCreatorRefFiles;
 
+      /* ─── ADICIONAR FOTO GERADA AO CARD + ARRASTAR E SOLTAR NO UPLOAD ─── */
+      async function ghostPrepareGeneratedPhoto(url) {
+        if (!url || url === CREATOR_PLACEHOLDER || /\.(mp4|webm|mov)(\?|$)/i.test(url)) return null;
+        try {
+          const response = await fetch(url, { credentials: 'omit' });
+          if (!response.ok) throw new Error('fetch_failed');
+          const blob = await response.blob();
+          if (!/^image\//.test(blob.type || '')) throw new Error('not_image');
+          return await ghostCompressImage(blob, 1536, 0.9);
+        } catch (e) {
+          return url;
+        }
+      }
+
+      function ghostApplyPhotoToCard(photo) {
+        if (!photo) return false;
+        if (currentCreatorRefs.length) currentCreatorRefs[0] = photo;
+        else currentCreatorRefs.push(photo);
+        currentComposerCharacter = photo;
+        currentPoseMuse = photo;
+        composerDropPreview('composerCharacterDrop', photo);
+        composerDropPreview('poseMuseDrop', photo);
+        renderCreatorRefStrip();
+        if (typeof renderExternalImageRefs === 'function') renderExternalImageRefs();
+        if (currentCreatorModel === 'eros_image_lora_pose' || currentCreatorModel === 'eros_image_outfit_ref') {
+          detectImageAspect(photo).then((ratio) => { if (ratio) setCreatorRatio(ratio, null); });
+        }
+        return true;
+      }
+
+      async function addGeneratedPhotoToCard(url, scrollToCard = true) {
+        const photo = await ghostPrepareGeneratedPhoto(url);
+        if (!photo) { showToast('Gere ou selecione uma foto primeiro.', 3500); return false; }
+        ghostApplyPhotoToCard(photo);
+        showToast('Foto adicionada ao card: referência do vídeo e foto base do carrossel/Pose.', 4200);
+        if (scrollToCard) {
+          document.getElementById('cardCreatorControls')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+        return true;
+      }
+      window.addGeneratedPhotoToCard = addGeneratedPhotoToCard;
+
+      async function addCurrentGeneratedPhotoToCard() {
+        const btn = document.getElementById('btnCreatorAddToCard');
+        const original = btn ? btn.textContent : '';
+        if (btn) { btn.disabled = true; btn.textContent = 'Adicionando...'; }
+        try { await addGeneratedPhotoToCard(currentCreatorMediaUrl); }
+        finally { if (btn) { btn.disabled = false; btn.textContent = original || 'Adicionar ao card'; } }
+      }
+      window.addCurrentGeneratedPhotoToCard = addCurrentGeneratedPhotoToCard;
+
+      async function addGeneratedHistoryPhotoToCard(index, event) {
+        if (event) { event.preventDefault(); event.stopPropagation(); }
+        const btn = event && event.currentTarget;
+        const original = btn ? btn.textContent : '';
+        if (btn) { btn.disabled = true; btn.textContent = 'Adicionando...'; }
+        try { await addGeneratedPhotoToCard((currentCreatorHistory || [])[index]); }
+        finally { if (btn) { btn.disabled = false; btn.textContent = original || 'Adicionar ao card'; } }
+      }
+      window.addGeneratedHistoryPhotoToCard = addGeneratedHistoryPhotoToCard;
+
+      async function ghostAddPhotoFileToCard(files) {
+        const images = Array.from(files || []).filter((f) => /^image\//.test(f.type || ''));
+        if (!images.length) { showToast('Solte uma foto JPG, PNG ou WebP no card.', 4000); return false; }
+        try {
+          const photo = await ghostCompressImage(images[0], 1536, 0.9);
+          ghostApplyPhotoToCard(photo);
+          if (images.length > 1) await handleCreatorRefFiles(images.slice(1));
+          showToast('Foto adicionada ao card: referência do vídeo e foto base do carrossel/Pose.', 4200);
+          return true;
+        } catch (e) {
+          showToast('Não foi possível abrir essa foto. Use JPG, PNG ou WebP.', 4500);
+          return false;
+        }
+      }
+
+      function ghostCreatorDropTarget(event) {
+        const target = event && event.target;
+        if (!target || typeof target.closest !== 'function') return null;
+        const label = target.closest('label[for], label:has(> input[type="file"])');
+        const zone = target.closest('[data-ghost-drop]');
+        if (label && (!zone || zone.dataset.ghostDrop === 'creator-card') && label !== zone) return label;
+        return zone || label;
+      }
+      window.ghostCreatorDropTarget = ghostCreatorDropTarget;
+
+      async function ghostAssignFilesToInput(input, files) {
+        if (!input || !files || !files.length) return false;
+        try {
+          const transfer = new DataTransfer();
+          Array.from(files).forEach((file) => transfer.items.add(file));
+          input.files = transfer.files;
+          input.dispatchEvent(new Event('change', { bubbles: true }));
+          return true;
+        } catch (e) {
+          return false;
+        }
+      }
+
+      async function ghostGeneratedUrlToFile(url) {
+        const response = await fetch(url, { credentials: 'omit' });
+        if (!response.ok) throw new Error('fetch_failed');
+        const blob = await response.blob();
+        if (!/^image\//.test(blob.type || '')) throw new Error('not_image');
+        const ext = (blob.type.split('/')[1] || 'jpg').replace('jpeg', 'jpg');
+        return new File([blob], `foto-gerada.${ext}`, { type: blob.type });
+      }
+
+      function handleGhostCreatorDrop(event) {
+        const zone = ghostCreatorDropTarget(event);
+        if (!zone) return false;
+        const dt = event.dataTransfer;
+        const files = dt && dt.files ? Array.from(dt.files) : [];
+        const generatedUrl = dt ? (dt.getData('application/x-ghostlens-image') || '') : '';
+        const kind = zone.dataset ? zone.dataset.ghostDrop : '';
+
+        if (!kind) {
+          const input = zone.htmlFor
+            ? document.getElementById(zone.htmlFor)
+            : zone.querySelector('input[type="file"]');
+          if (!input) return false;
+          if (files.length) { ghostAssignFilesToInput(input, files); return true; }
+          if (generatedUrl) {
+            ghostGeneratedUrlToFile(generatedUrl)
+              .then((file) => ghostAssignFilesToInput(input, [file]))
+              .catch(() => showToast('Não foi possível usar essa foto aqui. Use o botão Adicionar ao card.', 4500));
+            return true;
+          }
+          return false;
+        }
+
+        if (files.length) {
+          const images = files.filter((f) => /^image\//.test(f.type || ''));
+          if (!images.length) { showToast('Solte uma foto JPG, PNG ou WebP aqui.', 4000); return true; }
+          if (kind === 'creator-card') ghostAddPhotoFileToCard(images);
+          else if (kind === 'creator-refs') { handleCreatorRefFiles(images).then(() => { if (typeof renderExternalImageRefs === 'function') renderExternalImageRefs(); }); }
+          else if (kind.startsWith('creator-ref-')) {
+            const index = Number(kind.split('-').pop()) || 0;
+            handleRefToVideoPhoto({ files: [images[0]], value: '' }, index);
+          }
+          else if (kind === 'composer-scene') handleComposerSceneUpload(images);
+          else if (kind === 'composer-character') handleComposerCharacterUpload(images);
+          else if (kind === 'pose-muse') handlePoseMuseUpload(images);
+          else if (kind.startsWith('pose-ref-')) handlePoseRefUpload(Number(kind.split('-').pop()) || 0, images);
+          return true;
+        }
+
+        if (generatedUrl) {
+          (async () => {
+            const photo = await ghostPrepareGeneratedPhoto(generatedUrl);
+            if (!photo) { showToast('Essa mídia não é uma foto.', 3500); return; }
+            if (kind === 'creator-card' || kind === 'creator-refs' || kind === 'composer-character' || kind === 'pose-muse') {
+              ghostApplyPhotoToCard(photo);
+              showToast('Foto adicionada ao card: referência do vídeo e foto base do carrossel/Pose.', 4200);
+            } else if (kind.startsWith('creator-ref-')) {
+              const index = Number(kind.split('-').pop()) || 0;
+              if (index > currentCreatorRefs.length) { showToast('Envie as fotos de referência na ordem dos cards.', 4000); return; }
+              currentCreatorRefs.splice(index, 1, photo);
+              renderCreatorRefStrip();
+              showToast('Foto adicionada ao card.', 3000);
+            } else if (kind === 'composer-scene') {
+              currentComposerScene = photo;
+              composerDropPreview('composerSceneDrop', photo);
+              showToast('Cenário carregado.', 2500);
+            } else if (kind.startsWith('pose-ref-')) {
+              const index = Number(kind.split('-').pop()) || 0;
+              currentPoseRefs[index] = photo;
+              composerDropPreview(`poseRefDrop${index + 1}`, photo);
+              showToast(`Pose ${index + 1} carregada.`, 2500);
+            }
+          })();
+          return true;
+        }
+        return false;
+      }
+      window.handleGhostCreatorDrop = handleGhostCreatorDrop;
+
+      document.addEventListener('dragstart', (event) => {
+        const img = event.target;
+        if (!img || img.tagName !== 'IMG') return;
+        let url = '';
+        if (img.id === 'imgCreatorMainPreview') url = currentCreatorMediaUrl;
+        else if (img.closest && img.closest('#gridCreatorHistory')) url = img.currentSrc || img.src;
+        if (!url || url === CREATOR_PLACEHOLDER || /\.(mp4|webm|mov)(\?|$)/i.test(url)) return;
+        event.dataTransfer.setData('application/x-ghostlens-image', url);
+        event.dataTransfer.setData('text/plain', url);
+        event.dataTransfer.effectAllowed = 'copy';
+      });
+
       function removeCreatorRef(idx) {
         currentCreatorRefs.splice(idx, 1);
         renderCreatorRefStrip();
@@ -11183,11 +11416,16 @@
           return;
         }
 
-        grid.innerHTML = currentCreatorHistory.map((u, i) => `
-          <div class="creator-history-item" onclick="selectCreatorHistoryItem(${i})" style="width: 100%; aspect-ratio: 1; border-radius: 8px; overflow: hidden; border: 1px solid rgba(255,255,255,0.08); background: #000; cursor: pointer; transition: 0.15s;">
-            ${/\.(mp4|webm|mov)(\?|$)/i.test(u) ? '<span class="creator-history-video">▶ Vídeo</span>' : `<img src="${ghostEsc(u)}" alt="Imagem do histórico ${i + 1}" loading="lazy" decoding="async" onerror="this.style.opacity='0.25';">`}
-          </div>
-        `).join('');
+        grid.innerHTML = currentCreatorHistory.map((u, i) => {
+          const isVideo = /\.(mp4|webm|mov)(\?|$)/i.test(u);
+          return `
+          <div class="creator-history-item" onclick="selectCreatorHistoryItem(${i})" style="width: 100%; border-radius: 8px; border: 1px solid rgba(255,255,255,0.08); background: #000; cursor: pointer; transition: 0.15s; padding: ${isVideo ? '0' : '0 6px 6px'}; box-sizing: border-box;">
+            <div style="width: 100%; aspect-ratio: 1; border-radius: 8px; overflow: hidden;">
+            ${isVideo ? '<span class="creator-history-video">▶ Vídeo</span>' : `<img draggable="true" title="Arraste para o card ou clique para ver" src="${ghostEsc(u)}" alt="Imagem do histórico ${i + 1}" loading="lazy" decoding="async" style="width:100%;height:100%;object-fit:cover;display:block;" onerror="this.style.opacity='0.25';">`}
+            </div>
+            ${isVideo ? '' : `<button type="button" class="creator-history-add-btn" onclick="addGeneratedHistoryPhotoToCard(${i}, event)">Adicionar ao card</button>`}
+          </div>`;
+        }).join('');
       }
       window.renderCreatorHistory = renderCreatorHistory;
 
@@ -12170,7 +12408,7 @@
         const downloadExif = document.getElementById('btnCreatorDownloadExif');
         if (downloadExif) downloadExif.hidden = true;
         const photoReady = type === 'image' && url !== CREATOR_PLACEHOLDER;
-        for (const id of ['btnCreatorEditPhoto', 'btnCreatorSendToDcim', 'btnCreatorApplyPhotoExif']) {
+        for (const id of ['btnCreatorAddToCard', 'btnCreatorEditPhoto', 'btnCreatorSendToDcim', 'btnCreatorApplyPhotoExif']) {
           const button = document.getElementById(id);
           if (button) button.hidden = !photoReady;
         }
