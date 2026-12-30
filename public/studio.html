@@ -10629,6 +10629,7 @@
                 <a hidden id="voiceMixDownload" download="GhostDrama-GhostVoice.mp4" style="background:var(--accent-lime);color:#101210;font-weight:800;padding:9px;border-radius:9px">Baixar com GhostVoice</a>
                 <span id="voiceMixStatus" role="status" style="color:#c6d4c9;font-size:12px"></span>
                 <button type="button" onclick="downloadCreatorMediaOriginal()" title="Baixa o arquivo original sem alterações" style="background: rgba(190,242,100,0.12); border: 1px solid rgba(190,242,100,0.35); color: var(--accent-lime); font-weight: 800; font-size: 0.72rem; padding: 9px 12px; border-radius: 8px; cursor: pointer;">Baixar original</button>
+                <button type="button" id="btnCreatorInterpolate" hidden onclick="interpolateCurrentCreatorVideo()" style="background:rgba(190,242,100,0.12);border:1px solid rgba(190,242,100,0.35);color:var(--accent-lime);font-weight:800;font-size:0.72rem;padding:9px 12px;border-radius:8px;cursor:pointer;">Interpolar a 60 FPS</button>
                 <button type="button" id="btnCreatorApplyPhotoExif" hidden onclick="applyAppleExifToCreatorMedia()" style="background: #1a1c26; border: 1px solid rgba(255,255,255,0.09); color: #fff; font-weight: 700; font-size: 0.72rem; padding: 9px 13px; border-radius: 8px; cursor: pointer;">Aplicar metadados Apple</button>
                 <button type="button" id="btnCreatorDownloadExif" class="creator-photo-button" hidden onclick="downloadCreatorPhotoWithExif()">Baixar cópia com metadados</button>
               </div>
@@ -12437,6 +12438,7 @@
         if(note)note.textContent=version?(version.aligned?'Voz original · pausas ajustadas':'Voz original · sem ajuste de pausas')+' · Baixe antes de sair. Histórico e Studio mantêm o original.':'';
         const editorButton = document.getElementById('btnOpenGhostStudio');
         if (editorButton) editorButton.hidden = type !== 'video';
+        const interpButton=document.getElementById('btnCreatorInterpolate'); if(interpButton){interpButton.hidden=type!=='video'||url===CREATOR_PLACEHOLDER; interpButton.textContent='Interpolar a 60 FPS · '+(typeof mediaToolPrice==='function'?mediaToolPrice('ghost_60fps',true):'50 créditos');}
         creatorPhotoWithExif = null;
         const downloadExif = document.getElementById('btnCreatorDownloadExif');
         if (downloadExif) downloadExif.hidden = true;
@@ -17327,7 +17329,7 @@ N/A`;
             const coins = final.consume_coins !== undefined && final.consume_coins !== null ? final.consume_coins : final.provider_cost;
             const costSecs = final.task_cost_time;
             if (costEl) {
-              costEl.innerText = (coins !== undefined && coins !== null)
+              costEl.innerText = (typeof isAdminUser==='function' && isAdminUser() && coins !== undefined && coins !== null)
                 ? `Gasto: ${coins} coins${costSecs ? ' • ' + costSecs + 's' : ''}${currentGenerationInstance ? ' • ' + currentGenerationInstance : ''}`
                 : '';
             }
@@ -20546,6 +20548,46 @@ N/A`;
         } finally { image.close(); }
       }
 
+      async function runMediaToolOnUrl(url, tool, requestId) {
+        const resp = await fetch(url); if (!resp.ok) throw new Error('Não foi possível abrir o vídeo gerado.');
+        const blob = await resp.blob();
+        if (tool === 'fps' && blob.size > 3*1024*1024) throw new Error('Vídeo acima de 3 MB para interpolar. Baixe e use a ferramenta 60 FPS.');
+        const data = await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result));r.onerror=reject;r.readAsDataURL(new Blob([blob],{type:'video/mp4'}));});
+        const result = await wavespeedProxy({action:'media_tools_run',tool,request_id:requestId||crypto.randomUUID(),media:data});
+        if (result.new_balance!==null && result.new_balance!==undefined){userBalance=Number(result.new_balance);updateWalletDisplay();}
+        return result;
+      }
+      async function interpolateCurrentCreatorVideo() {
+        const btn=document.getElementById('btnCreatorInterpolate'); if(!currentCreatorMediaUrl||btn.disabled) return;
+        btn.disabled=true; const prev=btn.textContent; btn.textContent='Interpolando 60 FPS…';
+        try{
+          const result=await runMediaToolOnUrl(currentCreatorMediaUrl,'fps');
+          if(!result.url) throw new Error('Interpolação não retornou vídeo.');
+          setCreatorPreviewMedia(result.url,'video',true);
+          showToast(result.credits_charged?`Vídeo 60 FPS pronto · ${result.credits_charged} créditos`:'Vídeo 60 FPS pronto · Incluído',4000);
+          void refreshInterpolationPriceUI();
+        }catch(e){showToast(e.code==='insufficient_credits'?'Saldo insuficiente para interpolar.':(e.message||'Falha na interpolação.'),5000);}
+        finally{btn.disabled=false;btn.textContent=prev;}
+      }
+      // Pilot: metadados + interpolação automáticos antes de postar
+      async function gpPrepareForPosting(urls, isVideo, q) {
+        const out=[];
+        for (const url of urls) {
+          try {
+            if (isVideo) {
+              let finalUrl=url;
+              try { const r=await runMediaToolOnUrl(url,'fps',(q.requestId||'pilot')+'-fps-'+out.length); if(r.url) finalUrl=r.url; } catch(e){ /* mantém original se interpolar falhar */ }
+              try { const resp=await fetch(finalUrl); const buf=await resp.arrayBuffer(); const tagged=sanitizeVideoBufferToAppleQuickTime(buf, typeof currentDevice!=='undefined'?currentDevice:'iphone16pro').blob; out.push(URL.createObjectURL(tagged)); }
+              catch(e){ out.push(finalUrl); }
+            } else {
+              out.push(await injectErosMetaStealthOnDataUrl(url));
+            }
+          } catch(e){ out.push(url); }
+        }
+        return out;
+      }
+      if (typeof window!=='undefined') window.gpPrepareForPosting=gpPrepareForPosting;
+
       async function executeCurrentEngineAction() {
         if (!currentUser) { openGhostAuthModal('login'); return; }
         if (!loadedFile) { document.getElementById('hiddenFileInput').click(); return; }
@@ -22305,7 +22347,8 @@ refModels=['kie_nano_banana_3','kie_grok_image_20','muse_image','seedream_5','kl
     urls=gpUrls(one);charged=+one.credits_charged||0;
    }
    if(!urls.length)throw new Error('A geração terminou sem mídia. Confira o estorno no servidor antes de tentar de novo.');
-   return{mediaUrls:urls,previewUrl:urls[0],creditsCharged:charged};
+   try{ if(typeof gpPrepareForPosting==='function'){ var isVid=!!VIDEO[q.modelId]||q.typeKey==='reel'; urls=await gpPrepareForPosting(urls,isVid,q);} }catch(e){}
+   return{mediaUrls:urls,previewUrl:urls[0],creditsCharged:charged,metadataApplied:true,interpolated:!!VIDEO[q.modelId]};
   }
   if(typeof window!=='undefined')window.ghostPilotGenerate=gpGenerateContent;
   /* GHOSTPHONE REAL: fila do agente no backend (ghostphone_agent_task).

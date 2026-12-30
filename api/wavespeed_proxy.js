@@ -2544,6 +2544,7 @@ module.exports = async (req, res) => {
         const result = await queryExternal(body.task_id, user);
         await finishCommunityRun(body.task_id, user, result);
         if (result.status === 200 && result.payload) await archiveFinishedGeneration(user, body.task_id, result.payload);
+        if (!isAdminUser(user) && result.payload) for (const k of ['consume_coins','consume_money','provider_cost','provider_coins','provider_cost_usd','charged_point','task_cost_time','instance_type']) delete result.payload[k];
         return res.status(result.status).json(result.payload);
       }
       const result = await queryCreatorTask(body.task_id);
@@ -2576,6 +2577,7 @@ module.exports = async (req, res) => {
         await finishCommunityRun(body.task_id, user, result);
         await archiveFinishedGeneration(user, body.task_id, result.payload);
       }
+      if (!isAdminUser(user) && result.payload) for (const k of ['consume_coins','consume_money','provider_cost','provider_coins','provider_cost_usd','charged_point','task_cost_time','instance_type']) delete result.payload[k];
       return res.status(result.status).json(result.payload);
     }
 
