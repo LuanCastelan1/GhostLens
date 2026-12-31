@@ -21838,8 +21838,8 @@ N/A`;
 .gp-messages .gp-msg.me{margin-left:auto}
 .gp-chatbox .gp-compose{border:0;border-radius:0;box-shadow:none;background:transparent;padding:14px 18px 18px}
 .gp-chatbox .gp-compose textarea{min-height:54px;max-height:120px;resize:none;padding:6px 4px}
-.gp-compose-bar{gap:8px;flex-wrap:nowrap}
-.gp-compose select{width:auto!important;flex:0 1 auto;margin:0!important;padding:10px 34px 10px 14px!important;border-radius:999px!important;background-color:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14)!important;font-size:.88rem;cursor:pointer}
+.gp-compose-bar{gap:8px;flex-wrap:wrap;max-width:100%;box-sizing:border-box}.gp-ghostchat,.gp-chat-layout,.gp-chat-layout>*,.gp-chatbox,.gp-compose{min-width:0;max-width:100%;box-sizing:border-box}.gp-chatbox .gp-compose textarea{width:100%;box-sizing:border-box}
+.gp-compose select{width:auto!important;flex:1 1 150px;min-width:0;max-width:100%;margin:0!important;padding:10px 34px 10px 14px!important;border-radius:999px!important;background-color:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14)!important;font-size:.88rem;cursor:pointer}
 .gp-compose select[data-gp-chatfield="approval"]{margin-left:auto!important}
 .gp-round,.gp-sendbtn{flex:0 0 auto}
 @media(max-width:760px){.gp-compose-bar{flex-wrap:wrap}.gp-chatbox{height:68vh}}
@@ -22104,6 +22104,9 @@ if(!x.week||x.week<today())x.week=today();var mig={eros1k:'eros_image_krea2_1k',
  var identityHighlight=[];
  var adminTest=null,adminTestTimer=null;
  var notificationsOpen=false;
+ var chatDrafts={},chatDraftKey='';
+ function chatDraftId(){return root.active+':'+(plan.activeConversationId||'');}
+ function sendGhostChat(){var inp=wrap.querySelector('[data-gp-chatinput]');if(!inp||!inp.value.trim())return;var text=inp.value.trim();chatDrafts[chatDraftId()]='';inp.value='';plan.chat.push({from:'me',text:text});handleGhost(text);}
   var oldHidden=document.createElement('div');oldHidden.className='gp-old-hidden';oldHidden.setAttribute('aria-hidden','true');
   var oldTasks=null,applyingOld=false;
   function findOldTasks(){
@@ -22514,6 +22517,11 @@ refModels=['kie_nano_banana_3','kie_grok_image_20','muse_image','seedream_5','kl
  }
  /* ADMIN TEST END */
   function render(){
+   var oldChatInput=wrap.querySelector('[data-gp-chatinput]');
+   var chatWasFocused=!!(oldChatInput&&document.activeElement===oldChatInput);
+   var chatSelStart=chatWasFocused?oldChatInput.selectionStart:null,chatSelEnd=chatWasFocused?oldChatInput.selectionEnd:null;
+   if(oldChatInput)chatDrafts[chatDraftKey||chatDraftId()]=oldChatInput.value;
+   chatDraftKey=chatDraftId();
    syncConv();syncTikTokCameraNotification();
    var t=totals();
    var profilesBar='<div class="gp-profilebar"><label>PERSONA ATIVA<select class="gp-profile-select" data-gp-profile-select aria-label="Selecionar persona">'+root.profiles.map(function(pr,i){return '<option value="'+i+'" '+(i===root.active?'selected':'')+'>'+(i+1)+' · '+esc(pr.persona)+' · '+esc(pr.profile||'')+' · '+warmAccessLabelFor(pr)+'</option>';}).join('')+'</select></label><span class="gp-profile-count">'+root.profiles.length+' de 15 personas · Enterprise</span><button class="gp-add-profile" data-gp-add-profile '+(root.profiles.length>=15?'disabled title="Limite de 15 personas do plano Enterprise"':'')+'>+ Adicionar persona</button><button type="button" class="gp-bell" data-gp-notifications aria-label="Abrir central de notificações"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px;margin-right:7px"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>Avisos'+(unreadNotifications()?'<span class="gp-bell-badge">'+unreadNotifications()+'</span>':'')+'</button></div>';
@@ -22650,7 +22658,7 @@ refModels=['kie_nano_banana_3','kie_grok_image_20','muse_image','seedream_5','kl
      +'<div class="gp-chat-layout">'+convSide+'<div class="gp-chatbox">'+(planningUnlocked()?(declaredWarmed()?'<div class="gp-warm-chat-notice" role="status"><b>Aquecida declarada.</b> Planejamento liberado por sua responsabilidade, sem selo validado. Peça uma recomendação conforme o nicho dela ou monte do seu jeito. O agente segue verificando o status; alerta rebaixa a declaração.</div>':''):'<div class="gp-warm-chat-notice" role="status"><b>'+(declaredWarmed()?'Identidade obrigatória.':'Musa ainda não aquecida.')+'</b> '+esc(declaredWarmed()?planningGateNotice():ghostWarmGateText(plan.persona))+'</div>')+'<div class="gp-messages">'
     +plan.chat.map(m=>'<div class="gp-msg '+(m.from==='me'?'me':'')+'">'+esc(m.text)+'</div>').join('')
     +(plan.ghostReady&&planningUnlocked()?'<button class="gp-btn" data-gp-open-receipt>Gerar plano · ver notinha e aprovar</button>':'')
-    +'</div><div class="gp-compose"><textarea data-gp-chatinput placeholder="'+(planningUnlocked()?'Fala com o GHOST: monte o planejamento, peça recomendação pelo nicho, gere um prompt ou tire uma dúvida':'Fala com o GHOST: peça um prompt ou tire uma dúvida')+'"></textarea>'
+    +'</div><div class="gp-compose"><textarea data-gp-chatinput placeholder="'+(planningUnlocked()?'Fala com o GHOST: monte o planejamento, peça recomendação pelo nicho, gere um prompt ou tire uma dúvida':'Fala com o GHOST: peça um prompt ou tire uma dúvida')+'">'+esc(chatDrafts[chatDraftKey]||'')+'</textarea>'
     +'<div class="gp-compose-bar"><button class="gp-round" data-gp-attach title="Anexar referência">+</button>'
     +'<select data-gp-chatfield="chatMode"><option value="agents" '+(plan.chatMode!=='tools'?'selected':'')+'>Modo de chat</option><option value="tools" '+(plan.chatMode==='tools'?'selected':'')+'>Ferramentas</option></select>'
     +'<select class="gp-chip" title="Modelo do GHOST" onchange="gpSetLlm(this.value)"><option value="deepseek"'+(plan.llm==='deepseek'?' selected':'')+'>DeepSeek V4.1 Flash</option><option value="ling"'+(plan.llm==='ling'?' selected':'')+'>Ling-Flash 3.3</option></select>'
@@ -22671,7 +22679,7 @@ refModels=['kie_nano_banana_3','kie_grok_image_20','muse_image','seedream_5','kl
     +(t.cr>plan.cap?'<p class="gp-sub" style="color:#fca5a5">Acima do teto de '+plan.cap+' créditos. Volte e ajuste antes de gerar.</p>':'')
     +'<div class="gp-ractions"><button class="gp-ghost" data-gp-close-receipt>Voltar</button><button class="gp-btn" data-gp-approve-week '+(planningUnlocked()&&t.items&&t.cr<=plan.cap?'':'disabled style="opacity:.45"')+'>Aprovar e gerar</button></div></div></div>';
    }
-   wrap.innerHTML=tabs+hero+body+fab+modal;save();sync();placeOldTasks();var gm=wrap.querySelector('.gp-messages');if(gm)gm.scrollTop=gm.scrollHeight;
+   wrap.innerHTML=tabs+hero+body+fab+modal;save();sync();placeOldTasks();var gm=wrap.querySelector('.gp-messages');if(gm)gm.scrollTop=gm.scrollHeight;if(chatWasFocused){var newChatInput=wrap.querySelector('[data-gp-chatinput]');if(newChatInput){newChatInput.focus();try{newChatInput.setSelectionRange(chatSelStart,chatSelEnd);}catch(e){}}}
   }
   function sync(){var totals={posts:0,carousels:0,stories:0,reels:0};plan.days.forEach(d=>{if(d.on)d.items.forEach(it=>{totals[it.type==='feed'?'posts':it.type==='carousel'?'carousels':it.type==='story'?'stories':'reels']++;});});
    Object.keys(totals).forEach(k=>{var input=grid.querySelector('input[name="'+k+'"]');if(input&&Number(input.value)!==totals[k]){input.value=totals[k];input.dispatchEvent(new Event('input',{bubbles:true}));}});}
@@ -23128,9 +23136,10 @@ refModels=['kie_nano_banana_3','kie_grok_image_20','muse_image','seedream_5','kl
    if(e.target.closest('[data-gp-attach]')){ghostReply('Anexe uma referência da persona e eu uso na identidade e nos prompts.');render();return;}
    if(e.target.closest('[data-gp-voice]')){ghostReply('Pode falar: monte o planejamento, gere um prompt ou tire uma dúvida.');render();return;}
    var sg=e.target.closest('[data-gp-suggest]');if(sg){plan.chat.push({from:'me',text:sg.dataset.gpSuggest});handleGhost(sg.dataset.gpSuggest);return;}
-   if(e.target.closest('[data-gp-send]')){var inp=wrap.querySelector('[data-gp-chatinput]');if(inp&&inp.value.trim()){plan.chat.push({from:'me',text:inp.value.trim()});handleGhost(inp.value.trim());}return;}
+   if(e.target.closest('[data-gp-send]')){sendGhostChat();return;}
   });
   wrap.addEventListener('keydown',function(e){
+   if(e.target.matches&&e.target.matches('[data-gp-chatinput]')&&e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();sendGhostChat();return;}
    if(e.target.matches&&e.target.matches('[data-gp-conv-rename-input]')){
     if(e.key==='Enter'){e.preventDefault();var b=wrap.querySelector('[data-gp-conv-rename-save]');if(b)b.click();}
     else if(e.key==='Escape'){renamingConv='';render();}
@@ -23140,6 +23149,7 @@ refModels=['kie_nano_banana_3','kie_grok_image_20','muse_image','seedream_5','kl
    if(item&&(e.key==='Enter'||e.key===' ')&&e.target===item){e.preventDefault();selectConversation(item.dataset.gpConv);}
   });
   wrap.addEventListener('input',function(e){
+    if(e.target.matches&&e.target.matches('[data-gp-chatinput]'))chatDrafts[chatDraftId()]=e.target.value;
     if(e.target.matches&&e.target.matches('[data-gp-identity]'))plan.identity[e.target.dataset.gpIdentity]=e.target.value;
     if(e.target.matches&&e.target.matches('[data-gp-identity-name]'))plan.persona=e.target.value;
     var lab=e.target.closest&&e.target.closest('label.gp-field-missing');
