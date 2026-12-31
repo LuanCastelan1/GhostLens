@@ -8873,94 +8873,103 @@
       }
       window.openGhostPhoneQrModal = openGhostPhoneQrModal;
 
+      // GhostLens Store: catálogo e instalação vêm só dos servidores GhostLens
+      // (actions ghostphone_apps_catalog / ghostphone_install_app). Nenhuma
+      // conta/persona de referência é consultada ou aguardada aqui.
+      async function ghostStoreRequest(action, extra = {}, timeoutMs = 20000) {
+        const token = await getSupabaseAccessToken();
+        if (!token) throw new Error('Sessão expirada. Entre de novo para usar a GhostLens Store.');
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+        try {
+          const res = await fetch('/api/wavespeed_proxy', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+            body: JSON.stringify({ action, ...extra }),
+            signal: ctrl.signal
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok || data.ok === false) {
+            throw new Error(data.message || data.error || `GhostLens Store respondeu ${res.status}. Tente de novo em instantes.`);
+          }
+          return data;
+        } catch (err) {
+          if (err && err.name === 'AbortError') {
+            throw new Error('A GhostLens Store demorou demais para responder. Confira se a persona está ligada e tente uma vez de novo.');
+          }
+          throw err;
+        } finally {
+          clearTimeout(timer);
+        }
+      }
+
+      function setGhostStoreAppState(key, info, catalogError) {
+        const verEl = document.getElementById(`lblAppVer_${key}`);
+        const btnEl = document.getElementById(`btnInstallApp_${key}`);
+        const ready = Boolean(info && info.ready);
+        if (verEl) {
+          verEl.textContent = ready
+            ? `v${info.version || '?'} (${info.files || '?'} APK) · GhostLens Store`
+            : catalogError
+              ? 'Não consegui consultar a GhostLens Store agora. Toque em Atualizar catálogo.'
+              : 'Ainda não disponível nos servidores da GhostLens Store.';
+        }
+        if (btnEl && btnEl.dataset.installing !== '1') {
+          btnEl.disabled = !ready;
+          btnEl.style.opacity = ready ? '1' : '0.45';
+          btnEl.style.cursor = ready ? 'pointer' : 'not-allowed';
+          btnEl.title = ready ? '' : 'App ainda não disponível nos servidores da GhostLens Store';
+        }
+      }
+
       async function loadGhostPhoneAppsPanel() {
         const container = document.getElementById('ghostphoneAppsStoreBox');
         if (!container) return;
-        try {
-          const token = await getSupabaseAccessToken();
-          if (!token) return;
-          const [catRes, perRes] = await Promise.all([
-            fetch('/api/wavespeed_proxy', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-              body: JSON.stringify({ action: 'ghostphone_apps_catalog' })
-            }),
-            fetch('/api/wavespeed_proxy', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-              body: JSON.stringify({ action: 'ghostphone_cloud_status' })
-            })
-          ]);
-          const cat = await catRes.json().catch(() => ({}));
-          const per = await perRes.json().catch(() => ({}));
-          const personas = Array.isArray(per.personas) ? per.personas : [];
-          const selEl = document.getElementById('selGhostPhoneAppsPersona');
-          if (selEl) {
-            selEl.innerHTML = personas.length
-              ? personas.map((p) => `<option value="${p.id}">${ghostEsc(p.name)} (${p.power || p.status || 'cloud'})</option>`).join('')
-              : '<option value="">Nenhuma persona Cloud encontrada</option>';
-            if (window.selectedAppsPersonaId && personas.some((p) => p.id === window.selectedAppsPersonaId)) {
-              selEl.value = window.selectedAppsPersonaId;
-            }
+        const selEl = document.getElementById('selGhostPhoneAppsPersona');
+        if (selEl && selEl.value) window.selectedAppsPersonaId = selEl.value;
+        const [catR, perR] = await Promise.allSettled([
+          ghostStoreRequest('ghostphone_apps_catalog', {}, 20000),
+          ghostStoreRequest('ghostphone_cloud_status', {}, 20000)
+        ]);
+        if (perR.status === 'fulfilled' && selEl) {
+          const personas = Array.isArray(perR.value.personas) ? perR.value.personas : [];
+          selEl.innerHTML = personas.length
+            ? personas.map((p) => `<option value="${p.id}">${ghostEsc(p.name)} (${p.power || p.status || 'cloud'})</option>`).join('')
+            : '<option value="">Nenhuma persona Cloud encontrada</option>';
+          if (window.selectedAppsPersonaId && personas.some((p) => p.id === window.selectedAppsPersonaId)) {
+            selEl.value = window.selectedAppsPersonaId;
           }
-          const apps = cat.apps || {};
-          for (const key of ['instagram', 'tiktok']) {
-            const verEl = document.getElementById(`lblAppVer_${key}`);
-            const btnEl = document.getElementById(`btnInstallApp_${key}`);
-            const info = apps[key];
-            if (verEl) verEl.textContent = info?.ready ? `v${info.version} (${info.files} APK) · Ref: Leninha Lima` : 'Aguardando instalação na Leninha Lima';
-            if (btnEl) btnEl.disabled = !info?.ready;
-          }
-        } catch (err) {
-          console.warn('[apps]', err);
+        } else if (selEl && !selEl.options.length) {
+          selEl.innerHTML = '<option value="">Não consegui listar as personas</option>';
         }
+        const catalogError = catR.status !== 'fulfilled';
+        if (catalogError) console.warn('[ghostlens-store] catalog', catR.reason);
+        const apps = catalogError ? {} : (catR.value.apps || {});
+        for (const key of ['instagram', 'tiktok']) setGhostStoreAppState(key, apps[key], catalogError);
       }
+      window.loadGhostPhoneAppsPanel = loadGhostPhoneAppsPanel;
 
       async function installGhostPhoneApp(appKey) {
         const selEl = document.getElementById('selGhostPhoneAppsPersona');
         const personaId = selEl?.value || '';
         if (!personaId) return showToast('Selecione uma persona Cloud ligada primeiro.');
-        const token = await getSupabaseAccessToken();
-        if (!token) return;
+        window.selectedAppsPersonaId = personaId;
         const btn = document.getElementById(`btnInstallApp_${appKey}`);
-        if (btn) { btn.disabled = true; btn.textContent = '⏳ Instalando via ADB...'; }
-        showToast(`📦 Instalando ${appKey} oficial sem Play Store...`, 4000);
+        if (btn && btn.dataset.installing === '1') return;
+        if (btn) { btn.dataset.installing = '1'; btn.disabled = true; btn.style.opacity = '0.7'; btn.textContent = '⏳ Instalando da GhostLens Store...'; }
+        showToast(`📦 Instalando ${appKey} oficial da GhostLens Store...`, 4000);
         try {
-          const res = await fetch('/api/wavespeed_proxy', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-            body: JSON.stringify({ action: 'ghostphone_install_app', persona_id: personaId, app: appKey })
-          });
-          const data = await res.json();
-          if (!res.ok || !data.ok) throw new Error(data.error || data.message || 'Falha ao instalar');
+          const installed = await ghostStoreRequest('ghostphone_install_app', { persona_id: personaId, app: appKey }, 180000);
+          if (!installed.ok) throw new Error(installed.message || installed.error || 'A GhostLens Store não confirmou a instalação.');
           showToast(`✅ ${appKey.toUpperCase()} instalado com sucesso na persona!`, 4500);
         } catch (err) {
-          showToast(`⚠️ ${err.message}`, 5500);
+          showToast(`⚠️ ${err.message || 'Falha ao instalar pela GhostLens Store.'}`, 6500);
         } finally {
-          if (btn) { btn.disabled = false; btn.textContent = `📲 Instalar ${appKey === 'instagram' ? 'Instagram' : 'TikTok'}`; }
+          if (btn) { delete btn.dataset.installing; btn.textContent = `📲 Instalar ${appKey === 'instagram' ? 'Instagram' : 'TikTok'}`; }
+          void loadGhostPhoneAppsPanel();
         }
       }
       window.installGhostPhoneApp = installGhostPhoneApp;
-
-      async function syncApksFromLeninha() {
-        const token = await getSupabaseAccessToken();
-        if (!token) return;
-        showToast('🔄 Sincronizando APKs oficiais da Leninha Lima...', 4000);
-        try {
-          const res = await fetch('/api/wavespeed_proxy', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-            body: JSON.stringify({ action: 'ghostphone_sync_apks' })
-          });
-          const data = await res.json();
-          if (!res.ok) throw new Error(data.message || 'Falha ao sincronizar');
-          await loadGhostPhoneAppsPanel();
-          showToast('✅ Repositório atualizado da Leninha Lima!', 4000);
-        } catch (err) {
-          showToast(`⚠️ ${err.message}`, 5000);
-        }
-      }
-      window.syncApksFromLeninha = syncApksFromLeninha;
 
       function renderDashboardHomeSection(grid) {
         grid.style.display = '';
@@ -8977,23 +8986,23 @@
             <div id="ghostphoneAppsStoreBox" style="margin-top: 18px; background: #13141b; border: 1px solid rgba(255,255,255,0.08); border-radius: 14px; padding: 16px;">
               <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px;">
                 <div>
-                  <strong style="color: #fff; font-size: 0.95rem;">📦 Central de Apps Oficiais (Sem Play Store)</strong>
-                  <div style="font-size: 0.72rem; color: #94a3b8; margin-top: 2px;">Instala APKs ARM64 oficiais direto via ADB sem precisar logar conta Google.</div>
+                  <strong style="color: #fff; font-size: 0.95rem;">📦 GhostLens Store — Apps Oficiais (Sem Play Store)</strong>
+                  <div style="font-size: 0.72rem; color: #94a3b8; margin-top: 2px;">Apps oficiais servidos pelos servidores GhostLens e instalados direto no Android da persona, sem Play Store e sem depender de outra conta.</div>
                 </div>
                 <div style="display: flex; gap: 8px; align-items: center;">
-                  <select id="selGhostPhoneAppsPersona" style="background: #1a1c26; border: 1px solid rgba(255,255,255,0.12); color: #fff; border-radius: 8px; padding: 6px 10px; font-size: 0.75rem;"></select>
-                  ${canAccessAdminWorkspace() ? `<button type="button" onclick="syncApksFromLeninha()" style="background: #1a1c26; border: 1px solid rgba(190,242,100,0.35); color: #bef264; border-radius: 8px; padding: 6px 10px; font-size: 0.72rem; font-weight: 700; cursor: pointer;">🔄 Sincronizar Leninha</button>` : ''}
+                  <select id="selGhostPhoneAppsPersona" onchange="window.selectedAppsPersonaId=this.value" style="background: #1a1c26; border: 1px solid rgba(255,255,255,0.12); color: #fff; border-radius: 8px; padding: 6px 10px; font-size: 0.75rem;"></select>
+                  <button type="button" onclick="loadGhostPhoneAppsPanel()" style="background: #1a1c26; border: 1px solid rgba(190,242,100,0.35); color: #bef264; border-radius: 8px; padding: 6px 10px; font-size: 0.72rem; font-weight: 700; cursor: pointer;">🔄 Atualizar catálogo</button>
                 </div>
               </div>
               <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px;">
                 <div style="background: #0e0f14; border: 1px solid rgba(255,255,255,0.06); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 8px;">
                   <strong style="color: #fff; font-size: 0.85rem;">Instagram Oficial (ARM64)</strong>
-                  <span id="lblAppVer_instagram" style="font-size: 0.7rem; color: #94a3b8;">Carregando versão...</span>
+                  <span id="lblAppVer_instagram" style="font-size: 0.7rem; color: #94a3b8;">Consultando a GhostLens Store...</span>
                   <button type="button" id="btnInstallApp_instagram" onclick="installGhostPhoneApp('instagram')" style="background: #bef264; color: #090a0e; border: none; border-radius: 8px; padding: 8px 12px; font-weight: 800; font-size: 0.76rem; cursor: pointer;">📲 Instalar Instagram</button>
                 </div>
                 <div style="background: #0e0f14; border: 1px solid rgba(255,255,255,0.06); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 8px;">
                   <strong style="color: #fff; font-size: 0.85rem;">TikTok Oficial (ARM64)</strong>
-                  <span id="lblAppVer_tiktok" style="font-size: 0.7rem; color: #94a3b8;">Carregando versão...</span>
+                  <span id="lblAppVer_tiktok" style="font-size: 0.7rem; color: #94a3b8;">Consultando a GhostLens Store...</span>
                   <button type="button" id="btnInstallApp_tiktok" onclick="installGhostPhoneApp('tiktok')" style="background: #bef264; color: #090a0e; border: none; border-radius: 8px; padding: 8px 12px; font-weight: 800; font-size: 0.76rem; cursor: pointer;">📲 Instalar TikTok</button>
                 </div>
               </div>
