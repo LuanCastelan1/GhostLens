@@ -1626,6 +1626,73 @@
     }
     .creator-history-add-btn:hover { background: rgba(190,242,100,0.24); }
     .creator-history-add-btn:disabled { opacity: 0.55; cursor: wait; }
+
+    /* GhostPhone luxo premium (escopo .gph-*) */
+    .gph-hero{grid-column:1/-1;display:flex;justify-content:space-between;align-items:flex-end;gap:18px;flex-wrap:wrap;padding:26px 28px;border-radius:26px;background:radial-gradient(600px 220px at 85% -40%,rgba(190,242,100,.22),transparent 60%),linear-gradient(160deg,#12160c,#05070c 62%);border:1px solid rgba(190,242,100,.35);box-shadow:0 24px 60px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.08)}
+    .gph-kicker{color:#bef264;font-size:.68rem;font-weight:900;letter-spacing:.18em;text-transform:uppercase}
+    .gph-hero h3{color:#fff;font-size:1.9rem;font-weight:900;letter-spacing:-.02em;margin:6px 0 4px}
+    .gph-hero p{color:#cbd5e1;font-size:.86rem;margin:0}
+    .gph-count{display:inline-block;margin-left:10px;vertical-align:middle;background:rgba(190,242,100,.12);border:1px solid rgba(190,242,100,.4);color:#d9f99d;font-size:.68rem;font-weight:800;padding:3px 9px;border-radius:999px}
+    .gph-actions{display:flex;gap:10px;flex-wrap:wrap}
+    .gph-btn{border-radius:999px;padding:12px 20px;font-weight:900;font-size:.84rem;cursor:pointer;border:1px solid rgba(255,255,255,.14);background:#10131c;color:#fff;transition:.15s}
+    .gph-btn:hover{border-color:rgba(190,242,100,.6);color:#d9f99d}
+    .gph-btn-lime{background:linear-gradient(135deg,#d9f99d,#a3e635);color:#071006;border:none;box-shadow:0 10px 28px rgba(163,230,53,.35)}
+    .gph-btn-lime:hover{color:#071006;filter:brightness(1.06)}
+    .gph-tunnel{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:18px 22px;border-radius:20px;background:linear-gradient(160deg,#0d1117,#05070c);border:1px solid rgba(255,255,255,.09)}
+    .gph-tunnel strong{color:#fff;font-size:.95rem}
+    .gph-tunnel p{color:#94a3b8;font-size:.8rem;margin:4px 0 0;max-width:640px;line-height:1.5}
+    .gph-tunnel label{display:flex;align-items:center;gap:9px;color:#e2e8f0;font-size:.82rem;font-weight:700;cursor:pointer;background:#10131c;border:1px solid rgba(190,242,100,.3);padding:11px 16px;border-radius:999px}
+    .gph-tunnel input{accent-color:#a3e635;width:17px;height:17px}
+    .gph-card{background:linear-gradient(170deg,#10131c,#05070c 70%);border:1px solid rgba(255,255,255,.09);border-radius:24px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 20px 48px rgba(0,0,0,.45);transition:.18s}
+    .gph-card:hover{transform:translateY(-3px);border-color:rgba(190,242,100,.45);box-shadow:0 26px 56px rgba(0,0,0,.55),0 0 34px rgba(163,230,53,.12)}
+    .gph-photo{position:relative;aspect-ratio:3/4;background:radial-gradient(circle at 35% 22%,rgba(190,242,100,.32),#05070c 68%);overflow:hidden}
+    .gph-photo img{width:100%;height:100%;display:block;object-fit:cover;object-position:center 18%}
+    .gph-photo-empty{width:100%;height:100%;display:grid;place-items:center;color:#d9f99d;font-size:4.2rem;font-weight:900;letter-spacing:.04em}
+    .gph-photo::after{content:"";position:absolute;inset:auto 0 0;height:46%;background:linear-gradient(transparent,rgba(3,5,9,.88));pointer-events:none}
+    .gph-status{position:absolute;top:14px;left:14px;z-index:2;font-size:.66rem;font-weight:900;letter-spacing:.08em;padding:6px 11px;border-radius:999px;background:rgba(3,5,9,.72);border:1px solid rgba(255,255,255,.16);color:#cbd5e1;backdrop-filter:blur(6px)}
+    .gph-status.on{color:#071006;background:#bef264;border-color:#bef264}
+    .gph-card-tools{position:absolute;top:14px;right:14px;z-index:2;display:flex;gap:7px}
+    .gph-tool{background:rgba(3,5,9,.72);border:1px solid rgba(255,255,255,.16);color:#e2e8f0;font-size:.7rem;font-weight:800;padding:7px 11px;border-radius:999px;cursor:pointer;backdrop-filter:blur(6px)}
+    .gph-tool:hover{color:#d9f99d;border-color:rgba(190,242,100,.55)}
+    .gph-photo-upload{position:absolute;right:14px;bottom:14px;z-index:2;background:rgba(3,5,9,.78);border:1px solid rgba(190,242,100,.5);color:#d9f99d;font-size:.72rem;font-weight:900;padding:9px 14px;border-radius:999px;cursor:pointer;backdrop-filter:blur(6px)}
+    .gph-photo-upload:hover{background:#bef264;color:#071006}
+    .gph-card-name{position:absolute;left:18px;bottom:14px;z-index:2;max-width:calc(100% - 150px)}
+    .gph-card-name h4{color:#fff;font-size:1.28rem;font-weight:900;margin:0;line-height:1.15;overflow-wrap:anywhere}
+    .gph-card-name span{color:#bef264;font-size:.78rem;font-weight:700}
+    .gph-card-body{padding:16px 18px 18px;display:flex;flex-direction:column;gap:14px;flex:1}
+    .gph-specs{display:grid;gap:8px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);border-radius:16px;padding:13px 15px;font-size:.78rem}
+    .gph-specs div{display:flex;justify-content:space-between;gap:12px}
+    .gph-specs span{color:#94a3b8}
+    .gph-specs b{color:#e2e8f0;font-weight:700;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .gph-specs .gph-lime{color:#bef264}
+    .gph-dna{cursor:pointer}
+    .gph-launch{width:100%;background:linear-gradient(135deg,#d9f99d,#a3e635);color:#071006;border:none;border-radius:999px;padding:14px;font-weight:900;font-size:.9rem;cursor:pointer;box-shadow:0 12px 30px rgba(163,230,53,.3)}
+    .gph-launch:hover{filter:brightness(1.06)}
+    .gph-row{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+    .gph-mini{background:#10131c;border:1px solid rgba(255,255,255,.09);color:#e2e8f0;border-radius:14px;padding:11px 4px;font-weight:800;font-size:.74rem;cursor:pointer;transition:.15s}
+    .gph-mini:hover{border-color:rgba(190,242,100,.55);color:#d9f99d}
+    .gph-empty{grid-column:1/-1;text-align:center;padding:56px 24px;border-radius:26px;background:radial-gradient(520px 200px at 50% -30%,rgba(190,242,100,.18),transparent 60%),linear-gradient(160deg,#10131c,#05070c);border:1.5px dashed rgba(190,242,100,.35)}
+    .gph-empty h3{color:#fff;font-size:1.45rem;font-weight:900;margin:0 0 8px}
+    .gph-empty p{color:#94a3b8;font-size:.86rem;max-width:460px;margin:0 auto 22px;line-height:1.55}
+    .gph-cloud-panel{grid-column:1/-1;display:flex;gap:18px;align-items:center;flex-wrap:wrap;padding:20px 22px;border-radius:24px;background:linear-gradient(160deg,#10131c,#05070c);border:1px solid rgba(190,242,100,.35);box-shadow:0 20px 48px rgba(0,0,0,.45)}
+    .gph-cloud-photo{width:96px;aspect-ratio:3/4;border-radius:16px;overflow:hidden;background:radial-gradient(circle at 35% 22%,rgba(190,242,100,.32),#05070c 68%);display:grid;place-items:center;color:#d9f99d;font-size:1.8rem;font-weight:900;flex-shrink:0}
+    .gph-cloud-photo img{width:100%;height:100%;object-fit:cover;object-position:center 18%;display:block}
+    .gph-cloud-panel h3{color:#fff;margin:0 0 4px;font-size:1.2rem}
+    .gph-cloud-panel p{color:#94a3b8;margin:0;font-size:.84rem}
+    .gph-store{margin-top:18px;padding:24px;border-radius:26px;background:radial-gradient(560px 200px at 90% -40%,rgba(190,242,100,.16),transparent 60%),linear-gradient(160deg,#10131c,#05070c);border:1px solid rgba(190,242,100,.3)}
+    .gph-store-head{display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:14px;margin-bottom:18px}
+    .gph-store-head strong{color:#fff;font-size:1.25rem;font-weight:900;display:block;margin-top:5px}
+    .gph-store-head p{color:#94a3b8;font-size:.82rem;margin:5px 0 0}
+    .gph-store-controls{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+    .gph-store select{background:#0b0e15;border:1px solid rgba(255,255,255,.14);color:#fff;border-radius:999px;padding:11px 15px;font-size:.8rem;font-weight:700;max-width:100%}
+    .gph-store-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}
+    .gph-app{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:12px}
+    .gph-app-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+    .gph-app-id{display:flex;align-items:center;gap:12px}
+    .gph-app-id strong{color:#fff;font-size:1rem;display:block}
+    .gph-app-id span{font-size:.72rem;color:#94a3b8}
+    .gph-install{background:linear-gradient(135deg,#d9f99d,#a3e635);color:#071006;border:none;border-radius:999px;padding:13px 16px;font-weight:900;font-size:.85rem;cursor:pointer}
+    @media(max-width:640px){.gph-hero{padding:22px}.gph-hero h3{font-size:1.55rem}.gph-actions,.gph-actions .gph-btn{width:100%}.gph-row{grid-template-columns:repeat(2,1fr)}.gph-store{padding:18px}.gph-store-controls,.gph-store select,.gph-store-controls .gph-btn{width:100%}}
   </style>
   <style>
     @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
@@ -6963,14 +7030,14 @@
       };
       const panel = document.createElement('section');
       panel.id = id;
-      panel.className = 'ghost-persona-panel';
+      panel.className = 'ghost-persona-panel gph-cloud-panel';
       const title = document.createElement('h3');
       title.textContent = persona.name;
       const status = document.createElement('p');
       status.textContent = labels[persona.status] || 'Consultando Android.';
       const refresh = document.createElement('button');
       refresh.type = 'button';
-      refresh.className = 'ghost-persona-submit';
+      refresh.className = 'ghost-persona-submit gph-btn';
       refresh.textContent = 'Atualizar status';
       refresh.onclick = async () => {
         refresh.disabled = true;
@@ -6987,11 +7054,26 @@
       };
       const open = document.createElement('button');
       open.type = 'button';
-      open.className = 'ghost-persona-submit';
+      open.className = 'ghost-persona-submit gph-btn gph-btn-lime';
       open.textContent = 'Ligar Celular HD';
       open.disabled = !hasLabViewer(persona.id) && persona.status !== 'stopped';
       open.onclick = () => openManagedGhostPhone(persona.id);
-      panel.append(title, status, refresh, open);
+      const photoBox = document.createElement('div');
+      photoBox.className = 'gph-cloud-photo';
+      const cloudPhoto = ghostPhoneCardPhoto(persona);
+      if (cloudPhoto) {
+        const img = document.createElement('img');
+        img.src = cloudPhoto; img.alt = persona.name || 'Persona';
+        photoBox.append(img);
+      } else photoBox.textContent = ghostPhoneInitials(persona.name);
+      const cloudBody = document.createElement('div');
+      cloudBody.style.cssText = 'flex:1 1 240px;display:grid;gap:12px;justify-items:start';
+      cloudBody.append(title, status);
+      const cloudActions = document.createElement('div');
+      cloudActions.style.cssText = 'display:flex;gap:9px;flex-wrap:wrap';
+      cloudActions.append(open, refresh);
+      cloudBody.append(cloudActions);
+      panel.append(photoBox, cloudBody);
       grid.prepend(panel);
     }
 
@@ -7927,6 +8009,42 @@
       `;
       }
 
+
+      function ghostPhoneCardPhoto(profile) {
+        const cData = getCreatorDataForProfile(profile && (profile.id || profile.musa_nome || profile.name));
+        return (cData && cData.card_photo) || profile?.avatar_url || profile?.photo ||
+          (cData && cData.references && cData.references[0]) || '';
+      }
+      function ghostPhoneInitials(name) {
+        return String(name || 'Persona').trim().split(/\s+/).slice(0, 2)
+          .map(w => w.charAt(0).toUpperCase()).join('') || 'P';
+      }
+      window.ghostPhoneCardPhotoUpload = function(input, profileId) {
+        const file = input.files && input.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            // Recorte 3:4 com viés para o topo: preserva o rosto.
+            const target = 3 / 4;
+            let sw = img.naturalWidth, sh = img.naturalWidth / target;
+            if (sh > img.naturalHeight) { sh = img.naturalHeight; sw = sh * target; }
+            const sx = (img.naturalWidth - sw) / 2;
+            const sy = Math.max(0, (img.naturalHeight - sh) * 0.18);
+            const canvas = document.createElement('canvas');
+            canvas.width = 600; canvas.height = 800;
+            canvas.getContext('2d').drawImage(img, sx, sy, sw, sh, 0, 0, 600, 800);
+            saveCreatorDataForProfile(profileId, { card_photo: canvas.toDataURL('image/jpeg', 0.88) });
+            showToast('Foto da persona atualizada.', 3000);
+            renderAntidetectMusasSection(document.getElementById('mediaGrid'));
+          };
+          img.onerror = () => showToast('Formato de imagem não suportado. Use JPG ou PNG.', 4000);
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      };
+
       async function renderAntidetectMusasSection(grid) {
         await renderAntidetectMusasContent(grid);
 
@@ -7934,18 +8052,18 @@
 
       async function renderAntidetectMusasContent(grid) {
         if (!grid) return;
-        grid.innerHTML = `<div style="grid-column: 1 / -1; text-align: center; padding: 40px; color: var(--text-muted);">Carregando perfis blindados...</div>`;
+        grid.innerHTML = `<div style="grid-column: 1 / -1; text-align: center; padding: 40px; color: var(--text-muted);">Carregando personas...</div>`;
 
         if (!currentUser) {
           grid.innerHTML = `
-          <div style="grid-column: 1 / -1; background: rgba(255,255,255,0.02); border: 1.5px dashed var(--border-subtle); border-radius: 20px; padding: 50px 20px; text-align: center;">
-            <div style="font-size: 2.5rem; margin-bottom: 10px;">🔒</div>
-            <h3 style="font-size: 1.2rem; font-weight: 800; color: #fff; margin-bottom: 6px;">GhostVault™ • Cofre de Perfis Anti-Detect</h3>
+          <div class="gph-empty">
+            <span class="gph-kicker">GhostPhone</span>
+            <h3>Suas personas</h3>
             <p style="font-size: 0.8rem; color: var(--text-muted); max-width: 480px; margin: 0 auto 18px auto; line-height: 1.5;">
-              Entre na sua conta para criar e gerenciar <strong>GhostProfiles™</strong> 100% isolados para suas musas com proxies e fingerprints exclusivos de iPhone.
+              Entre para criar e gerenciar o Android de cada musa.
             </p>
             <button onclick="openGhostAuthModal('login')" style="background: var(--accent-lime); color: #000; font-weight: 800; border: none; padding: 12px 24px; border-radius: 12px; cursor: pointer; font-size: 0.88rem; box-shadow: 0 4px 18px rgba(190, 242, 100, 0.3);">
-              👤 Fazer Login / Criar Conta
+              Entrar / Criar conta
             </button>
           </div>
           ${getAntidetectTutorialHtml()}
@@ -7961,109 +8079,88 @@
 
         if (profiles.length === 0) {
           grid.innerHTML = `
-          <div style="grid-column: 1 / -1; background: rgba(255,255,255,0.02); border: 1.5px dashed var(--border-subtle); border-radius: 20px; padding: 50px 20px; text-align: center;">
-            <div style="font-size: 2.5rem; margin-bottom: 10px;">🛡️</div>
-            <h3 style="font-size: 1.2rem; font-weight: 800; color: #fff; margin-bottom: 6px;">Nenhum GhostProfile™ Ativo</h3>
+          <div class="gph-empty">
+            <span class="gph-kicker">GhostPhone</span>
+            <h3>Nenhuma persona ainda</h3>
             <p style="font-size: 0.8rem; color: var(--text-muted); max-width: 480px; margin: 0 auto 18px auto; line-height: 1.5;">
-              Crie um GhostProfile™ isolado para cada musa com hardware de iPhone exclusivo, proxy residencial e assinatura de áudio/WebGL anti-ban (infraestrutura anti-detect avançada).
+              Crie a primeira persona e ligue o Android dela.
             </p>
             <div style="display: flex; justify-content: center; gap: 10px;">
               <button onclick="openGhostPlansModal()" style="background: rgba(255,255,255,0.06); border: 1px solid var(--border-subtle); color: #bef264; font-weight: 800; padding: 12px 22px; border-radius: 12px; cursor: pointer; font-size: 0.88rem; transition: 0.15s;" onmouseover="this.style.borderColor='var(--accent-lime)'" onmouseout="this.style.borderColor='var(--border-subtle)'">
-                👑 Ver Planos & Preços
+                Ver planos
               </button>
               <button onclick="openGhostProfileModal()" style="background: var(--accent-lime); color: #000; font-weight: 800; border: none; padding: 12px 24px; border-radius: 12px; cursor: pointer; font-size: 0.88rem; box-shadow: 0 4px 18px rgba(190, 242, 100, 0.3);">
-                + Criar Primeiro GhostProfile™
+                + Criar persona
               </button>
             </div>
           </div>
           ${getAntidetectTutorialHtml()}
         `;
         } else {
-          const profCardsHtml = profiles.filter(p => !p.managed || p.status === 'stopped').map(p => `
-          <div style="background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 12px; padding: 18px; display: flex; flex-direction: column; justify-content: space-between; position: relative; transition: border-color 0.15s;" onmouseover="this.style.borderColor='rgba(255,255,255,0.15)';" onmouseout="this.style.borderColor='var(--border-subtle)';">
-            <!-- Header: Avatar + Nome + Status + Delete -->
-            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px;">
-              <div style="display: flex; align-items: center; gap: 10px;">
-                <div style="width: 38px; height: 38px; border-radius: 9px; background: #1a1c25; border: 1px solid rgba(255,255,255,0.08); display: flex; align-items: center; justify-content: center; font-size: 1.1rem; font-weight: 700; color: #bef264; overflow: hidden;">
-                  ${getPersonaAvatarHtml(p)}
-                </div>
-                <div>
-                  <h4 style="font-size: 0.95rem; font-weight: 700; color: #fff; margin: 0 0 3px 0;">${ghostEsc(p.musa_nome)}</h4>
-                  <span style="font-size: 0.65rem; font-family: monospace; color: ${p.live_status === 'Active' ? '#4ade80' : '#94a3b8'}; background: #171822; border: 1px solid rgba(255,255,255,0.06); padding: 2px 6px; border-radius: 4px;">
-                    ${p.live_status === 'Active' ? '● LIGADO' : p.power === 'starting' ? 'INICIANDO' : p.power === 'waiting' ? 'NA FILA' : '○ EM REPOUSO'}
-                  </span>
-                </div>
+          const profCardsHtml = profiles.filter(p => !p.managed || p.status === 'stopped').map(p => {
+          const photo = ghostPhoneCardPhoto(p);
+          const dnaObj = getCreatorDataForProfile(p.id)?.dna;
+          const handle = dnaObj && typeof dnaObj === 'object' && dnaObj.instagram ? '@' + dnaObj.instagram : '';
+          const statusLabel = p.live_status === 'Active' ? 'LIGADO' : p.power === 'starting' ? 'INICIANDO' : p.power === 'waiting' ? 'NA FILA' : 'EM REPOUSO';
+          return `
+          <article class="gph-card">
+            <div class="gph-photo">
+              ${photo ? `<img src="${ghostEsc(photo)}" alt="${ghostEsc(p.musa_nome || 'Persona')}">` : `<div class="gph-photo-empty" aria-hidden="true">${ghostEsc(ghostPhoneInitials(p.musa_nome))}</div>`}
+              <span class="gph-status ${p.live_status === 'Active' ? 'on' : ''}">${statusLabel}</span>
+              <div class="gph-card-tools">
+                <button type="button" class="gph-tool" onclick="openEditGhostProfileModal('${p.id}')" title="Editar dados, fotos e DNA da persona">Editar</button>
+                <button type="button" class="gph-tool" ${p.managed ? 'hidden' : ''} onclick="deleteAntidetectProfile('${p.id}')" title="Excluir persona" aria-label="Excluir persona">✕</button>
               </div>
-              <div style="display: flex; align-items: center; gap: 4px;">
-                <button onclick="openEditGhostProfileModal('${p.id}')" title="Editar dados, fotos e DNA da persona" style="background: #14151e; border: 1px solid rgba(255,255,255,0.08); color: #94a3b8; cursor: pointer; font-size: 0.68rem; font-weight: 600; padding: 3px 8px; border-radius: 6px; transition: all 0.15s;" onmouseover="this.style.color='#bef264';this.style.borderColor='rgba(190,242,100,0.35)'" onmouseout="this.style.color='#94a3b8';this.style.borderColor='rgba(255,255,255,0.08)'">✎ Editar</button>
-                <button ${p.managed ? 'hidden' : ''} onclick="deleteAntidetectProfile('${p.id}')" title="Excluir Perfil" style="background: transparent; border: none; color: #525866; cursor: pointer; font-size: 0.85rem; padding: 4px;" onmouseover="this.style.color='#ef4444'" onmouseout="this.style.color='#525866'">✕</button>
+              <div class="gph-card-name">
+                <h4>${ghostEsc(p.musa_nome)}</h4>
+                ${handle ? `<span>${ghostEsc(handle)}</span>` : ''}
               </div>
+              <label class="gph-photo-upload" title="Foto do card em 3:4">${photo ? 'Trocar foto' : 'Subir foto 3:4'}<input type="file" accept="image/*" hidden onchange="ghostPhoneCardPhotoUpload(this, ${ghostEsc(JSON.stringify(p.id))})"></label>
             </div>
-
-            <!-- Specs Box -->
-            <div style="background: #0d0e14; border: 1px solid rgba(255,255,255,0.04); border-radius: 8px; padding: 10px 12px; font-size: 0.72rem; font-family: monospace; display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px;">
-              <div style="display: flex; justify-content: space-between;"><span style="color: var(--text-muted);">Dispositivo:</span> <span style="color: #e2e8f0;">${p.apple_device || 'Samsung S22 • ARM64'}</span></div>
-              <div style="display: flex; justify-content: space-between;"><span style="color: var(--text-muted);">OS / Tela:</span> <span style="color: #94a3b8;">Android 12 (720x1280)</span></div>
-              <div style="display: flex; justify-content: space-between;"><span style="color: var(--text-muted);">IP / Rede:</span> <span style="color: #bef264;">Não verificada</span></div>
-              <div style="display: flex; justify-content: space-between; gap: 8px;"><span style="color: var(--text-muted);">DNA:</span> <span onclick="openEditGhostProfileModal('${p.id}')" style="color: #e2e8f0; cursor: pointer; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="Clique para editar DNA">${ghostEsc(getStructuredDnaSummary((getCreatorDataForProfile(p.id) || getCreatorDataForProfile(p.musa_nome))?.dna) || 'Configurar DNA')}</span></div>
-            </div>
-
-            <!-- Action Buttons: Ligar Celular HD + GhostTunnel 4G + Galeria Apple -->
-            <div style="margin-top: auto; display: flex; flex-direction: column; gap: 6px;">
-              <button onclick="launchGhostPhonePlayer('${p.id}')" title="Abrir GhostPhone HD" style="width: 100%; background: #1c1e28; border: 1px solid rgba(255,255,255,0.1); color: #fff; padding: 10px 14px; border-radius: 8px; font-weight: 700; font-size: 0.8rem; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; transition: all 0.15s;" onmouseover="this.style.background='#272936'" onmouseout="this.style.background='#1c1e28'">
-                📱 Ligar Celular HD
-              </button>
-              
-              <div style="display: flex; gap: 6px;">
-                <button onclick="window.open('/tunnel.html', 'GhostTunnel', 'width=460,height=720,top=80,left=150,toolbar=no,menubar=no,location=no,status=no')" title="Consultar disponibilidade do GhostTunnel" style="flex: 1; background: #14151e; border: 1px solid rgba(255,255,255,0.06); color: #38bdf8; padding: 8px 6px; border-radius: 7px; font-weight: 600; font-size: 0.72rem; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 4px; transition: all 0.15s;" onmouseover="this.style.background='#1c1e28'" onmouseout="this.style.background='#14151e'">
-                  📡 4G Tunnel
-                </button>
-                <button onclick="openStudioMediaUpload(${ghostEsc(JSON.stringify(p.musa_nome))})" title="Enviar fotos ou vídeos com EXIF Apple" style="flex: 1; background: #14151e; border: 1px solid rgba(255,255,255,0.06); color: #bef264; padding: 8px 6px; border-radius: 7px; font-weight: 600; font-size: 0.72rem; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 4px; transition: all 0.15s;" onmouseover="this.style.background='#1c1e28'" onmouseout="this.style.background='#14151e'">
-                  📸 Galeria Apple
-                </button>
-                <button onclick="openGhostPhoneAppsShortcut('${p.id}')" title="Instalar Instagram/TikTok sem Play Store" style="flex: 0.8; background: #14151e; border: 1px solid rgba(255,255,255,0.06); color: #f8fafc; padding: 8px 6px; border-radius: 7px; font-weight: 600; font-size: 0.72rem; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 4px; transition: all 0.15s;" onmouseover="this.style.background='#1c1e28'" onmouseout="this.style.background='#14151e'">
-                  📦 Apps
-                </button>
-                <button onclick="openGhostPhoneQrModal('${p.id}', ${ghostEsc(JSON.stringify(p.musa_nome || 'Persona'))})" title="Abrir no celular via QR Code (Touch)" style="flex: 0.8; background: #14151e; border: 1px solid rgba(190,242,100,0.28); color: #bef264; padding: 8px 6px; border-radius: 7px; font-weight: 600; font-size: 0.72rem; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 4px; transition: all 0.15s;" onmouseover="this.style.background='#1c1e28'" onmouseout="this.style.background='#14151e'">
-                  📲 QR
-                </button>
+            <div class="gph-card-body">
+              <div class="gph-specs">
+                <div><span>Dispositivo</span><b>${ghostEsc(p.apple_device || 'Android Cloud')}</b></div>
+                <div><span>Sistema</span><b>Android 12 · 720×1280</b></div>
+                <div><span>Rede</span><b class="gph-lime">Não verificada</b></div>
+                <div><span>DNA</span><b class="gph-dna" onclick="openEditGhostProfileModal('${p.id}')" title="Editar DNA">${ghostEsc(getStructuredDnaSummary((getCreatorDataForProfile(p.id) || getCreatorDataForProfile(p.musa_nome))?.dna) || 'Configurar DNA')}</b></div>
+              </div>
+              <button type="button" class="gph-launch" onclick="launchGhostPhonePlayer('${p.id}')" title="Abrir GhostPhone HD">Ligar Celular HD</button>
+              <div class="gph-row">
+                <button type="button" class="gph-mini" onclick="window.open('/tunnel.html', 'GhostTunnel', 'width=460,height=720,top=80,left=150,toolbar=no,menubar=no,location=no,status=no')" title="Consultar disponibilidade do GhostTunnel">Tunnel 4G</button>
+                <button type="button" class="gph-mini" onclick="openStudioMediaUpload(${ghostEsc(JSON.stringify(p.musa_nome))})" title="Enviar fotos ou vídeos para a galeria">Galeria</button>
+                <button type="button" class="gph-mini" onclick="openGhostPhoneAppsShortcut('${p.id}')" title="Instalar Instagram/TikTok pela GhostLens Store">Apps</button>
+                <button type="button" class="gph-mini" onclick="openGhostPhoneQrModal('${p.id}', ${ghostEsc(JSON.stringify(p.musa_nome || 'Persona'))})" title="Abrir no celular via QR Code">QR</button>
               </div>
             </div>
-          </div>
-        `).join('');
+          </article>
+        `;}).join('');
 
           grid.innerHTML = `
-          <!-- 1. CABEÇALHO DA SEÇÃO DE PERFIS -->
-          <div style="grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 10px; border-bottom: 1px solid var(--border-subtle); padding-bottom: 10px;">
+          <!-- 1. CABEÇALHO GHOSTPHONE -->
+          <div class="gph-hero">
             <div>
-              <div style="display: flex; align-items: center; gap: 8px;">
-                <h3 style="font-size: 1.05rem; font-weight: 700; color: #fff; margin: 0;">Personas do GhostPhone</h3>
-                <span style="background: #171822; border: 1px solid rgba(255,255,255,0.08); color: #94a3b8; font-size: 0.65rem; font-weight: 600; padding: 2px 6px; border-radius: 4px;">${profiles.length} ${profiles.length === 1 ? "persona" : "personas"}</span>
-              </div>
-              <p style="font-size: 0.72rem; color: var(--text-muted); margin: 3px 0 0 0;">Containers de personas isoladas com instâncias Android 12 em nuvem.</p>
+              <span class="gph-kicker">GhostPhone</span>
+              <h3>Personas<span class="gph-count">${profiles.length} ${profiles.length === 1 ? "persona" : "personas"}</span></h3>
+              <p>Android isolado por persona, direto da nuvem.</p>
             </div>
-            <div style="display: flex; gap: 6px; align-items: center;">
-              <button onclick="openGhostPlansModal()" style="background: #14151c; border: 1px solid var(--border-subtle); color: #fff; font-weight: 600; font-size: 0.74rem; border-radius: 7px; padding: 7px 12px; cursor: pointer; transition: 0.15s;">
-                Planos
-              </button>
-              <button onclick="openGhostProfileModal()" style="background: var(--accent-lime); color: #000; font-weight: 800; font-size: 0.74rem; border: none; padding: 7px 14px; border-radius: 7px; cursor: pointer;">
-                + Nova Persona
-              </button>
+            <div class="gph-actions">
+              <button type="button" class="gph-btn" onclick="openGhostPlansModal()">Planos</button>
+              <button type="button" class="gph-btn gph-btn-lime" onclick="openGhostProfileModal()">+ Nova persona</button>
             </div>
           </div>
 
-          <div style="grid-column:1/-1;background:#151618;border:1px solid #37393b;border-radius:12px;padding:16px;display:flex;align-items:center;gap:16px;justify-content:space-between;flex-wrap:wrap">
-            <div style="flex:1 1 300px;font-size:.84rem;color:#bdc2c5">
-              <strong style="color:#fff">GhostTunnel 4G · Rede móvel não confirmada</strong>
-              <p style="margin:6px 0 0">Com a trava ligada, este navegador bloqueia a abertura da Tela HD enquanto a rede do Android estiver sem confirmação. A trava não altera a conexão de sessões abertas.</p>
+          <div class="gph-tunnel">
+            <div>
+              <strong>GhostTunnel 4G · rede não confirmada</strong>
+              <p>Com a trava ligada, a Tela HD não abre sem confirmação da rede do Android. Sessões abertas não mudam.</p>
             </div>
-            <label style="cursor:pointer;color:#fff">
-              <input id="chkGhostphone4gLock" type="checkbox" style="accent-color:#bef264" onchange="toggleGhostphone4gLock(this.checked)" ${ghostPhoneNetworkLock() ? 'checked' : ''}>
+            <label>
+              <input id="chkGhostphone4gLock" type="checkbox" onchange="toggleGhostphone4gLock(this.checked)" ${ghostPhoneNetworkLock() ? 'checked' : ''}>
               <span id="lblGhostphone4gLockSub">${ghostPhoneNetworkLock() ? 'Bloquear abertura' : 'Permitir abertura'}</span>
             </label>
           </div>
 
-          <!-- 3. CARDS DAS MUSAS BLINDADAS -->
+          <!-- 3. CARDS DAS PERSONAS -->
           ${profCardsHtml}
         `;
           for (const phone of managed) if (phone.status !== 'stopped') renderCloudPersonaStatus(grid,phone);
@@ -8927,7 +9024,7 @@
         const refreshBtn = document.getElementById('btnRefreshGhostStore');
         if (refreshBtn) {
           refreshBtn.disabled = true;
-          refreshBtn.textContent = '⏳ Atualizando...';
+          refreshBtn.textContent = 'Atualizando...';
         }
         const selEl = document.getElementById('selGhostPhoneAppsPersona');
         if (selEl && selEl.value) window.selectedAppsPersonaId = selEl.value;
@@ -8961,7 +9058,7 @@
         } finally {
           if (refreshBtn) {
             refreshBtn.disabled = false;
-            refreshBtn.textContent = '🔄 Atualizar catálogo';
+            refreshBtn.textContent = 'Atualizar catálogo';
           }
         }
       }
@@ -8974,7 +9071,7 @@
         window.selectedAppsPersonaId = personaId;
         const btn = document.getElementById(`btnInstallApp_${appKey}`);
         if (btn && btn.dataset.installing === '1') return;
-        if (btn) { btn.dataset.installing = '1'; btn.disabled = true; btn.style.opacity = '0.7'; btn.textContent = '⏳ Instalando da GhostLens Store...'; }
+        if (btn) { btn.dataset.installing = '1'; btn.disabled = true; btn.style.opacity = '0.7'; btn.textContent = 'Instalando...'; }
         showToast(`📦 Instalando ${appKey} oficial da GhostLens Store...`, 4000);
         try {
           const installed = await ghostStoreRequest('ghostphone_install_app', { persona_id: personaId, app: appKey }, 180000);
@@ -8983,7 +9080,7 @@
         } catch (err) {
           showToast(`⚠️ ${err.message || 'Falha ao instalar pela GhostLens Store.'}`, 6500);
         } finally {
-          if (btn) { delete btn.dataset.installing; btn.textContent = `📲 Instalar ${appKey === 'instagram' ? 'Instagram' : 'TikTok'}`; }
+          if (btn) { delete btn.dataset.installing; btn.textContent = `Instalar ${appKey === 'instagram' ? 'Instagram' : 'TikTok'}`; }
           void loadGhostPhoneAppsPanel();
         }
       }
@@ -9001,49 +9098,50 @@
               <button type="button" onclick="window.open('/tunnel.html', 'GhostTunnel', 'width=460,height=720,top=80,left=150,toolbar=no,menubar=no,location=no,status=no')"><span aria-hidden="true">⌁</span><strong>GhostTunnel 4G</strong><small>Rede móvel não confirmada</small></button>
             </div>
 
-            <div id="ghostphoneAppsStoreBox" style="margin-top: 18px; background: #13141b; border: 1px solid rgba(255,255,255,0.08); border-radius: 14px; padding: 16px;">
-              <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px;">
+            <div id="ghostphoneAppsStoreBox" class="gph-store">
+              <div class="gph-store-head">
                 <div>
-                  <strong style="color: #fff; font-size: 0.95rem;">📦 GhostLens Store — Apps Oficiais (Sem Play Store)</strong>
-                  <div style="font-size: 0.72rem; color: #94a3b8; margin-top: 2px;">Apps oficiais servidos pelos servidores GhostLens e instalados direto no Android da persona, sem Play Store e sem depender de outra conta.</div>
+                  <span class="gph-kicker">GhostLens Store</span>
+                  <strong>Apps oficiais</strong>
+                  <p>Instalados direto no Android da persona, sem Play Store.</p>
                 </div>
-                <div style="display: flex; gap: 8px; align-items: center;">
-                  <select id="selGhostPhoneAppsPersona" onchange="window.selectedAppsPersonaId=this.value" style="background: #1a1c26; border: 1px solid rgba(255,255,255,0.12); color: #fff; border-radius: 8px; padding: 6px 10px; font-size: 0.75rem;"></select>
-                  <button type="button" id="btnRefreshGhostStore" onclick="loadGhostPhoneAppsPanel(true)" style="background: #1a1c26; border: 1px solid rgba(190,242,100,0.35); color: #bef264; border-radius: 8px; padding: 6px 10px; font-size: 0.72rem; font-weight: 700; cursor: pointer;">🔄 Atualizar catálogo</button>
+                <div class="gph-store-controls">
+                  <select id="selGhostPhoneAppsPersona" onchange="window.selectedAppsPersonaId=this.value" aria-label="Persona para instalar apps"></select>
+                  <button type="button" id="btnRefreshGhostStore" class="gph-btn" onclick="loadGhostPhoneAppsPanel(true)">Atualizar catálogo</button>
                 </div>
               </div>
-              <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px;">
-                <div style="background: #0e0f14; border: 1px solid rgba(255,255,255,0.06); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 10px;">
-                  <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px;">
-                    <div style="display: flex; align-items: center; gap: 10px;">
+              <div class="gph-store-grid">
+                <div class="gph-app">
+                  <div class="gph-app-top">
+                    <div class="gph-app-id">
                       <span aria-hidden="true" style="width: 36px; height: 36px; border-radius: 10px; background: radial-gradient(circle at 30% 107%, #fdf497 0%, #fdf497 5%, #fd5949 45%, #d6249f 60%, #285AEB 90%); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;">
                         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line></svg>
                       </span>
                       <div>
-                        <strong style="color: #fff; font-size: 0.88rem; display: block;">Instagram</strong>
-                        <span style="font-size: 0.68rem; color: #94a3b8;">ARM64 Oficial</span>
+                        <strong>Instagram</strong>
+                        <span>Oficial · ARM64</span>
                       </div>
                     </div>
                     <span id="badgeApp_instagram" style="font-size: 0.68rem; font-weight: 700; padding: 3px 8px; border-radius: 999px; background: rgba(148,163,184,0.14); color: #94a3b8;">Verificando</span>
                   </div>
                   <span id="lblAppVer_instagram" style="font-size: 0.72rem; color: #94a3b8;">Consultando a GhostLens Store...</span>
-                  <button type="button" id="btnInstallApp_instagram" onclick="installGhostPhoneApp('instagram')" style="background: #bef264; color: #090a0e; border: none; border-radius: 8px; padding: 9px 12px; font-weight: 800; font-size: 0.78rem; cursor: pointer;">📲 Instalar Instagram</button>
+                  <button type="button" id="btnInstallApp_instagram" onclick="installGhostPhoneApp('instagram')" class="gph-install">Instalar Instagram</button>
                 </div>
-                <div style="background: #0e0f14; border: 1px solid rgba(255,255,255,0.06); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 10px;">
-                  <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px;">
-                    <div style="display: flex; align-items: center; gap: 10px;">
+                <div class="gph-app">
+                  <div class="gph-app-top">
+                    <div class="gph-app-id">
                       <span aria-hidden="true" style="width: 36px; height: 36px; border-radius: 10px; background: #11131a; border: 1px solid rgba(37,244,238,0.35); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;">
                         <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-2.88 2.5 2.89 2.89 0 0 1-2.89-2.89 2.89 2.89 0 0 1 2.89-2.89c.28 0 .54.04.79.1v-3.5a6.37 6.37 0 0 0-.79-.05A6.34 6.34 0 0 0 3.15 15.2 6.34 6.34 0 0 0 9.49 21.5a6.34 6.34 0 0 0 6.34-6.34V8.76a8.18 8.18 0 0 0 4.76 1.52V6.83a4.84 4.84 0 0 1-1-.14z" fill="#25F4EE"/><path d="M18.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-2.45v13.67a2.89 2.89 0 0 1-2.88 2.5 2.89 2.89 0 0 1-1.89-.7 2.89 2.89 0 0 0 4.77-2.2V2h3.45v.44a4.83 4.83 0 0 0 3.77 4.25z" fill="#FE2C55"/></svg>
                       </span>
                       <div>
-                        <strong style="color: #fff; font-size: 0.88rem; display: block;">TikTok</strong>
-                        <span style="font-size: 0.68rem; color: #94a3b8;">ARM64 Oficial</span>
+                        <strong>TikTok</strong>
+                        <span>Oficial · ARM64</span>
                       </div>
                     </div>
                     <span id="badgeApp_tiktok" style="font-size: 0.68rem; font-weight: 700; padding: 3px 8px; border-radius: 999px; background: rgba(148,163,184,0.14); color: #94a3b8;">Verificando</span>
                   </div>
                   <span id="lblAppVer_tiktok" style="font-size: 0.72rem; color: #94a3b8;">Consultando a GhostLens Store...</span>
-                  <button type="button" id="btnInstallApp_tiktok" onclick="installGhostPhoneApp('tiktok')" style="background: #bef264; color: #090a0e; border: none; border-radius: 8px; padding: 9px 12px; font-weight: 800; font-size: 0.78rem; cursor: pointer;">📲 Instalar TikTok</button>
+                  <button type="button" id="btnInstallApp_tiktok" onclick="installGhostPhoneApp('tiktok')" class="gph-install">Instalar TikTok</button>
                 </div>
               </div>
             </div>
