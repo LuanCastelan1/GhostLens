@@ -626,7 +626,13 @@ class Handler(BaseHTTPRequestHandler):
                     apks = sorted(Path(f"/opt/ghostlens/apks/{app_key}").glob("*.apk"))
                 if not apks:
                     return self.respond(404, {"error": f"{app_key} ainda não disponível nos servidores da GhostLens Store."})
-                address = connect(ticket["persona"])
+                try:
+                    address = connect(ticket["persona"])
+                except Exception:
+                    return self.respond(409, {
+                        "error": "persona_stopped",
+                        "message": "Ligue o Android desta persona primeiro antes de instalar o app."
+                    })
                 job_id = secrets.token_urlsafe(16)
                 with LOCK:
                     INSTALL_JOBS[job_id] = {
