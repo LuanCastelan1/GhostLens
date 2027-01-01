@@ -35,7 +35,7 @@ LIVE = {}
 USED = {}
 TUNNELS = {}
 INSTALL_JOBS = {}
-TUNNEL_IDLE_TTL = 30.0
+TUNNEL_IDLE_TTL = 60.0
 LOCK = threading.Lock()
 STILL_FRAME_LAB = "4c04e0ee-d773-48b3-b684-7f0eefcaf8ba"
 
@@ -87,6 +87,59 @@ def _container_net(persona_id):
     return name, cip, gw
 
 
+def _start_redsocks_nat(persona_id, pid, gw, port):
+    redsocks_bin = Path("/usr/sbin/redsocks")
+    if not redsocks_bin.exists():
+        return None
+    phex = UUID(persona_id).hex
+    conf_dir = Path("/run/ghostphone-cloud")
+    conf_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
+    conf_path = conf_dir / f"redsocks-{phex}.conf"
+    conf_path.write_text(
+        "base {\n"
+        "  log_debug = off;\n"
+        "  log_info = off;\n"
+        "  daemon = off;\n"
+        "  redirector = iptables;\n"
+        "}\n"
+        "redsocks {\n"
+        "  local_ip = 127.0.0.1;\n"
+        "  local_port = 12345;\n"
+        f"  ip = {gw};\n"
+        f"  port = {port};\n"
+        "  type = http-connect;\n"
+        "}\n"
+        "dnstc {\n"
+        "  local_ip = 127.0.0.1;\n"
+        "  local_port = 12353;\n"
+        "}\n"
+    )
+    proc = subprocess.Popen(
+        ["nsenter", "-t", str(pid), "-n", str(redsocks_bin), "-c", str(conf_path)],
+        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+    )
+    time.sleep(0.15)
+    if proc.poll() is not None:
+        raise RuntimeError("redsocks falhou ao iniciar no container")
+    nat_cmd = (
+        "modprobe xt_REDIRECT 2>/dev/null || true; "
+        f"nsenter -t {pid} -n sh -ec '"
+        "iptables -t nat -N GHOSTTUNNEL 2>/dev/null || iptables -t nat -F GHOSTTUNNEL; "
+        "iptables -t nat -D OUTPUT -j GHOSTTUNNEL 2>/dev/null || true; "
+        f"iptables -t nat -A GHOSTTUNNEL -d {gw}/32 -p tcp --dport {port} -j RETURN; "
+        "iptables -t nat -A GHOSTTUNNEL -p udp --dport 53 -j REDIRECT --to-ports 12353; "
+        "iptables -t nat -A GHOSTTUNNEL -p tcp --dport 53 -j REDIRECT --to-ports 12345; "
+        "iptables -t nat -A GHOSTTUNNEL -d 127.0.0.0/8 -j RETURN; "
+        "iptables -t nat -A GHOSTTUNNEL -d 10.0.0.0/8 -j RETURN; "
+        "iptables -t nat -A GHOSTTUNNEL -d 172.16.0.0/12 -j RETURN; "
+        "iptables -t nat -A GHOSTTUNNEL -d 192.168.0.0/16 -j RETURN; "
+        "iptables -t nat -A GHOSTTUNNEL -p tcp -j REDIRECT --to-ports 12345; "
+        "iptables -t nat -I OUTPUT 1 -j GHOSTTUNNEL'"
+    )
+    subprocess.run(["bash", "-lc", nat_cmd], check=True, capture_output=True, timeout=8)
+    return proc
+
+
 def _apply_container_tunnel(persona_id, gw, port):
     name, cip, _ = _container_net(persona_id)
     address = connect(persona_id)
@@ -102,6 +155,7 @@ def _apply_container_tunnel(persona_id, gw, port):
                     f"H=$(nft -a list chain inet ghost_privacy outgoing | awk \"/policy drop/ {{next}} /drop/ {{print \\$NF; exit}}\"); "
                     f"if [ -n \"$H\" ]; then nft insert rule inet ghost_privacy outgoing position $H ip daddr {gw} tcp dport {port} accept comment \\\"ghosttunnel\\\"; else nft add rule inet ghost_privacy outgoing ip daddr {gw} tcp dport {port} accept comment \\\"ghosttunnel\\\"; fi'"],
                    check=True, capture_output=True, timeout=8)
+    return _start_redsocks_nat(persona_id, pid, gw, port)
 
 
 def _tunnel_reaper_loop():
@@ -123,6 +177,16 @@ def _close_tunnel_entry(tid):
     if not t:
         return
     t["alive"] = False
+    proc = t.get("redsocks_proc")
+    if proc:
+        try:
+            proc.terminate()
+            proc.wait(timeout=3)
+        except Exception:
+            try:
+                proc.kill()
+            except Exception:
+                pass
     try:
         t["srv"].close()
     except OSError:
@@ -136,7 +200,10 @@ def _close_tunnel_entry(tid):
         name, _, _ = _container_net(t["persona"])
         pid = subprocess.check_output(["docker", "inspect", "--format", "{{.State.Pid}}", name], text=True, timeout=5).strip()
         subprocess.run(["bash", "-lc",
-                        f"nsenter -t {pid} -n sh -c 'for h in $(nft -a list chain inet ghost_privacy outgoing 2>/dev/null | awk \"/ghosttunnel/{{print \\$NF}}\"); do nft delete rule inet ghost_privacy outgoing handle $h; done' || true"],
+                        f"nsenter -t {pid} -n sh -c '"
+                        "iptables -t nat -D OUTPUT -j GHOSTTUNNEL 2>/dev/null || true; "
+                        "iptables -t nat -F GHOSTTUNNEL 2>/dev/null || true; "
+                        "for h in $(nft -a list chain inet ghost_privacy outgoing 2>/dev/null | awk \"/ghosttunnel/{{print \\$NF}}\"); do nft delete rule inet ghost_privacy outgoing handle $h; done' || true"],
                        capture_output=True, timeout=5)
         address = connect(t["persona"])
         subprocess.run([*ADB, "-s", address, "shell", "settings put global http_proxy :0"],
@@ -521,7 +588,7 @@ class Handler(BaseHTTPRequestHandler):
                 srv.listen(64)
                 port = srv.getsockname()[1]
                 try:
-                    _apply_container_tunnel(persona_id, gw, port)
+                    redsocks_proc = _apply_container_tunnel(persona_id, gw, port)
                 except Exception as exc:
                     try:
                         srv.close()
@@ -532,7 +599,7 @@ class Handler(BaseHTTPRequestHandler):
                 t_secret = secrets.token_urlsafe(32)
                 TUNNELS[tid] = {
                     "persona": persona_id, "sub": ticket.get("sub"), "secret": t_secret,
-                    "port": port, "gw": gw, "srv": srv,
+                    "port": port, "gw": gw, "srv": srv, "redsocks_proc": redsocks_proc,
                     "conns": {}, "outbox": queue.Queue(), "alive": True, "last_seen": time.monotonic()
                 }
                 threading.Thread(target=_tunnel_accept_loop, args=(tid,), daemon=True).start()

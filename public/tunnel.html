@@ -170,6 +170,7 @@
     const LOCAL_API = 'http://127.0.0.1:47820';
     const focusPersona = new URLSearchParams(location.search).get('persona') || '';
     const connecting = new Set();
+    const lastAutoRetry = new Map();
     let lastAccountId = '';
 
     function readSupabaseSession() {
@@ -350,6 +351,13 @@
           const sess = sessions[p.id];
           const isConn = Boolean(sess?.ok && sess?.tunnel_connected && sess?.android_verified);
           const isBusy = connecting.has(p.id);
+          if (!isConn && !isBusy && sess?.needs_reconnect && local?.mobile_4g) {
+            const prevTry = lastAutoRetry.get(p.id) || 0;
+            if (Date.now() - prevTry > 10000) {
+              lastAutoRetry.set(p.id, Date.now());
+              void connectPersona(p.id, p.name);
+            }
+          }
           const item = document.createElement('div');
           item.className = 'persona-item';
 

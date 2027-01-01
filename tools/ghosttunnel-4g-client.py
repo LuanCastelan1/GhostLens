@@ -162,6 +162,7 @@ def _public_session_view(sess):
         "mobile_4g": sess["mobile_4g"],
         "tunnel_connected": sess["tunnel_connected"],
         "android_verified": sess["android_verified"],
+        "needs_reconnect": bool(sess.get("needs_reconnect", False)),
         "isp": sess["isp"],
         "ip_masked": sess["ip_masked"],
         "city": sess["city"],
@@ -170,7 +171,7 @@ def _public_session_view(sess):
     }
 
 
-def _stop_session_locked(persona_id, reason=""):
+def _stop_session_locked(persona_id, reason="", reconnect=False):
     sess = SESSIONS.get(persona_id)
     if not sess:
         return
@@ -178,6 +179,7 @@ def _stop_session_locked(persona_id, reason=""):
     sess["tunnel_connected"] = False
     sess["android_verified"] = False
     sess["ok"] = False
+    sess["needs_reconnect"] = bool(reconnect)
     if reason:
         sess["state"] = "disconnected"
         sess["error"] = reason
@@ -249,6 +251,7 @@ def _start_persona_session(persona_id, persona_name, gw, ticket, account_id, loc
             "mobile_4g": True,
             "tunnel_connected": True,
             "android_verified": True,
+            "needs_reconnect": False,
             "isp": net["isp"],
             "ip_masked": net["ip_masked"],
             "city": net["city"],
@@ -260,6 +263,7 @@ def _start_persona_session(persona_id, persona_name, gw, ticket, account_id, loc
         SESSIONS[persona_id] = sess
 
     def pusher():
+        fails = 0
         while not stop_event.is_set():
             batch = []
             try:
@@ -268,18 +272,31 @@ def _start_persona_session(persona_id, persona_name, gw, ticket, account_id, loc
                     batch.append(push_q.get_nowait())
             except queue.Empty:
                 continue
-            try:
-                curl_json(
-                    f"{gw}/tunnel_push", "POST",
-                    headers={"Content-Type": "application/json", "X-Tunnel-Auth": t_secret},
-                    payload={"tunnel_id": tid, "events": batch}, timeout=15,
-                )
-            except Exception as exc:
-                with SESSIONS_LOCK:
-                    _stop_session_locked(persona_id, f"Falha ao enviar dados pelo túnel: {exc}")
-                break
+            sent = False
+            for _ in range(4):
+                if stop_event.is_set():
+                    break
+                try:
+                    curl_json(
+                        f"{gw}/tunnel_push", "POST",
+                        headers={"Content-Type": "application/json", "X-Tunnel-Auth": t_secret},
+                        payload={"tunnel_id": tid, "events": batch}, timeout=15,
+                    )
+                    sent = True
+                    fails = 0
+                    break
+                except Exception as exc:
+                    last_exc = exc
+                    time.sleep(0.8)
+            if not sent and not stop_event.is_set():
+                fails += 1
+                if fails >= 3:
+                    with SESSIONS_LOCK:
+                        _stop_session_locked(persona_id, f"Falha ao enviar dados pelo túnel: {last_exc}", reconnect=True)
+                    break
 
     def puller():
+        fails = 0
         while not stop_event.is_set():
             try:
                 res = curl_json(
@@ -287,10 +304,15 @@ def _start_persona_session(persona_id, persona_name, gw, ticket, account_id, loc
                     headers={"Content-Type": "application/json", "X-Tunnel-Auth": t_secret},
                     payload={"tunnel_id": tid}, timeout=25,
                 )
+                fails = 0
             except Exception as exc:
-                with SESSIONS_LOCK:
-                    _stop_session_locked(persona_id, f"Conexão perdida com o gateway: {exc}")
-                break
+                fails += 1
+                if fails >= 5:
+                    with SESSIONS_LOCK:
+                        _stop_session_locked(persona_id, f"Conexão perdida com o gateway: {exc}", reconnect=True)
+                    break
+                time.sleep(1.0)
+                continue
             with SESSIONS_LOCK:
                 if sess.get("tunnel_id") == tid:
                     sess["updated_at"] = time.time()
