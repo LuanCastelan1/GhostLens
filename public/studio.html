@@ -8899,7 +8899,13 @@
       function setGhostStoreAppState(key, info, catalogError) {
         const verEl = document.getElementById(`lblAppVer_${key}`);
         const btnEl = document.getElementById(`btnInstallApp_${key}`);
+        const badgeEl = document.getElementById(`badgeApp_${key}`);
         const ready = Boolean(info && info.ready);
+        if (badgeEl) {
+          badgeEl.textContent = ready ? 'Disponível' : catalogError ? 'Erro' : 'Indisponível';
+          badgeEl.style.background = ready ? 'rgba(16,185,129,0.16)' : 'rgba(239,68,68,0.16)';
+          badgeEl.style.color = ready ? '#34d399' : '#f87171';
+        }
         if (verEl) {
           verEl.textContent = ready
             ? `v${info.version || '?'} (${info.files || '?'} APK) · GhostLens Store`
@@ -8915,30 +8921,49 @@
         }
       }
 
-      async function loadGhostPhoneAppsPanel() {
+      async function loadGhostPhoneAppsPanel(manualRefresh = false) {
         const container = document.getElementById('ghostphoneAppsStoreBox');
         if (!container) return;
+        const refreshBtn = document.getElementById('btnRefreshGhostStore');
+        if (refreshBtn) {
+          refreshBtn.disabled = true;
+          refreshBtn.textContent = '⏳ Atualizando...';
+        }
         const selEl = document.getElementById('selGhostPhoneAppsPersona');
         if (selEl && selEl.value) window.selectedAppsPersonaId = selEl.value;
-        const [catR, perR] = await Promise.allSettled([
-          ghostStoreRequest('ghostphone_apps_catalog', {}, 20000),
-          ghostStoreRequest('ghostphone_cloud_status', {}, 20000)
-        ]);
-        if (perR.status === 'fulfilled' && selEl) {
-          const personas = Array.isArray(perR.value.personas) ? perR.value.personas : [];
-          selEl.innerHTML = personas.length
-            ? personas.map((p) => `<option value="${p.id}">${ghostEsc(p.name)} (${p.power || p.status || 'cloud'})</option>`).join('')
-            : '<option value="">Nenhuma persona Cloud encontrada</option>';
-          if (window.selectedAppsPersonaId && personas.some((p) => p.id === window.selectedAppsPersonaId)) {
-            selEl.value = window.selectedAppsPersonaId;
+        try {
+          const [catR, perR] = await Promise.allSettled([
+            ghostStoreRequest('ghostphone_apps_catalog', {}, 20000),
+            ghostStoreRequest('ghostphone_cloud_status', {}, 20000)
+          ]);
+          if (perR.status === 'fulfilled' && selEl) {
+            const personas = Array.isArray(perR.value.personas) ? perR.value.personas : [];
+            selEl.innerHTML = personas.length
+              ? personas.map((p) => `<option value="${p.id}">${ghostEsc(p.name)} (${p.power || p.status || 'cloud'})</option>`).join('')
+              : '<option value="">Nenhuma persona Cloud encontrada</option>';
+            if (window.selectedAppsPersonaId && personas.some((p) => p.id === window.selectedAppsPersonaId)) {
+              selEl.value = window.selectedAppsPersonaId;
+            }
+          } else if (selEl && !selEl.options.length) {
+            selEl.innerHTML = '<option value="">Não consegui listar as personas</option>';
           }
-        } else if (selEl && !selEl.options.length) {
-          selEl.innerHTML = '<option value="">Não consegui listar as personas</option>';
+          const catalogError = catR.status !== 'fulfilled';
+          if (catalogError) console.warn('[ghostlens-store] catalog', catR.reason);
+          const apps = catalogError ? {} : (catR.value.apps || {});
+          for (const key of ['instagram', 'tiktok']) setGhostStoreAppState(key, apps[key], catalogError);
+          if (manualRefresh) {
+            if (catalogError) {
+              showToast(`⚠️ ${catR.reason?.message || 'Falha ao consultar a GhostLens Store.'}`, 5000);
+            } else {
+              showToast('✅ Catálogo da GhostLens Store atualizado!', 3000);
+            }
+          }
+        } finally {
+          if (refreshBtn) {
+            refreshBtn.disabled = false;
+            refreshBtn.textContent = '🔄 Atualizar catálogo';
+          }
         }
-        const catalogError = catR.status !== 'fulfilled';
-        if (catalogError) console.warn('[ghostlens-store] catalog', catR.reason);
-        const apps = catalogError ? {} : (catR.value.apps || {});
-        for (const key of ['instagram', 'tiktok']) setGhostStoreAppState(key, apps[key], catalogError);
       }
       window.loadGhostPhoneAppsPanel = loadGhostPhoneAppsPanel;
 
@@ -8984,19 +9009,41 @@
                 </div>
                 <div style="display: flex; gap: 8px; align-items: center;">
                   <select id="selGhostPhoneAppsPersona" onchange="window.selectedAppsPersonaId=this.value" style="background: #1a1c26; border: 1px solid rgba(255,255,255,0.12); color: #fff; border-radius: 8px; padding: 6px 10px; font-size: 0.75rem;"></select>
-                  <button type="button" onclick="loadGhostPhoneAppsPanel()" style="background: #1a1c26; border: 1px solid rgba(190,242,100,0.35); color: #bef264; border-radius: 8px; padding: 6px 10px; font-size: 0.72rem; font-weight: 700; cursor: pointer;">🔄 Atualizar catálogo</button>
+                  <button type="button" id="btnRefreshGhostStore" onclick="loadGhostPhoneAppsPanel(true)" style="background: #1a1c26; border: 1px solid rgba(190,242,100,0.35); color: #bef264; border-radius: 8px; padding: 6px 10px; font-size: 0.72rem; font-weight: 700; cursor: pointer;">🔄 Atualizar catálogo</button>
                 </div>
               </div>
               <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px;">
-                <div style="background: #0e0f14; border: 1px solid rgba(255,255,255,0.06); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 8px;">
-                  <strong style="color: #fff; font-size: 0.85rem;">Instagram Oficial (ARM64)</strong>
-                  <span id="lblAppVer_instagram" style="font-size: 0.7rem; color: #94a3b8;">Consultando a GhostLens Store...</span>
-                  <button type="button" id="btnInstallApp_instagram" onclick="installGhostPhoneApp('instagram')" style="background: #bef264; color: #090a0e; border: none; border-radius: 8px; padding: 8px 12px; font-weight: 800; font-size: 0.76rem; cursor: pointer;">📲 Instalar Instagram</button>
+                <div style="background: #0e0f14; border: 1px solid rgba(255,255,255,0.06); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 10px;">
+                  <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px;">
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                      <span aria-hidden="true" style="width: 36px; height: 36px; border-radius: 10px; background: radial-gradient(circle at 30% 107%, #fdf497 0%, #fdf497 5%, #fd5949 45%, #d6249f 60%, #285AEB 90%); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line></svg>
+                      </span>
+                      <div>
+                        <strong style="color: #fff; font-size: 0.88rem; display: block;">Instagram</strong>
+                        <span style="font-size: 0.68rem; color: #94a3b8;">ARM64 Oficial</span>
+                      </div>
+                    </div>
+                    <span id="badgeApp_instagram" style="font-size: 0.68rem; font-weight: 700; padding: 3px 8px; border-radius: 999px; background: rgba(148,163,184,0.14); color: #94a3b8;">Verificando</span>
+                  </div>
+                  <span id="lblAppVer_instagram" style="font-size: 0.72rem; color: #94a3b8;">Consultando a GhostLens Store...</span>
+                  <button type="button" id="btnInstallApp_instagram" onclick="installGhostPhoneApp('instagram')" style="background: #bef264; color: #090a0e; border: none; border-radius: 8px; padding: 9px 12px; font-weight: 800; font-size: 0.78rem; cursor: pointer;">📲 Instalar Instagram</button>
                 </div>
-                <div style="background: #0e0f14; border: 1px solid rgba(255,255,255,0.06); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 8px;">
-                  <strong style="color: #fff; font-size: 0.85rem;">TikTok Oficial (ARM64)</strong>
-                  <span id="lblAppVer_tiktok" style="font-size: 0.7rem; color: #94a3b8;">Consultando a GhostLens Store...</span>
-                  <button type="button" id="btnInstallApp_tiktok" onclick="installGhostPhoneApp('tiktok')" style="background: #bef264; color: #090a0e; border: none; border-radius: 8px; padding: 8px 12px; font-weight: 800; font-size: 0.76rem; cursor: pointer;">📲 Instalar TikTok</button>
+                <div style="background: #0e0f14; border: 1px solid rgba(255,255,255,0.06); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 10px;">
+                  <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px;">
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                      <span aria-hidden="true" style="width: 36px; height: 36px; border-radius: 10px; background: #11131a; border: 1px solid rgba(37,244,238,0.35); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-2.88 2.5 2.89 2.89 0 0 1-2.89-2.89 2.89 2.89 0 0 1 2.89-2.89c.28 0 .54.04.79.1v-3.5a6.37 6.37 0 0 0-.79-.05A6.34 6.34 0 0 0 3.15 15.2 6.34 6.34 0 0 0 9.49 21.5a6.34 6.34 0 0 0 6.34-6.34V8.76a8.18 8.18 0 0 0 4.76 1.52V6.83a4.84 4.84 0 0 1-1-.14z" fill="#25F4EE"/><path d="M18.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-2.45v13.67a2.89 2.89 0 0 1-2.88 2.5 2.89 2.89 0 0 1-1.89-.7 2.89 2.89 0 0 0 4.77-2.2V2h3.45v.44a4.83 4.83 0 0 0 3.77 4.25z" fill="#FE2C55"/></svg>
+                      </span>
+                      <div>
+                        <strong style="color: #fff; font-size: 0.88rem; display: block;">TikTok</strong>
+                        <span style="font-size: 0.68rem; color: #94a3b8;">ARM64 Oficial</span>
+                      </div>
+                    </div>
+                    <span id="badgeApp_tiktok" style="font-size: 0.68rem; font-weight: 700; padding: 3px 8px; border-radius: 999px; background: rgba(148,163,184,0.14); color: #94a3b8;">Verificando</span>
+                  </div>
+                  <span id="lblAppVer_tiktok" style="font-size: 0.72rem; color: #94a3b8;">Consultando a GhostLens Store...</span>
+                  <button type="button" id="btnInstallApp_tiktok" onclick="installGhostPhoneApp('tiktok')" style="background: #bef264; color: #090a0e; border: none; border-radius: 8px; padding: 9px 12px; font-weight: 800; font-size: 0.78rem; cursor: pointer;">📲 Instalar TikTok</button>
                 </div>
               </div>
             </div>
