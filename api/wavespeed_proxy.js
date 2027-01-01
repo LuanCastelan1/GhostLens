@@ -1524,7 +1524,7 @@ module.exports = async (req, res) => {
       return require('../lib/ghostphone-cloud').cloudPersona(req, res, user,
         require('../lib/my-account').activeGhostPhonePlan);
     }
-    if (['ghostphone_apps_catalog', 'ghostphone_install_app', 'ghostphone_sync_apks', 'ghostphone_tunnel_ticket', 'ghostphone_tunnel_status'].includes(action)) {
+    if (['ghostphone_apps_catalog', 'ghostphone_install_app', 'ghostphone_install_app_status', 'ghostphone_sync_apks', 'ghostphone_tunnel_ticket', 'ghostphone_tunnel_status'].includes(action)) {
       return require('../lib/ghostphone-cloud').handleCloudApps(req, res, user,
         require('../lib/my-account').activeGhostPhonePlan);
     }

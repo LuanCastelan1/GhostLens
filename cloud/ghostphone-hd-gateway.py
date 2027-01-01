@@ -34,6 +34,7 @@ ADB = ["adb", "-P", "15068"]
 LIVE = {}
 USED = {}
 TUNNELS = {}
+INSTALL_JOBS = {}
 TUNNEL_IDLE_TTL = 30.0
 LOCK = threading.Lock()
 STILL_FRAME_LAB = "4c04e0ee-d773-48b3-b684-7f0eefcaf8ba"
@@ -467,7 +468,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         server_paths = ("/agent_task", "/agent_task_status", "/apps_catalog",
-                        "/sync_apks", "/install_app", "/tunnel_status")
+                        "/sync_apks", "/install_app", "/install_app_status", "/tunnel_status")
         tunnel_paths = ("/tunnel_register", "/tunnel_pull", "/tunnel_push", "/tunnel_close")
         origin = self.headers.get("Origin")
         if origin != ORIGIN and not (origin is None and self.path in (*server_paths, *tunnel_paths)):
@@ -626,11 +627,48 @@ class Handler(BaseHTTPRequestHandler):
                 if not apks:
                     return self.respond(404, {"error": f"{app_key} ainda não disponível nos servidores da GhostLens Store."})
                 address = connect(ticket["persona"])
-                cmd = [*ADB, "-s", address, "install-multiple" if len(apks) > 1 else "install", "-r", *map(str, apks)]
-                res = subprocess.run(cmd, capture_output=True, text=True, timeout=90)
-                if res.returncode != 0:
-                    return self.respond(500, {"error": (res.stderr or res.stdout or "Falha ao instalar APK")[:240]})
-                return self.respond(200, {"ok": True, "app": app_key, "persona": ticket["persona"], "files": len(apks)})
+                job_id = secrets.token_urlsafe(16)
+                with LOCK:
+                    INSTALL_JOBS[job_id] = {
+                        "status": "installing", "app": app_key,
+                        "persona": ticket["persona"], "sub": ticket.get("sub"),
+                        "files": len(apks), "error": "", "ts": time.monotonic()
+                    }
+
+                def _run_install(jid=job_id, addr=address, files=apks):
+                    try:
+                        cmd = [*ADB, "-s", addr, "install-multiple" if len(files) > 1 else "install", "-r", *map(str, files)]
+                        res = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
+                        with LOCK:
+                            if res.returncode != 0:
+                                INSTALL_JOBS[jid]["status"] = "error"
+                                INSTALL_JOBS[jid]["error"] = (res.stderr or res.stdout or "Falha ao instalar APK")[:240]
+                            else:
+                                INSTALL_JOBS[jid]["status"] = "done"
+                    except Exception as exc:
+                        with LOCK:
+                            INSTALL_JOBS[jid]["status"] = "error"
+                            INSTALL_JOBS[jid]["error"] = str(exc)[:240]
+
+                threading.Thread(target=_run_install, daemon=True).start()
+                return self.respond(202, {
+                    "ok": True, "status": "installing", "job_id": job_id,
+                    "app": app_key, "persona": ticket["persona"], "files": len(apks)
+                })
+            if self.path == "/install_app_status":
+                ticket = decode_ticket(data["ticket"])
+                job_id = data.get("job_id")
+                with LOCK:
+                    job = INSTALL_JOBS.get(job_id)
+                    if not job or job["persona"] != ticket["persona"] or job.get("sub") != ticket.get("sub"):
+                        return self.respond(404, {"error": "job_not_found"})
+                    return self.respond(200, {
+                        "ok": job["status"] != "error",
+                        "status": job["status"],
+                        "app": job["app"],
+                        "files": job["files"],
+                        "error": job["error"] or None
+                    })
             if self.path == "/agent_task":
                 entry = decode_ticket(data["ticket"])
                 return self.respond(202, agent_task(entry, data))

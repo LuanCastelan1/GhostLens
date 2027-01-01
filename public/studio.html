@@ -9074,7 +9074,17 @@
         if (btn) { btn.dataset.installing = '1'; btn.disabled = true; btn.style.opacity = '0.7'; btn.textContent = 'Instalando...'; }
         showToast(`📦 Instalando ${appKey} oficial da GhostLens Store...`, 4000);
         try {
-          const installed = await ghostStoreRequest('ghostphone_install_app', { persona_id: personaId, app: appKey }, 180000);
+          let installed = await ghostStoreRequest('ghostphone_install_app', { persona_id: personaId, app: appKey }, 30000);
+          if (installed.status === 'installing' && installed.job_id) {
+            const deadline = Date.now() + 180000;
+            while (Date.now() < deadline) {
+              await new Promise(r => setTimeout(r, 2000));
+              const st = await ghostStoreRequest('ghostphone_install_app_status', { persona_id: personaId, job_id: installed.job_id }, 15000);
+              if (st.status === 'done') { installed = { ...st, ok: true }; break; }
+              if (st.status === 'error') throw new Error(st.error || 'Falha ao instalar pela GhostLens Store.');
+            }
+            if (installed.status === 'installing') throw new Error('Instalação demorou demais. Confira o Android e tente novamente.');
+          }
           if (!installed.ok) throw new Error(installed.message || installed.error || 'A GhostLens Store não confirmou a instalação.');
           showToast(`✅ ${appKey.toUpperCase()} instalado com sucesso na persona!`, 4500);
         } catch (err) {
