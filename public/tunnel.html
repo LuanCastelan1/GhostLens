@@ -3,16 +3,20 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>GhostTunnel™ 4G/5G • Gateway Móvel</title>
+  <title>GhostTunnel™ 4G/5G • Conexão Móvel</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
   <style>
     :root {
       --bg: #090a0f;
       --card: #131620;
+      --panel: #0e1018;
       --border: rgba(255, 255, 255, 0.08);
       --accent: #bef264;
       --cyan: #38bdf8;
+      --ok: #10b981;
+      --warn: #f59e0b;
+      --err: #ef4444;
       --text: #f8fafc;
       --muted: #94a3b8;
     }
@@ -23,20 +27,18 @@
       font-family: 'Plus Jakarta Sans', sans-serif;
       min-height: 100vh;
       display: flex;
-      flex-direction: column;
-      align-items: center;
       justify-content: center;
-      padding: 20px;
+      padding: 20px 14px;
     }
     .tunnel-card {
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 20px;
-      padding: 30px 24px;
-      max-width: 420px;
+      padding: 24px 20px;
+      max-width: 460px;
       width: 100%;
-      text-align: center;
       box-shadow: 0 10px 40px rgba(0,0,0,0.6);
+      align-self: flex-start;
     }
     .badge {
       display: inline-block;
@@ -45,77 +47,358 @@
       border: 1px solid rgba(190, 242, 100, 0.3);
       padding: 4px 12px;
       border-radius: 999px;
-      font-size: 0.75rem;
+      font-size: 0.72rem;
       font-weight: 800;
-      margin-bottom: 16px;
+      margin-bottom: 12px;
       letter-spacing: 0.5px;
     }
-    h1 { font-size: 1.5rem; font-weight: 800; margin-bottom: 8px; }
-    p.desc { font-size: 0.85rem; color: var(--muted); margin-bottom: 24px; line-height: 1.5; }
-    .ip-box {
-      background: rgba(0,0,0,0.4);
+    h1 { font-size: 1.3rem; font-weight: 800; margin-bottom: 6px; }
+    p.desc { font-size: 0.82rem; color: var(--muted); margin-bottom: 16px; line-height: 1.45; }
+    .status-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .pill {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 11px;
+    }
+    .pill-k { font-size: 0.68rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 4px; }
+    .pill-v { font-size: 0.82rem; font-weight: 700; color: var(--text); }
+    .pill-v.ok { color: var(--ok); }
+    .pill-v.warn { color: var(--warn); }
+    .pill-v.err { color: var(--err); }
+    .box {
+      background: rgba(0,0,0,0.35);
       border: 1px dashed var(--border);
       border-radius: 12px;
-      padding: 16px;
-      margin-bottom: 24px;
-      text-align: left;
-    }
-    .ip-box div { font-size: 0.78rem; color: var(--muted); margin-bottom: 4px; }
-    .ip-box .val { font-family: 'JetBrains Mono', monospace; font-size: 1.05rem; font-weight: 700; color: #fff; }
-    .btn {
-      width: 100%;
-      background: linear-gradient(135deg, #10b981, #059669);
-      color: #fff;
-      border: none;
       padding: 14px;
-      border-radius: 12px;
-      font-size: 0.95rem;
-      font-weight: 800;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      box-shadow: 0 4px 20px rgba(16, 185, 129, 0.3);
-      transition: all 0.2s;
-    }
-    .btn:active { transform: scale(0.98); }
-    .steps {
-      margin-top: 24px;
-      text-align: left;
-      border-top: 1px solid var(--border);
-      padding-top: 18px;
-    }
-    .step-item {
-      display: flex;
-      gap: 12px;
-      margin-bottom: 12px;
+      margin-bottom: 16px;
       font-size: 0.8rem;
       color: var(--muted);
-      align-items: center;
+      line-height: 1.45;
     }
-    .step-num {
-      width: 22px;
-      height: 22px;
-      background: rgba(56, 189, 248, 0.15);
-      color: var(--cyan);
-      border-radius: 50%;
+    .box strong { color: var(--text); }
+    .persona-list { display: flex; flex-direction: column; gap: 10px; }
+    .persona-item {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
       display: flex;
-      align-items: center;
-      justify-content: center;
-      font-weight: 800;
-      font-size: 0.75rem;
-      flex-shrink: 0;
+      flex-direction: column;
+      gap: 10px;
     }
+    .persona-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .persona-name { font-weight: 700; font-size: 0.92rem; }
+    .persona-sub { font-size: 0.75rem; color: var(--muted); margin-top: 2px; }
+    .tag {
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(148,163,184,0.14);
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .tag.ok { background: rgba(16,185,129,0.16); color: #34d399; }
+    .tag.warn { background: rgba(245,158,11,0.16); color: #fbbf24; }
+    .tag.err { background: rgba(239,68,68,0.16); color: #f87171; }
+    .actions { display: flex; gap: 8px; }
+    .btn {
+      flex: 1;
+      border: none;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.15s;
+    }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary { background: linear-gradient(135deg, #10b981, #059669); color: #fff; }
+    .btn-secondary { background: #1e2230; color: var(--text); border: 1px solid var(--border); }
+    .btn-danger { background: rgba(239,68,68,0.15); color: #fca5a5; border: 1px solid rgba(239,68,68,0.3); }
+    .footer-note { margin-top: 16px; font-size: 0.72rem; color: var(--muted); line-height: 1.4; text-align: center; }
+    a.dl { color: var(--cyan); font-weight: 700; text-decoration: none; }
   </style>
 </head>
 <body>
   <div class="tunnel-card">
-    <div class="badge">📡 GHOSTTUNNEL™ 4G/5G CORE</div>
-    <h1>Rede móvel não confirmada</h1>
-    <p class="desc">O GhostTunnel ainda não consegue confirmar a conexão móvel deste Android. O IP do navegador não identifica a rede usada pelos aplicativos na nuvem.</p>
-    <div class="ip-box">Ativação indisponível</div>
-    <p class="desc">A preferência de bloqueio fica em GhostPhone e vale para novas aberturas da Tela HD neste navegador.</p>
+    <div class="badge">📡 GHOSTTUNNEL™ 4G/5G</div>
+    <h1>Conexão Móvel por Persona</h1>
+    <p class="desc">Acompanhe o cliente local, a rede móvel (4G/5G), a sessão autenticada e a saída confirmada de cada Android.</p>
+
+    <div class="status-grid">
+      <div class="pill">
+        <div class="pill-k">1. Cliente Local</div>
+        <div class="pill-v warn" id="stClient">Verificando…</div>
+      </div>
+      <div class="pill">
+        <div class="pill-k">2. Rede 4G / 5G</div>
+        <div class="pill-v warn" id="stNet">Verificando…</div>
+      </div>
+      <div class="pill">
+        <div class="pill-k">3. Conta GhostLens</div>
+        <div class="pill-v warn" id="stAuth">Verificando…</div>
+      </div>
+      <div class="pill">
+        <div class="pill-k">4. Saída Android</div>
+        <div class="pill-v warn" id="stAndroid">Aguardando</div>
+      </div>
+    </div>
+
+    <div class="box" id="installBox" style="display:none;">
+      <strong>Cliente local não encontrado na porta 47820.</strong><br>
+      O navegador não consegue iniciar aplicativos locais sozinho. Baixe e abra o conector no seu computador (clique duplo, sem terminal):<br><br>
+      <a class="dl" href="/downloads/ghosttunnel-client.zip" download>⬇ Baixar GhostTunnel Local (Mac / Windows)</a>
+    </div>
+
+    <div class="box" id="msgBox" style="display:none;"></div>
+
+    <div class="persona-list" id="personaList"></div>
+
+    <p class="footer-note">
+      A rede móvel pode ser 4G ou 5G. Se você trocar de conta ou sair, as sessões locais do túnel são encerradas automaticamente.
+    </p>
   </div>
+
+  <script>
+    const LOCAL_API = 'http://127.0.0.1:47820';
+    const focusPersona = new URLSearchParams(location.search).get('persona') || '';
+    const connecting = new Set();
+    let lastAccountId = '';
+
+    function readSupabaseSession() {
+      try {
+        for (let i = 0; i < localStorage.length; i++) {
+          const key = localStorage.key(i);
+          if (!key || !key.startsWith('sb-') || !key.endsWith('-auth-token')) continue;
+          const parsed = JSON.parse(localStorage.getItem(key) || 'null');
+          const token = parsed?.access_token || parsed?.currentSession?.access_token;
+          const userId = parsed?.user?.id || parsed?.currentSession?.user?.id || '';
+          if (token) return { token, userId };
+        }
+      } catch {}
+      return { token: '', userId: '' };
+    }
+
+    async function apiCall(action, body = {}) {
+      const { token } = readSupabaseSession();
+      if (!token) throw new Error('Faça login no GhostLens Studio para gerenciar o GhostTunnel.');
+      const res = await fetch('/api/wavespeed_proxy', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ action, ...body })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok && res.status !== 202) {
+        throw new Error(data.message || data.error || 'Falha na comunicação com o servidor.');
+      }
+      return { status: res.status, data };
+    }
+
+    async function localStatus() {
+      const res = await fetch(`${LOCAL_API}/status`, {
+        signal: AbortSignal.timeout(1500),
+        cache: 'no-store',
+        credentials: 'omit'
+      });
+      if (!res.ok) throw new Error('local_unavailable');
+      return res.json();
+    }
+
+    function showBox(text) {
+      const box = document.getElementById('msgBox');
+      if (!text) { box.style.display = 'none'; box.textContent = ''; return; }
+      box.style.display = 'block';
+      box.textContent = text;
+    }
+
+    async function connectPersona(personaId, personaName) {
+      if (connecting.has(personaId)) return;
+      connecting.add(personaId);
+      showBox(`Preparando ${personaName || 'persona'}…`);
+      render();
+      try {
+        const { userId } = readSupabaseSession();
+        let ticketData = null;
+        const deadline = Date.now() + 90000;
+        while (Date.now() < deadline) {
+          const { status, data } = await apiCall('ghostphone_tunnel_ticket', {
+            persona_id: personaId,
+            wake: true
+          });
+          if (status === 200 && data.ready && data.ticket) {
+            ticketData = data;
+            break;
+          }
+          showBox(data.message || 'Ligando Android Cloud…');
+          await new Promise(r => setTimeout(r, 2500));
+        }
+        if (!ticketData) throw new Error('Tempo esgotado aguardando o Android ligar. Tente novamente.');
+
+        const connRes = await fetch(`${LOCAL_API}/connect`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            persona_id: personaId,
+            persona_name: ticketData.persona_name || personaName,
+            gateway_origin: ticketData.gateway_origin,
+            ticket: ticketData.ticket,
+            account_id: userId
+          })
+        });
+        const connData = await connRes.json().catch(() => ({}));
+        if (!connRes.ok || !connData.ok) {
+          throw new Error(connData.session?.error || connData.error || 'O cliente local não conseguiu conectar.');
+        }
+        showBox('');
+      } catch (err) {
+        showBox(err.message);
+      } finally {
+        connecting.delete(personaId);
+        render();
+      }
+    }
+
+    async function disconnectPersona(personaId) {
+      try {
+        await fetch(`${LOCAL_API}/disconnect`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ persona_id: personaId })
+        });
+        showBox('');
+      } catch {
+        showBox('Cliente local indisponível para desconectar.');
+      }
+      render();
+    }
+
+    async function render() {
+      const stClient = document.getElementById('stClient');
+      const stNet = document.getElementById('stNet');
+      const stAuth = document.getElementById('stAuth');
+      const stAndroid = document.getElementById('stAndroid');
+      const installBox = document.getElementById('installBox');
+      const list = document.getElementById('personaList');
+
+      const { token, userId } = readSupabaseSession();
+      if (token) {
+        stAuth.textContent = 'Autenticada';
+        stAuth.className = 'pill-v ok';
+      } else {
+        stAuth.textContent = 'Sem login';
+        stAuth.className = 'pill-v err';
+      }
+
+      let local = null;
+      try {
+        local = await localStatus();
+        installBox.style.display = 'none';
+        stClient.textContent = 'Conectado';
+        stClient.className = 'pill-v ok';
+        if (lastAccountId && userId && lastAccountId !== userId) {
+          await fetch(`${LOCAL_API}/account_reset`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ account_id: userId })
+          }).catch(() => {});
+        }
+        lastAccountId = userId;
+        if (local.mobile_4g) {
+          stNet.textContent = `${local.isp || '4G/5G'} (${local.ip_masked || 'OK'})`;
+          stNet.className = 'pill-v ok';
+        } else {
+          stNet.textContent = local.isp ? `Fixa (${local.isp})` : 'Não móvel';
+          stNet.className = 'pill-v err';
+        }
+      } catch {
+        stClient.textContent = 'Não detectado';
+        stClient.className = 'pill-v err';
+        stNet.textContent = 'Aguardando cliente';
+        stNet.className = 'pill-v warn';
+        installBox.style.display = 'block';
+      }
+
+      if (!token) {
+        stAndroid.textContent = 'Bloqueado';
+        stAndroid.className = 'pill-v err';
+        list.innerHTML = '';
+        return;
+      }
+
+      try {
+        const { data } = await apiCall('ghostphone_cloud_status');
+        const personas = Array.isArray(data.personas) ? data.personas : [];
+        const sessions = local?.sessions || {};
+        const anyVerified = Object.values(sessions).some(s => s && s.ok && s.tunnel_connected && s.android_verified);
+        stAndroid.textContent = anyVerified ? 'Confirmada' : 'Sem túnel ativo';
+        stAndroid.className = anyVerified ? 'pill-v ok' : 'pill-v warn';
+
+        list.innerHTML = '';
+        personas.sort((a, b) => (a.id === focusPersona ? -1 : b.id === focusPersona ? 1 : 0));
+        if (!personas.length) {
+          list.innerHTML = '<div class="box">Nenhuma persona criada nesta conta ainda.</div>';
+          return;
+        }
+        for (const p of personas) {
+          const sess = sessions[p.id];
+          const isConn = Boolean(sess?.ok && sess?.tunnel_connected && sess?.android_verified);
+          const isBusy = connecting.has(p.id);
+          const item = document.createElement('div');
+          item.className = 'persona-item';
+
+          const top = document.createElement('div');
+          top.className = 'persona-top';
+          const left = document.createElement('div');
+          const nameEl = document.createElement('div');
+          nameEl.className = 'persona-name';
+          nameEl.textContent = p.name || p.id.slice(0, 8);
+          const subEl = document.createElement('div');
+          subEl.className = 'persona-sub';
+          subEl.textContent = sess?.error
+            ? sess.error
+            : isConn
+              ? `4G/5G: ${sess.isp} (${sess.ip_masked || 'ativo'})`
+              : `Android: ${p.power || 'off'}`;
+          left.append(nameEl, subEl);
+
+          const tag = document.createElement('span');
+          tag.className = 'tag ' + (isConn ? 'ok' : sess?.error ? 'err' : isBusy ? 'warn' : '');
+          tag.textContent = isBusy ? 'Conectando…' : isConn ? 'Conectado' : sess?.error ? 'Falha' : 'Desconectado';
+          top.append(left, tag);
+
+          const actions = document.createElement('div');
+          actions.className = 'actions';
+          if (isConn) {
+            const btnDisc = document.createElement('button');
+            btnDisc.className = 'btn btn-danger';
+            btnDisc.textContent = 'Desconectar';
+            btnDisc.onclick = () => disconnectPersona(p.id);
+            actions.append(btnDisc);
+          } else {
+            const btnConn = document.createElement('button');
+            btnConn.className = 'btn ' + (sess?.error ? 'btn-secondary' : 'btn-primary');
+            btnConn.textContent = isBusy ? 'Aguarde…' : sess?.error ? 'Tentar novamente' : 'Conectar 4G/5G';
+            btnConn.disabled = isBusy || !local;
+            btnConn.onclick = () => connectPersona(p.id, p.name);
+            actions.append(btnConn);
+          }
+          item.append(top, actions);
+          list.append(item);
+        }
+      } catch (err) {
+        showBox(err.message);
+      }
+    }
+
+    render();
+    setInterval(render, 5000);
+  </script>
 </body>
 </html>

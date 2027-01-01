@@ -35,8 +35,8 @@ const run=(exe,args)=>{
  if(result.status!==0)process.exit(1);
 };
 for(const f of ['api/wavespeed_proxy.js','api/orchestrator_proxy.js','public/editor/editor.js','public/brand/gallery-transfer.js','public/brand/ghostagent.js'])run(process.execPath,['--check',f]);
-run(process.execPath,['--test','tests/access-control.test.cjs','tests/academy.test.cjs']);
-for(const f of ['managed_gallery_test.py','ghostagent_preview_test.py']){
+run(process.execPath,['--test','tests/access-control.test.cjs','tests/academy.test.cjs','tests/ghosttunnel_flow.test.cjs']);
+for(const f of ['managed_gallery_test.py','ghostagent_preview_test.py','ghosttunnel_security_test.py']){
  if(!fs.existsSync(path.join(root,'tests',f)))throw Error('Teste ausente '+f);
  run('python3',['-B','-m','unittest','discover','-s','tests','-p',f]);
 }

@@ -34,12 +34,47 @@ ADB = ["adb", "-P", "15068"]
 LIVE = {}
 USED = {}
 TUNNELS = {}
+TUNNEL_IDLE_TTL = 30.0
 LOCK = threading.Lock()
 STILL_FRAME_LAB = "4c04e0ee-d773-48b3-b684-7f0eefcaf8ba"
 
 
+def _consume_ticket_jti(entry):
+    with LOCK:
+        now = time.time()
+        for key in list(USED):
+            if USED[key] <= now:
+                del USED[key]
+        jti = entry.get("jti")
+        if not jti or jti in USED:
+            return False
+        USED[jti] = entry["exp"]
+        return True
+
+
+def _ensure_ghost_privacy_table(pid):
+    rules = "\n".join([
+        "create table inet ghost_privacy",
+        "add chain inet ghost_privacy outgoing { type filter hook output priority -10; policy drop; }",
+        "add rule inet ghost_privacy outgoing oifname \"lo\" accept",
+        "add rule inet ghost_privacy outgoing oifname \"eth0\" tcp sport 5555 tcp flags & ack == ack accept",
+    ])
+    subprocess.run(
+        ["bash", "-lc",
+         f"nsenter -t {pid} -n nft list table inet ghost_privacy >/dev/null 2>&1 || "
+         f"(printf '%s\\n' {shlex.quote(rules)} | nsenter -t {pid} -n nft -f -)"],
+        check=True, capture_output=True, timeout=8
+    )
+
+
 def _container_net(persona_id):
     name = f"ghostphone-cloud-{UUID(persona_id).hex}"
+    running = subprocess.check_output(
+        ["docker", "inspect", "--format", "{{.State.Running}}", name],
+        text=True, timeout=5
+    ).strip()
+    if running != "true":
+        raise RuntimeError("Android desligado")
     cip = subprocess.check_output(
         ["docker", "inspect", "--format", "{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}", name],
         text=True, timeout=5
@@ -58,14 +93,28 @@ def _apply_container_tunnel(persona_id, gw, port):
                     f"settings put global http_proxy {gw}:{port}; setprop persist.sys.timezone America/Sao_Paulo; setprop persist.sys.locale pt-BR"],
                    check=True, capture_output=True, timeout=8)
     pid = subprocess.check_output(["docker", "inspect", "--format", "{{.State.Pid}}", name], text=True, timeout=5).strip()
+    _ensure_ghost_privacy_table(pid)
     subprocess.run(["bash", "-lc",
                     f"(iptables -C DOCKER-USER -s {cip} -d {gw} -j ACCEPT 2>/dev/null || iptables -I DOCKER-USER 1 -s {cip} -d {gw} -j ACCEPT) && "
                     f"(iptables -C DOCKER-USER -s {cip} ! -d {gw} -j DROP 2>/dev/null || iptables -I DOCKER-USER 2 -s {cip} ! -d {gw} -j DROP) && "
-                    f"(nsenter -t {pid} -n nft list table inet ghost_privacy >/dev/null 2>&1 && "
                     f"nsenter -t {pid} -n sh -c 'for h in $(nft -a list chain inet ghost_privacy outgoing | awk \"/ghosttunnel/{{print \\$NF}}\"); do nft delete rule inet ghost_privacy outgoing handle $h; done; "
                     f"H=$(nft -a list chain inet ghost_privacy outgoing | awk \"/policy drop/ {{next}} /drop/ {{print \\$NF; exit}}\"); "
-                    f"if [ -n \"$H\" ]; then nft insert rule inet ghost_privacy outgoing position $H ip daddr {gw} tcp dport {port} accept comment \\\"ghosttunnel\\\"; else nft add rule inet ghost_privacy outgoing ip daddr {gw} tcp dport {port} accept comment \\\"ghosttunnel\\\"; fi' || true)"],
+                    f"if [ -n \"$H\" ]; then nft insert rule inet ghost_privacy outgoing position $H ip daddr {gw} tcp dport {port} accept comment \\\"ghosttunnel\\\"; else nft add rule inet ghost_privacy outgoing ip daddr {gw} tcp dport {port} accept comment \\\"ghosttunnel\\\"; fi'"],
                    check=True, capture_output=True, timeout=8)
+
+
+def _tunnel_reaper_loop():
+    while True:
+        time.sleep(5)
+        now = time.monotonic()
+        stale = []
+        with LOCK:
+            for tid, entry in list(TUNNELS.items()):
+                if not entry.get("alive") or (now - entry.get("last_seen", now)) > TUNNEL_IDLE_TTL:
+                    stale.append(tid)
+        for tid in stale:
+            with LOCK:
+                _close_tunnel_entry(tid)
 
 
 def _close_tunnel_entry(tid):
@@ -407,11 +456,21 @@ class Handler(BaseHTTPRequestHandler):
             raise ValueError("Requisição inválida")
         return data
 
+    def _tunnel_auth(self, tid):
+        t = TUNNELS.get(tid)
+        if not t or not t["alive"]:
+            return None, (404, {"error": "tunnel_closed"})
+        auth = self.headers.get("X-Tunnel-Auth") or ""
+        if not auth or not hmac.compare_digest(auth, t["secret"]):
+            return None, (401, {"error": "unauthorized_tunnel"})
+        return t, None
+
     def do_POST(self):
         server_paths = ("/agent_task", "/agent_task_status", "/apps_catalog",
-                        "/sync_apks", "/install_app")
+                        "/sync_apks", "/install_app", "/tunnel_status")
+        tunnel_paths = ("/tunnel_register", "/tunnel_pull", "/tunnel_push", "/tunnel_close")
         origin = self.headers.get("Origin")
-        if origin != ORIGIN and not (origin is None and self.path in server_paths):
+        if origin != ORIGIN and not (origin is None and self.path in (*server_paths, *tunnel_paths)):
             return self.respond(403)
         try:
             if self.path == "/gallery":
@@ -446,6 +505,10 @@ class Handler(BaseHTTPRequestHandler):
                 return self.respond(200, {"session": session, "still_frames": entry["persona"] == STILL_FRAME_LAB})
             if self.path == "/tunnel_register":
                 ticket = decode_ticket(data["ticket"])
+                if ticket.get("purpose") not in (None, "tunnel"):
+                    return self.respond(403, {"error": "invalid_ticket_purpose"})
+                if not _consume_ticket_jti(ticket):
+                    return self.respond(409, {"error": "ticket_already_used"})
                 persona_id = ticket["persona"]
                 with LOCK:
                     for old_id in [k for k, v in TUNNELS.items() if v["persona"] == persona_id]:
@@ -456,18 +519,48 @@ class Handler(BaseHTTPRequestHandler):
                 srv.bind((gw, 0))
                 srv.listen(64)
                 port = srv.getsockname()[1]
-                _apply_container_tunnel(persona_id, gw, port)
+                try:
+                    _apply_container_tunnel(persona_id, gw, port)
+                except Exception as exc:
+                    try:
+                        srv.close()
+                    except OSError:
+                        pass
+                    return self.respond(503, {"error": f"tunnel_apply_failed: {exc}"})
                 tid = secrets.token_urlsafe(24)
+                t_secret = secrets.token_urlsafe(32)
                 TUNNELS[tid] = {
-                    "persona": persona_id, "port": port, "gw": gw, "srv": srv,
+                    "persona": persona_id, "sub": ticket.get("sub"), "secret": t_secret,
+                    "port": port, "gw": gw, "srv": srv,
                     "conns": {}, "outbox": queue.Queue(), "alive": True, "last_seen": time.monotonic()
                 }
                 threading.Thread(target=_tunnel_accept_loop, args=(tid,), daemon=True).start()
-                return self.respond(200, {"tunnel_id": tid, "port": port, "gw": gw})
+                return self.respond(200, {
+                    "tunnel_id": tid, "tunnel_secret": t_secret, "port": port, "gw": gw,
+                    "persona": persona_id, "ttl_seconds": TUNNEL_IDLE_TTL
+                })
+            if self.path == "/tunnel_status":
+                ticket = decode_ticket(data["ticket"])
+                if ticket.get("purpose") != "tunnel_status":
+                    return self.respond(403, {"error": "invalid_ticket_purpose"})
+                persona_id = ticket["persona"]
+                sub = ticket.get("sub")
+                with LOCK:
+                    match = next(
+                        (v for v in TUNNELS.values()
+                         if v["alive"] and v["persona"] == persona_id and v.get("sub") == sub),
+                        None
+                    )
+                if not match:
+                    return self.respond(200, {"tunnel_connected": False, "last_seen_age_s": None})
+                return self.respond(200, {
+                    "tunnel_connected": True,
+                    "last_seen_age_s": round(max(0.0, time.monotonic() - match["last_seen"]), 1)
+                })
             if self.path == "/tunnel_pull":
-                t = TUNNELS.get(data.get("tunnel_id"))
-                if not t or not t["alive"]:
-                    return self.respond(404, {"error": "tunnel_closed"})
+                t, err = self._tunnel_auth(data.get("tunnel_id"))
+                if err:
+                    return self.respond(*err)
                 t["last_seen"] = time.monotonic()
                 events = []
                 try:
@@ -478,9 +571,9 @@ class Handler(BaseHTTPRequestHandler):
                     pass
                 return self.respond(200, {"events": events})
             if self.path == "/tunnel_push":
-                t = TUNNELS.get(data.get("tunnel_id"))
-                if not t or not t["alive"]:
-                    return self.respond(404, {"error": "tunnel_closed"})
+                t, err = self._tunnel_auth(data.get("tunnel_id"))
+                if err:
+                    return self.respond(*err)
                 t["last_seen"] = time.monotonic()
                 for ev in (data.get("events") or []):
                     cid = ev.get("cid")
@@ -504,6 +597,9 @@ class Handler(BaseHTTPRequestHandler):
                             pass
                 return self.respond(200, {"ok": True})
             if self.path == "/tunnel_close":
+                _, err = self._tunnel_auth(data.get("tunnel_id"))
+                if err:
+                    return self.respond(*err)
                 with LOCK:
                     _close_tunnel_entry(data.get("tunnel_id"))
                 return self.respond(200, {"ok": True})
@@ -514,20 +610,21 @@ class Handler(BaseHTTPRequestHandler):
                 return self.respond(200, manifest)
             if self.path == "/sync_apks":
                 decode_ticket(data["ticket"])
-                res = subprocess.run(["/opt/ghostlens/apks/sync_apks_from_ref.sh"],
-                                     capture_output=True, text=True, timeout=60)
-                manifest_path = Path("/opt/ghostlens/apks/manifest.json")
-                manifest = json.loads(manifest_path.read_text()) if manifest_path.exists() else {"apps": {}}
-                manifest["sync_log"] = (res.stdout or "")[-400:]
-                return self.respond(200, manifest)
+                return self.respond(410, {
+                    "error": "disabled",
+                    "message": "Sincronização por persona de referência desativada. Use a GhostLens Store.",
+                })
             if self.path == "/install_app":
                 ticket = decode_ticket(data["ticket"])
                 app_key = data.get("app")
                 if app_key not in ("instagram", "tiktok"):
                     return self.respond(400, {"error": "App inválido"})
-                apks = sorted(Path(f"/opt/ghostlens/apks/{app_key}").glob("*.apk"))
+                current_dir = Path(f"/opt/ghostlens/apks/{app_key}/current")
+                apks = sorted(current_dir.glob("*.apk")) if current_dir.exists() else []
                 if not apks:
-                    return self.respond(404, {"error": f"{app_key} ainda não foi sincronizado da Leninha Lima."})
+                    apks = sorted(Path(f"/opt/ghostlens/apks/{app_key}").glob("*.apk"))
+                if not apks:
+                    return self.respond(404, {"error": f"{app_key} ainda não disponível nos servidores da GhostLens Store."})
                 address = connect(ticket["persona"])
                 cmd = [*ADB, "-s", address, "install-multiple" if len(apks) > 1 else "install", "-r", *map(str, apks)]
                 res = subprocess.run(cmd, capture_output=True, text=True, timeout=90)
@@ -711,4 +808,5 @@ class Handler(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     subprocess.run([*ADB, "start-server"], check=True, timeout=10)
+    threading.Thread(target=_tunnel_reaper_loop, daemon=True).start()
     ThreadingHTTPServer(("127.0.0.1", 9097), Handler).serve_forever()

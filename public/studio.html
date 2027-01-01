@@ -7019,7 +7019,7 @@
       }
       // The lab's Android stays isolated. Only its authenticated HD stream is allowed.
       const labRTC = personaId === '4c04e0ee-d773-48b3-b684-7f0eefcaf8ba';
-      if (!labRTC && !(await verifyPc4gOrTunnel())) return;
+      if (!labRTC && !(await verifyPc4gOrTunnel(personaId))) return;
       for (const [id, existing] of managedPhoneWindows) {
         if (existing.popup.closed) managedPhoneWindows.delete(id);
       }
@@ -7482,37 +7482,30 @@
       catch { return true; }
     }
 
-    async function verifyPc4gOrTunnel() {
+    async function verifyPc4gOrTunnel(personaId) {
       if (!ghostPhoneNetworkLock()) return true;
       try {
-        const res = await fetch('http://127.0.0.1:47820/status', { signal: AbortSignal.timeout(1500) });
+        const res = await fetch(`http://127.0.0.1:47820/status?persona=${encodeURIComponent(personaId || '')}`, {
+          signal: AbortSignal.timeout(1500),
+          cache: 'no-store',
+          credentials: 'omit'
+        });
         if (res.ok) {
           const st = await res.json();
-          if (st.ok && st.mobile_4g && st.tunnel_connected) {
-            showToast(`✅ GhostTunnel 4G ativo (${st.isp} · ${st.ip})! Abrindo...`, 3500);
+          const sess = st?.session;
+          if (st?.client_installed && personaId && sess?.persona === personaId &&
+              sess?.ok === true && sess?.mobile_4g === true &&
+              sess?.tunnel_connected === true && sess?.android_verified === true) {
+            showToast(`✅ GhostTunnel 4G/5G confirmado (${sess.isp})! Abrindo...`, 3500);
             return true;
           }
-          if (st.error) {
-            showToast(`⚠️ GhostTunnel 4G: ${st.error}`, 6000);
+          if (sess?.error) {
+            showToast(`⚠️ GhostTunnel 4G/5G: ${sess.error}`, 6000);
             return false;
           }
         }
       } catch {}
-      try {
-        const ipRes = await fetch('https://ipwho.is/', { signal: AbortSignal.timeout(3500) });
-        if (ipRes.ok) {
-          const net = await ipRes.json();
-          const ispStr = `${net?.connection?.isp || ''} ${net?.connection?.org || ''}`.toLowerCase();
-          const isMobile = /(vivo|claro|tim|telefonica|telefônica|algar|brisanet|mobile|cellular|lte|4g|5g)/.test(ispStr);
-          if (isMobile) {
-            showToast(`✅ 4G/5G móvel confirmado no PC (${net?.connection?.isp || 'Operadora'})!`, 3500);
-            return true;
-          }
-          showToast(`🚫 Wi-Fi local detectado (${net?.connection?.isp || 'Fixa'}). Conecte seu PC no 4G/5G ou ligue o GhostTunnel 4G!`, 6500);
-          return false;
-        }
-      } catch {}
-      showToast('Abertura bloqueada. Conecte seu PC no 4G/5G ou inicie o GhostTunnel 4G.', 6500);
+      showToast('Abertura bloqueada. Abra o GhostTunnel 4G/5G e conecte esta persona antes de abrir a Tela HD.', 6500);
       return false;
     }
 
@@ -7554,7 +7547,7 @@
     }
 
     async function openLeninhaCloudPhone() {
-      if (!(await verifyPc4gOrTunnel())) return;
+      if (!(await verifyPc4gOrTunnel('persona_01'))) return;
       const existing = managedPhoneWindows.get('persona_01');
       if (existing && !existing.popup.closed) return existing.popup.focus();
       const player = window.open('about:blank', 'GhostPhone_Leninha', 'width=480,height=900,resizable=yes');
