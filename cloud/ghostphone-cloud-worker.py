@@ -135,6 +135,8 @@ def device_props_for(persona):
         "gsm.sim.operator.iso-country=br",
         "gsm.operator.iso-country=br",
         "gsm.network.type=LTE",
+        "pm.dexopt.disable_bg_dexopt=true",
+        "ro.logd.size=64K",
     ]
 
 
@@ -146,10 +148,12 @@ def provision(persona):
             raise RuntimeError("Container existente pertence a outra persona")
         return name
     app_labels = ["--label", APP_CATALOG_LABEL + "=managed"] if os.getenv("GHOSTPHONE_APP_CATALOG") else []
+    lxcfs_args = ["--volume", "/var/lib/lxcfs/proc/meminfo:/proc/meminfo:ro"] if Path("/var/lib/lxcfs/proc/meminfo").exists() else []
     docker("create", "--name", name, "--restart", "no", *app_labels,
            "--label", "ghostlens.first-home=1",
            "--label", "ghostlens.cloud.persona=" + str(UUID(persona)),
-           "--memory", f"{MEMORY_MIB}m", "--cpus", str(CPU_LIMIT),
+           "--memory", f"{MEMORY_MIB}m", "--memory-swap", f"{MEMORY_MIB + 1536}m", "--cpus", str(CPU_LIMIT),
+           *lxcfs_args,
            "--mount", f"type=volume,source={name}-data,target=/data",
            "--publish", "127.0.0.1::5555", "--privileged", IMAGE,
            "androidboot.hardware=redroid", "androidboot.redroid_width=720",
@@ -179,6 +183,7 @@ def initialize_home(name):
     if docker(*shell, "cmd lock_settings get-disabled") != "true":
         print("Android não confirmou a desativação do bloqueio inicial", flush=True)
         return
+    docker(*shell, "settings put global window_animation_scale 0; settings put global transition_animation_scale 0; settings put global animator_duration_scale 0; device_config put activity_manager max_cached_processes 8 || true")
     docker(*shell, f"input keyevent KEYCODE_WAKEUP && input keyevent KEYCODE_HOME && touch {marker}")
 
 
