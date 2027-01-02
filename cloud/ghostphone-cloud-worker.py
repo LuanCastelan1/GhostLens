@@ -248,7 +248,9 @@ def start(name):
             active = docker("ps", "--filter", "label=ghostlens.cloud.persona", "--format", "{{.ID}}")
             available = next(int(line.split()[1]) // 1024 for line in
                              Path("/proc/meminfo").read_text().splitlines() if line.startswith("MemAvailable:"))
-            if active and len(active.splitlines()) >= max(1, int(os.getenv("GHOSTPHONE_ACTIVE_SLOTS", "1"))):
+            # Extra running capacity does not increase guaranteed checkout inventory.
+            runtime_slots = int(os.getenv("GHOSTPHONE_RUNTIME_SLOTS") or os.getenv("GHOSTPHONE_ACTIVE_SLOTS", "1"))
+            if active and len(active.splitlines()) >= max(1, runtime_slots):
                 return "waiting_slots"
             if available < MEMORY_MIB + 768:
                 return "waiting_ram"
@@ -289,11 +291,16 @@ def reap(name, idle_seconds=IDLE_SECONDS):
             touch_activity(name)
         if time.time() - lease.stat().st_mtime < idle_seconds:
             return "active"
-        # Uncertain viewer state should leave the Android running for the next poll.
-        processes = docker("exec", name, "/system/bin/ps", "-A", "-o", "ARGS")
-        if "com.genymobile.scrcpy.Server" in processes:
-            touch_activity(name)
-            return "viewing"
+        # Legacy web scrcpy stays in LISTEN forever; count only ESTABLISHED clients on :8886.
+        pid = instance["State"].get("Pid")
+        if isinstance(pid, int) and pid > 0:
+            clients = subprocess.run(
+                ["nsenter", "-t", str(pid), "-n", "ss", "-Htn", "sport", "=", ":8886", "state", "established"],
+                capture_output=True, text=True, timeout=5
+            )
+            if clients.returncode == 0 and clients.stdout.strip():
+                touch_activity(name)
+                return "viewing"
         docker("stop", name)
         return "stopped"
 
