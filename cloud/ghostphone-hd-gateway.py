@@ -492,6 +492,7 @@ def agent_task_status(entry, data):
 
 
 class Handler(BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
     def log_message(self, format, *args):
         # No cookies, tickets or request URLs in gateway logs.
         return
@@ -516,7 +517,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def body(self):
         length = int(self.headers.get("Content-Length", "0"))
-        limit = 16384 if self.path in ("/agent_task", "/agent_task_status") else 4096
+        limit = 2097152 if self.path == "/tunnel_push" else (16384 if self.path in ("/agent_task", "/agent_task_status") else 4096)
         if not 0 < length <= limit:
             raise ValueError("Requisição inválida")
         data = json.loads(self.rfile.read(length))

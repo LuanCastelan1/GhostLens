@@ -68,6 +68,12 @@ def device_props_for(persona):
         f"ro.product.model={model}",
         f"ro.product.device={device}",
         f"ro.product.name={prod_name}",
+        f"ro.build.fingerprint={brand}/{prod_name}/{device}:13/TP1A.220624.014/1001:user/release-keys",
+        "ro.build.tags=release-keys",
+        "ro.build.type=user",
+        "ro.kernel.qemu=0",
+        "ro.boot.verifiedbootstate=green",
+        "ro.boot.flash.locked=1",
     ]
 
 

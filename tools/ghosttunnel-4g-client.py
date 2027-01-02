@@ -7,6 +7,7 @@ without using a terminal or passing tokens on the command line.
 """
 import argparse
 import base64
+import http.client
 import http.server
 import json
 import os
@@ -15,6 +16,7 @@ import re
 import select
 import socket
 import socketserver
+import ssl
 import subprocess
 import threading
 import time
@@ -47,15 +49,57 @@ def mask_ip(ip):
     return f"{parts[0]}.***.***.{parts[-1]}" if len(parts) == 4 else "***"
 
 
+_HTTP_LOCAL = threading.local()
+
+
+def _get_conn(parsed, timeout):
+    pool = getattr(_HTTP_LOCAL, "conns", None)
+    if pool is None:
+        pool = {}
+        _HTTP_LOCAL.conns = pool
+    key = (parsed.scheme, parsed.netloc)
+    conn = pool.get(key)
+    if conn is not None:
+        if conn.sock is not None:
+            conn.sock.settimeout(timeout)
+            return conn
+        pool.pop(key, None)
+    if parsed.scheme == "https":
+        conn = http.client.HTTPSConnection(parsed.netloc, timeout=timeout, context=ssl.create_default_context())
+    else:
+        conn = http.client.HTTPConnection(parsed.netloc, timeout=timeout)
+    pool[key] = conn
+    return conn
+
+
 def curl_json(url, method="GET", headers=None, payload=None, timeout=25):
-    cmd = ["curl", "-sS", "--max-time", str(timeout), "-X", method]
-    for k, v in (headers or {}).items():
-        cmd += ["-H", f"{k}: {v}"]
-    if payload is not None:
-        cmd += ["-d", json.dumps(payload)]
-    cmd.append(url)
-    raw = subprocess.check_output(cmd, text=True)
-    return json.loads(raw)
+    parsed = urlparse(url)
+    path = parsed.path or "/"
+    if parsed.query:
+        path = f"{path}?{parsed.query}"
+    body = json.dumps(payload).encode("utf-8") if payload is not None else None
+    req_headers = {"Connection": "keep-alive", **(headers or {})}
+    if body is not None:
+        req_headers.setdefault("Content-Type", "application/json")
+        req_headers["Content-Length"] = str(len(body))
+    for attempt in range(2):
+        conn = _get_conn(parsed, timeout)
+        try:
+            conn.request(method, path, body=body, headers=req_headers)
+            resp = conn.getresponse()
+            raw = resp.read()
+            if resp.status >= 400:
+                raise RuntimeError(f"HTTP {resp.status}: {raw.decode('utf-8', 'replace')[:180]}")
+            return json.loads(raw.decode("utf-8"))
+        except (http.client.HTTPException, OSError):
+            pool = getattr(_HTTP_LOCAL, "conns", {})
+            pool.pop((parsed.scheme, parsed.netloc), None)
+            try:
+                conn.close()
+            except Exception:
+                pass
+            if attempt == 1:
+                raise
 
 
 def check_pc_mobile_network(force=False):
@@ -267,8 +311,8 @@ def _start_persona_session(persona_id, persona_name, gw, ticket, account_id, loc
         while not stop_event.is_set():
             batch = []
             try:
-                batch.append(push_q.get(timeout=0.05))
-                while len(batch) < 16 and not push_q.empty():
+                batch.append(push_q.get(timeout=0.01))
+                while len(batch) < 32 and not push_q.empty():
                     batch.append(push_q.get_nowait())
             except queue.Empty:
                 continue
