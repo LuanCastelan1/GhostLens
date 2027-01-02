@@ -50,6 +50,46 @@ def mask_ip(ip):
 
 
 _HTTP_LOCAL = threading.local()
+_SSL_CONTEXT = None
+
+
+def _build_ssl_context():
+    global _SSL_CONTEXT
+    if _SSL_CONTEXT is not None:
+        return _SSL_CONTEXT
+    try:
+        import certifi
+        _SSL_CONTEXT = ssl.create_default_context(cafile=certifi.where())
+        return _SSL_CONTEXT
+    except Exception:
+        pass
+    for ca_path in (
+        "/etc/ssl/cert.pem",
+        "/etc/ssl/certs/ca-certificates.crt",
+        "/opt/homebrew/etc/openssl@3/cert.pem",
+        "/usr/local/etc/openssl@3/cert.pem",
+    ):
+        if os.path.exists(ca_path):
+            _SSL_CONTEXT = ssl.create_default_context(cafile=ca_path)
+            return _SSL_CONTEXT
+    # macOS python.org installs often lack bundled CAs: export trusted OS root CAs safely.
+    mac_ca = os.path.expanduser("~/.ghosttunnel_ca.pem")
+    if os.name == "posix" and os.path.exists("/usr/bin/security"):
+        try:
+            pem = subprocess.check_output(
+                ["/usr/bin/security", "find-certificate", "-a", "-p",
+                 "/System/Library/Keychains/SystemRootCertificates.keychain"],
+                timeout=10,
+            )
+            if pem.strip():
+                with open(mac_ca, "wb") as f:
+                    f.write(pem)
+                _SSL_CONTEXT = ssl.create_default_context(cafile=mac_ca)
+                return _SSL_CONTEXT
+        except Exception:
+            pass
+    _SSL_CONTEXT = ssl.create_default_context()
+    return _SSL_CONTEXT
 
 
 def _get_conn(parsed, timeout):
@@ -65,7 +105,7 @@ def _get_conn(parsed, timeout):
             return conn
         pool.pop(key, None)
     if parsed.scheme == "https":
-        conn = http.client.HTTPSConnection(parsed.netloc, timeout=timeout, context=ssl.create_default_context())
+        conn = http.client.HTTPSConnection(parsed.netloc, timeout=timeout, context=_build_ssl_context())
     else:
         conn = http.client.HTTPConnection(parsed.netloc, timeout=timeout)
     pool[key] = conn
