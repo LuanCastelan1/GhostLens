@@ -201,7 +201,10 @@ def sync_social_apps(name):
     instance = inspect(name)
     if instance["Config"]["Labels"].get(APP_CATALOG_LABEL) != "managed":
         return
-    catalog = Path(os.environ["GHOSTPHONE_APP_CATALOG"]).resolve(strict=True)
+    catalog_env = os.environ.get("GHOSTPHONE_APP_CATALOG", "").strip()
+    if not catalog_env:
+        return
+    catalog = Path(catalog_env).resolve(strict=True)
     bundles = json.loads(catalog.read_text(encoding="utf-8"))
     endpoint = docker("port", name, "5555/tcp")
     if not re.fullmatch(r"127\.0\.0\.1:[0-9]+", endpoint) or endpoint == "127.0.0.1:5555":
